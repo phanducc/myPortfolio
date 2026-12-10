@@ -1,10 +1,9 @@
-// Dò mìn nhiều màn — độ khó tăng dần từ lưới 7×7 (7 mìn) lên 12×12 (38 mìn), mở nhanh (chord) và chế độ cắm cờ mobile.
+// Dò mìn nhiều màn nối tiếp (Màn 1 → Màn 2 → ...), ẩn thanh chọn màn bên dưới, kèm hiệu ứng sóng mở ô, nảy cờ và rung khi trúng mìn.
 
-import { shuffle, blurActiveControl } from './kit.js';
+import { shuffle, prefersReducedMotion } from './kit.js';
 
 const LONG_PRESS_MS = 400;
 
-// 5 màn cốt lõi + mở rộng vô hạn ở Màn 6+ (12×12, thêm mìn mỗi màn)
 const STAGES = [
   { stage: 1, side: 7,  mines: 7  },
   { stage: 2, side: 8,  mines: 10 },
@@ -54,7 +53,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   wrap.appendChild(gridEl);
   boardBox.appendChild(wrap);
 
-  // Thanh nút chuyển chế độ Mở ô / Cắm cờ + chọn nhanh màn 1–5
+  // Chỉ giữ nút chuyển chế độ Mở ô / Cắm cờ tiện cho di động; không hiện danh sách màn ở dưới
   const subbar = document.createElement('div');
   subbar.className = 'game-subbar';
 
@@ -70,21 +69,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   modeBtn.append(modeIco, modeTxt);
   subbar.appendChild(modeBtn);
 
-  const stagePills = document.createElement('div');
-  stagePills.className = 'stage-pills';
-  stagePills.setAttribute('aria-label', 'Chọn nhanh màn Dò mìn');
-  const pillBtns = [];
-  for (const s of STAGES) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'stage-pill';
-    btn.dataset.stage = String(s.stage);
-    btn.textContent = `Màn ${s.stage}`;
-    stagePills.appendChild(btn);
-    pillBtns.push(btn);
-  }
-
-  stageEl.append(boardBox, subbar, stagePills);
+  stageEl.append(boardBox, subbar);
 
   let buttons = [];
   const state = {
@@ -156,14 +141,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     return n;
   }
 
-  function syncPills() {
-    for (const btn of pillBtns) {
-      btn.setAttribute('aria-pressed', Number(btn.dataset.stage) === state.stageNum ? 'true' : 'false');
-    }
-  }
-
   function pushHud() {
-    syncPills();
     onHudUpdate({
       score: state.score,
       stats: [
@@ -199,7 +177,8 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     }
   }
 
-  function render() {
+  function render({ waveMap = null, flagPopIdx = -1 } = {}) {
+    const animate = !prefersReducedMotion();
     for (let i = 0; i < state.total; i++) {
       const btn = buttons[i];
       const r = Math.floor(i / state.side) + 1;
@@ -225,8 +204,14 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
         } else {
           btn.setAttribute('aria-label', `Ô hàng ${r} cột ${c}, trống`);
         }
+        if (animate && waveMap && waveMap.has(i)) {
+          const dist = Math.min(4, waveMap.get(i));
+          btn.classList.add('is-pop');
+          if (dist > 0) btn.classList.add(`wave-${dist}`);
+        }
       } else if (state.flag[i]) {
         btn.classList.add('is-flagged');
+        if (animate && i === flagPopIdx) btn.classList.add('is-flag-pop');
         const fl = document.createElement('span');
         fl.className = 'mi mi-flag mine-cell-icon';
         fl.setAttribute('aria-hidden', 'true');
@@ -258,6 +243,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     state.lockedStage = false;
     state.over = false;
     if (resetScore) state.score = 0;
+    boardBox.classList.remove('is-shake');
     buildGridDOM(state.side, state.mineCount);
     render();
     pushHud();
@@ -288,6 +274,11 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   function handleLose() {
     state.over = true;
     stopClock();
+    if (!prefersReducedMotion()) {
+      boardBox.classList.remove('is-shake');
+      void boardBox.offsetWidth;
+      boardBox.classList.add('is-shake');
+    }
     for (let i = 0; i < state.total; i++) {
       if (state.mines[i]) state.open[i] = true;
     }
@@ -320,9 +311,13 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   }
 
   function openFlood(startIdx) {
+    const startR = Math.floor(startIdx / state.side);
+    const startC = startIdx % state.side;
     const queue = [startIdx];
+    const waveMap = new Map();
     let head = 0;
     let newlyOpened = 0;
+
     while (head < queue.length) {
       const cur = queue[head++];
       if (state.open[cur] || state.flag[cur]) continue;
@@ -333,6 +328,10 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
         return;
       }
       newlyOpened += 1;
+      const dr = Math.abs(Math.floor(cur / state.side) - startR);
+      const dc = Math.abs((cur % state.side) - startC);
+      waveMap.set(cur, Math.floor((dr + dc) / 2));
+
       if (state.near[cur] === 0) {
         for (const nb of getAdjacent(cur, state.side)) {
           if (!state.open[nb] && !state.flag[nb]) queue.push(nb);
@@ -345,7 +344,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
       handleStageCleared();
       return;
     }
-    render();
+    render({ waveMap });
     pushHud();
   }
 
@@ -374,7 +373,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   function toggleFlag(idx) {
     if (state.over || state.lockedStage || state.open[idx]) return;
     state.flag[idx] = !state.flag[idx];
-    render();
+    render({ flagPopIdx: state.flag[idx] ? idx : -1 });
     pushHud();
   }
 
@@ -428,16 +427,6 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     syncModeBtn();
   }
 
-  function onPillClick(e) {
-    const btn = e.target.closest('[data-stage]');
-    if (!btn) return;
-    const picked = Number.parseInt(btn.dataset.stage, 10);
-    if (picked >= 1) {
-      blurActiveControl();
-      loadStage(picked, { resetScore: true });
-    }
-  }
-
   gridEl.addEventListener('click', onClick);
   gridEl.addEventListener('contextmenu', onContextMenu);
   gridEl.addEventListener('pointerdown', onPointerDown);
@@ -445,7 +434,6 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   gridEl.addEventListener('pointerup', clearHold);
   gridEl.addEventListener('pointercancel', clearHold);
   modeBtn.addEventListener('click', onToggleMode);
-  stagePills.addEventListener('click', onPillClick);
 
   function restart() {
     loadStage(1, { resetScore: true });
@@ -461,7 +449,6 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     gridEl.removeEventListener('pointerup', clearHold);
     gridEl.removeEventListener('pointercancel', clearHold);
     modeBtn.removeEventListener('click', onToggleMode);
-    stagePills.removeEventListener('click', onPillClick);
     stageEl.textContent = '';
   }
 

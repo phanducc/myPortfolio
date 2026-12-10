@@ -210,7 +210,9 @@ function showEndOverlay(won) {
 
 function syncHud(update = {}) {
   if (!activeMeta) return;
+  let bumped = false;
   if (typeof update.score === 'number') {
+    if (update.score > metricValue && update.score > 0) bumped = true;
     metricValue = update.score;
     if (activeMeta.recordMode === 'higher-is-better' && isBetterMetric(metricValue, roundStartBest, 'higher-is-better')) {
       hasNewRecord = true;
@@ -222,6 +224,11 @@ function syncHud(update = {}) {
   if (typeof update.won === 'boolean') hudState.didWin = update.won;
 
   metricValEl.textContent = activeMeta.formatMetric(metricValue);
+  if (bumped && !prefersReducedMotion()) {
+    metricValEl.classList.remove('is-bumped');
+    void metricValEl.offsetWidth;
+    metricValEl.classList.add('is-bumped');
+  }
   bestValEl.textContent = displayBest();
   bestTileEl.classList.toggle('is-record', hasNewRecord);
 
@@ -350,6 +357,12 @@ async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
       },
       getPalette,
     });
+
+    if (!prefersReducedMotion()) {
+      stageEl.classList.remove('is-entering');
+      void stageEl.offsetWidth;
+      stageEl.classList.add('is-entering');
+    }
 
     if (scrollToStage) scrollToArena();
   } catch (err) {

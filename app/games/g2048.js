@@ -1,6 +1,6 @@
-// 2048 — phiên bản đơn sắc tương phản cao có Hoàn tác 1 bước, tự viết cho myPortfolio.
+// 2048 — đơn sắc tương phản cao, Hoàn tác 1 bước, hiệu ứng sinh/gộp ô và đẩy bảng mượt mà.
 
-import { isControlBlocked, bindSwipe } from './kit.js';
+import { isControlBlocked, bindSwipe, prefersReducedMotion } from './kit.js';
 
 const N = 4;
 
@@ -26,6 +26,7 @@ function mergeLeft(m) {
   let gained = 0;
   let changed = false;
   const out = createMatrix();
+  const merged = Array.from({ length: N }, () => new Array(N).fill(false));
 
   for (let r = 0; r < N; r++) {
     const nonZero = m[r].filter((v) => v > 0);
@@ -33,6 +34,7 @@ function mergeLeft(m) {
     for (let i = 0; i < nonZero.length; i++) {
       if (nonZero[i] === nonZero[i + 1]) {
         const doubled = nonZero[i] * 2;
+        merged[r][line.length] = true;
         line.push(doubled);
         gained += doubled;
         i += 1;
@@ -46,7 +48,17 @@ function mergeLeft(m) {
       if (out[r][c] !== m[r][c]) changed = true;
     }
   }
-  return { matrix: out, gained, changed };
+  return { matrix: out, merged, gained, changed };
+}
+
+function rotateBoolCW(m) {
+  const out = Array.from({ length: N }, () => new Array(N).fill(false));
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      out[c][N - 1 - r] = m[r][c];
+    }
+  }
+  return out;
 }
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
@@ -75,7 +87,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
   boardBox.append(boardEl, winBanner);
 
-  // Thanh nút Hoàn tác 1 bước
   const subbar = document.createElement('div');
   subbar.className = 'game-subbar';
   const undoBtn = document.createElement('button');
@@ -121,11 +132,23 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     });
   }
 
-  function render() {
+  function triggerBoardNudge(dir) {
+    if (prefersReducedMotion()) return;
+    const cls = `nudge-${dir.toLowerCase()}`;
+    boardEl.classList.remove('nudge-left', 'nudge-right', 'nudge-up', 'nudge-down');
+    void boardEl.offsetWidth;
+    boardEl.classList.add(cls);
+  }
+
+  function render({ spawnedIdx = -1, mergedMask = null } = {}) {
+    const animate = !prefersReducedMotion();
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
+        const idx = r * N + c;
         const val = state.grid[r][c];
-        const cell = cellEls[r * N + c];
+        const cell = cellEls[idx];
+        cell.classList.remove('is-new', 'is-merged');
+
         if (val === 0) {
           cell.textContent = '';
           cell.removeAttribute('data-val');
@@ -137,6 +160,16 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
           else if (val >= 1000) cell.dataset.digits = '4';
           else if (val >= 100) cell.dataset.digits = '3';
           else cell.removeAttribute('data-digits');
+
+          if (animate) {
+            if (idx === spawnedIdx) {
+              void cell.offsetWidth;
+              cell.classList.add('is-new');
+            } else if (mergedMask && mergedMask[r][c]) {
+              void cell.offsetWidth;
+              cell.classList.add('is-merged');
+            }
+          }
         }
       }
     }
@@ -150,9 +183,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         if (state.grid[r][c] === 0) slots.push([r, c]);
       }
     }
-    if (slots.length === 0) return;
+    if (slots.length === 0) return -1;
     const [r, c] = slots[Math.floor(Math.random() * slots.length)];
     state.grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    return r * N + c;
   }
 
   function hasAnyMove() {
@@ -167,7 +201,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     return false;
   }
 
-  // Chuẩn hoá 4 hướng về phép trượt sang trái thông qua xoay ma trận
   const TURNS = { LEFT: 0, DOWN: 1, RIGHT: 2, UP: 3 };
 
   function slide(dir) {
@@ -178,27 +211,34 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     let work = copyMatrix(state.grid);
     for (let i = 0; i < turns; i++) work = rotateMatrixCW(work);
 
-    const { matrix: moved, gained, changed } = mergeLeft(work);
+    const { matrix: moved, merged, gained, changed } = mergeLeft(work);
     if (!changed) return;
 
     let restored = moved;
-    for (let i = 0; i < (4 - turns) % 4; i++) restored = rotateMatrixCW(restored);
+    let restoredMerged = merged;
+    const back = (4 - turns) % 4;
+    for (let i = 0; i < back; i++) {
+      restored = rotateMatrixCW(restored);
+      restoredMerged = rotateBoolCW(restoredMerged);
+    }
 
     state.prev = { grid: copyMatrix(state.grid), score: state.score };
     state.grid = restored;
     state.score += gained;
     if (maxTile() >= 2048) state.reached2048 = true;
 
-    addRandomTile();
+    const spawnedIdx = addRandomTile();
+    triggerBoardNudge(dir);
+
     if (!hasAnyMove()) {
       state.over = true;
-      render();
+      render({ spawnedIdx, mergedMask: restoredMerged });
       pushHud();
       onGameOver(state.score, { won: state.reached2048 });
       return;
     }
 
-    render();
+    render({ spawnedIdx, mergedMask: restoredMerged });
     pushHud();
   }
 
@@ -243,8 +283,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     state.reached2048 = false;
     state.over = false;
     addRandomTile();
-    addRandomTile();
-    render();
+    const spawnedIdx = addRandomTile();
+    render({ spawnedIdx });
     pushHud();
   }
 

@@ -1,8 +1,8 @@
-// Tiện ích dùng chung cho các trò chơi trong /games/ (Canvas DPR, vòng lặp rAF, cử chỉ vuốt).
+// Tiện ích dùng chung cho các trò chơi trong /games/ (Canvas DPR, vòng lặp rAF, cử chỉ vuốt, hạt hiệu ứng).
 
 export function isControlBlocked(target) {
   if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay, .blocks-touch-pad, .game-subbar, .stage-pills')) {
+  if (target.closest('[role="tablist"], .game-actions, .game-overlay, .blocks-touch-pad, .game-subbar')) {
     return true;
   }
   const tag = target.tagName;
@@ -14,6 +14,10 @@ export function blurActiveControl() {
   if (active && active !== document.body && typeof active.blur === 'function') {
     active.blur();
   }
+}
+
+export function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
 export function shuffle(list) {
@@ -39,6 +43,144 @@ export function roundedRectPath(ctx, x, y, w, h, r) {
     ctx.arcTo(x, y, x + w, y, radius);
     ctx.closePath();
   }
+}
+
+/**
+ * Hệ thống hạt + chữ nổi + rung nhẹ đơn sắc dùng chung cho các trò chơi Canvas.
+ * Tự giảm hiệu ứng khi người dùng bật prefers-reduced-motion.
+ */
+export function createFx() {
+  const particles = [];
+  const popups = [];
+  let shakeTime = 0;
+  let shakeAmp = 0;
+  let flashAlpha = 0;
+
+  return {
+    burst(x, y, { count = 10, speed = 130, life = 0.42, size = 3.5, gravity = 0, square = true, alpha = 0.9 } = {}) {
+      if (prefersReducedMotion()) return;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+        const spd = speed * (0.45 + Math.random() * 0.75);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life,
+          maxLife: life,
+          size: size * (0.7 + Math.random() * 0.6),
+          gravity,
+          square,
+          alpha,
+        });
+      }
+    },
+    puff(x, y, { vx = 0, vy = 0, life = 0.3, size = 4, alpha = 0.55 } = {}) {
+      if (prefersReducedMotion()) return;
+      particles.push({
+        x,
+        y,
+        vx: vx + (Math.random() - 0.5) * 28,
+        vy: vy + (Math.random() - 0.5) * 24,
+        life,
+        maxLife: life,
+        size,
+        gravity: 0,
+        square: false,
+        alpha,
+      });
+    },
+    popup(x, y, text, { size = 16, life = 0.75, dy = -34 } = {}) {
+      if (prefersReducedMotion()) return;
+      popups.push({ x, y, text, size, life, maxLife: life, dy });
+    },
+    shake(amp = 4, duration = 0.16) {
+      if (prefersReducedMotion()) return;
+      shakeAmp = Math.max(shakeAmp, amp);
+      shakeTime = Math.max(shakeTime, duration);
+    },
+    flash(alpha = 0.28) {
+      if (prefersReducedMotion()) return;
+      flashAlpha = Math.max(flashAlpha, alpha);
+    },
+    clear() {
+      particles.length = 0;
+      popups.length = 0;
+      shakeTime = 0;
+      shakeAmp = 0;
+      flashAlpha = 0;
+    },
+    update(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        p.vy += p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const t = popups[i];
+        t.life -= dt;
+        if (t.life <= 0) {
+          popups.splice(i, 1);
+          continue;
+        }
+        t.y += t.dy * dt;
+      }
+      if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - dt);
+        if (shakeTime === 0) shakeAmp = 0;
+      }
+      if (flashAlpha > 0) {
+        flashAlpha = Math.max(0, flashAlpha - dt * 1.4);
+      }
+    },
+    applyShake(ctx) {
+      if (shakeTime <= 0 || shakeAmp <= 0) return false;
+      const sx = (Math.random() - 0.5) * 2 * shakeAmp;
+      const sy = (Math.random() - 0.5) * 2 * shakeAmp;
+      ctx.save();
+      ctx.translate(sx, sy);
+      return true;
+    },
+    draw(ctx, width, height) {
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const ratio = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(ratio * p.alpha).toFixed(3)})`;
+        if (p.square) {
+          const s = p.size * (0.45 + 0.55 * ratio);
+          ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(0.8, p.size * ratio), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (popups.length > 0) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < popups.length; i++) {
+          const t = popups[i];
+          const ratio = Math.max(0, t.life / t.maxLife);
+          ctx.font = `800 ${t.size}px Nunito, sans-serif`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${ratio.toFixed(3)})`;
+          ctx.fillText(t.text, t.x, t.y);
+        }
+      }
+
+      if (flashAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+    },
+  };
 }
 
 /**

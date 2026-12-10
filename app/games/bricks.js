@@ -1,6 +1,6 @@
-// Phá gạch — 6 màn thiết kế riêng với gạch giáp 2–3 lớp, tốc độ bóng & độ khó tăng dần.
+// Phá gạch — chơi nối tiếp qua từng màn (Màn 1 → Màn 2 → ...), không hiện thanh chọn màn bên dưới, kèm vệt bóng và hạt vỡ mượt mà.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, roundedRectPath } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, roundedRectPath, createFx } from './kit.js';
 
 const W = 480;
 const H = 480;
@@ -17,7 +17,6 @@ const PADDLE_KEY_SPEED = 450;
 const BALL_R = 7;
 const MAX_LIVES = 3;
 
-// 6 màn chơi thiết kế riêng (0 = trống, 1 = gạch thường, 2 = giáp 2 lớp, 3 = thép 3 lớp)
 const LEVEL_DESIGNS = [
   {
     name: 'Tường khởi đầu',
@@ -126,6 +125,7 @@ function buildWall(stageNum) {
         hp,
         maxHp: hp,
         tier: r,
+        hitFlash: 0,
       });
     }
   }
@@ -142,30 +142,17 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     promptText: 'Màn 1 · Tường khởi đầu — Chạm hoặc Space để phóng bóng',
   });
   const { canvas, ctx } = stage;
-
-  // Thanh chọn nhanh 6 màn chơi
-  const subbar = document.createElement('div');
-  subbar.className = 'stage-pills';
-  subbar.setAttribute('aria-label', 'Chọn nhanh màn Phá gạch');
-  const stageBtns = [];
-  for (let i = 1; i <= LEVEL_DESIGNS.length; i++) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'stage-pill';
-    btn.dataset.stage = String(i);
-    btn.textContent = `Màn ${i}`;
-    subbar.appendChild(btn);
-    stageBtns.push(btn);
-  }
-  stageEl.appendChild(subbar);
+  const fx = createFx();
 
   const keys = { left: false, right: false };
 
   const state = {
     paddleX: W / 2,
     paddleW: 102,
+    paddleRecoil: 0,
     ballX: W / 2,
     ballY: PADDLE_Y - BALL_R - 1,
+    trail: [],
     vx: 0,
     vy: 0,
     ballSpeed: 300,
@@ -180,17 +167,9 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     over: false,
   };
 
-  function syncStagePills() {
-    const activeIdx = ((state.wave - 1) % LEVEL_DESIGNS.length) + 1;
-    for (const btn of stageBtns) {
-      btn.setAttribute('aria-pressed', Number(btn.dataset.stage) === activeIdx ? 'true' : 'false');
-    }
-  }
-
   function pushHud() {
     stage.setPromptText(`Màn ${state.wave} · ${state.levelName} — Chạm hoặc Space để phóng bóng`);
     stage.setPromptVisible(!state.launched && !state.over);
-    syncStagePills();
     onHudUpdate({
       score: state.score,
       stats: [
@@ -211,6 +190,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
   function parkBall() {
     state.launched = false;
+    state.trail = [];
     state.ballX = state.paddleX;
     state.ballY = PADDLE_Y - BALL_R - 1;
     state.vx = 0;
@@ -230,8 +210,15 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.started = false;
       state.paused = false;
       state.over = false;
+      fx.clear();
+    } else {
+      fx.flash(0.22);
+      fx.popup(W / 2, H * 0.42, `MÀN ${stageNum} · ${cfg.name.toUpperCase()}`, { size: 18, life: 1.1, dy: -22 });
+      fx.burst(W * 0.3, H * 0.35, { count: 10, speed: 150, life: 0.5, size: 3.5, gravity: 180 });
+      fx.burst(W * 0.7, H * 0.35, { count: 10, speed: 150, life: 0.5, size: 3.5, gravity: 180 });
     }
     state.paddleX = W / 2;
+    state.paddleRecoil = 0;
     keys.left = false;
     keys.right = false;
     parkBall();
@@ -252,12 +239,21 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function step(dt) {
+    fx.update(dt);
+    state.paddleRecoil += (0 - state.paddleRecoil) * Math.min(1, dt * 18);
+    for (const b of state.bricks) {
+      if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 5);
+    }
+
     if (state.over || state.paused) return;
 
     if (keys.left) clampPaddle(state.paddleX - PADDLE_KEY_SPEED * dt);
     if (keys.right) clampPaddle(state.paddleX + PADDLE_KEY_SPEED * dt);
 
     if (!state.launched) return;
+
+    state.trail.push({ x: state.ballX, y: state.ballY });
+    if (state.trail.length > 7) state.trail.shift();
 
     const prevX = state.ballX;
     state.ballX += state.vx * dt;
@@ -266,16 +262,19 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     if (state.ballX - BALL_R < 0) {
       state.ballX = BALL_R;
       state.vx = Math.abs(state.vx);
+      fx.puff(BALL_R, state.ballY, { vx: 35, vy: 0, life: 0.18, size: 2.5, alpha: 0.5 });
     } else if (state.ballX + BALL_R > W) {
       state.ballX = W - BALL_R;
       state.vx = -Math.abs(state.vx);
+      fx.puff(W - BALL_R, state.ballY, { vx: -35, vy: 0, life: 0.18, size: 2.5, alpha: 0.5 });
     }
     if (state.ballY - BALL_R < 0) {
       state.ballY = BALL_R;
       state.vy = Math.abs(state.vy);
+      fx.puff(state.ballX, BALL_R, { vx: 0, vy: 35, life: 0.18, size: 2.5, alpha: 0.5 });
     }
 
-    // Bật thanh đỡ
+    // Bật thanh đỡ có độ nhún nhẹ
     const half = state.paddleW / 2;
     if (
       state.vy > 0 &&
@@ -289,9 +288,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.vx = state.ballSpeed * Math.sin(bounceRad);
       state.vy = -state.ballSpeed * Math.cos(bounceRad);
       state.ballY = PADDLE_Y - BALL_R - 0.5;
+      state.paddleRecoil = 3.2;
+      fx.burst(state.ballX, PADDLE_Y, { count: 5, speed: 80, life: 0.22, size: 2.4, square: false, alpha: 0.65 });
     }
 
-    // Va chạm gạch
     let remaining = 0;
     let bounced = false;
     for (const b of state.bricks) {
@@ -310,7 +310,17 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         else state.vy = -state.vy;
 
         b.hp -= 1;
-        state.score += b.hp === 0 ? 15 * b.maxHp : 5;
+        b.hitFlash = 1;
+        const gained = b.hp === 0 ? 15 * b.maxHp : 5;
+        state.score += gained;
+        const cx = b.x + BRICK_W / 2;
+        const cy = b.y + BRICK_H / 2;
+        if (b.hp === 0) {
+          fx.burst(cx, cy, { count: 9, speed: 145, life: 0.36, size: 3.4, gravity: 240, square: true });
+          fx.popup(cx, cy - 6, `+${gained}`, { size: 13, life: 0.55, dy: -26 });
+        } else {
+          fx.burst(cx, cy, { count: 4, speed: 95, life: 0.24, size: 2.5, gravity: 180, square: true });
+        }
         pushHud();
       }
       if (b.hp > 0) remaining += 1;
@@ -325,6 +335,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     if (state.ballY - BALL_R > H) {
       state.lives -= 1;
+      fx.shake(5, 0.2);
+      fx.flash(0.2);
       if (state.lives <= 0) {
         state.over = true;
         pushHud();
@@ -337,14 +349,14 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function draw() {
+    const shook = fx.applyShake(ctx);
     ctx.fillStyle = '#070707';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-10, -10, W + 20, H + 20);
 
     for (const b of state.bricks) {
       if (b.hp <= 0) continue;
       roundedRectPath(ctx, b.x, b.y, BRICK_W, BRICK_H, 4);
       if (b.hp === 3) {
-        // Thép 3 lớp: nền trắng + khung đôi đen + chấm lõi
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.strokeStyle = '#000000';
@@ -355,14 +367,12 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         ctx.arc(b.x + BRICK_W / 2, b.y + BRICK_H / 2, 3, 0, Math.PI * 2);
         ctx.fill();
       } else if (b.hp === 2) {
-        // Giáp 2 lớp: nền trắng sáng + viền trong
         ctx.fillStyle = '#e5e5e5';
         ctx.fill();
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1.8;
         ctx.strokeRect(b.x + 4, b.y + 4, BRICK_W - 8, BRICK_H - 8);
       } else if (b.maxHp >= 2) {
-        // Đã nứt còn 1 lớp
         ctx.fillStyle = '#a8a8a8';
         ctx.fill();
         ctx.strokeStyle = '#000000';
@@ -379,11 +389,27 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }
+
+      if (b.hitFlash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${(b.hitFlash * 0.65).toFixed(3)})`;
+        roundedRectPath(ctx, b.x, b.y, BRICK_W, BRICK_H, 4);
+        ctx.fill();
+      }
     }
 
-    // Thanh đỡ
+    // Vệt quỹ đạo bóng
+    for (let i = 0; i < state.trail.length; i++) {
+      const pt = state.trail[i];
+      const frac = (i + 1) / state.trail.length;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(frac * 0.28).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, BALL_R * (0.45 + 0.45 * frac), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Thanh đỡ có độ nhún
     ctx.fillStyle = '#ffffff';
-    roundedRectPath(ctx, state.paddleX - state.paddleW / 2, PADDLE_Y, state.paddleW, PADDLE_H, 6);
+    roundedRectPath(ctx, state.paddleX - state.paddleW / 2, PADDLE_Y + state.paddleRecoil, state.paddleW, PADDLE_H, 6);
     ctx.fill();
 
     // Bóng
@@ -391,6 +417,9 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.beginPath();
     ctx.arc(state.ballX, state.ballY, BALL_R, 0, Math.PI * 2);
     ctx.fill();
+
+    fx.draw(ctx, W, H);
+    if (shook) ctx.restore();
   }
 
   const loop = createLoop((dt) => {
@@ -437,16 +466,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     if (movedPx < 10 && !state.launched) launchBall();
   }
 
-  function onStagePillClick(e) {
-    const btn = e.target.closest('[data-stage]');
-    if (!btn) return;
-    const picked = Number.parseInt(btn.dataset.stage, 10);
-    if (picked >= 1) {
-      blurActiveControl();
-      loadStage(picked, { resetRun: true });
-    }
-  }
-
   function onKeyDown(e) {
     if (isControlBlocked(e.target)) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
@@ -476,7 +495,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
-  subbar.addEventListener('click', onStagePillClick);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -510,7 +528,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointercancel', onPointerUp);
-    subbar.removeEventListener('click', onStagePillClick);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onBlur);
