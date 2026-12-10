@@ -2,11 +2,18 @@
 
 export function isControlBlocked(target) {
   if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay, .blocks-touch-pad, .game-subbar')) {
+  if (target.closest('[role="tablist"], .game-actions, .game-overlay, .blocks-touch-pad, .game-subbar, .stage-pills')) {
     return true;
   }
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A';
+}
+
+export function blurActiveControl() {
+  const active = document.activeElement;
+  if (active && active !== document.body && typeof active.blur === 'function') {
+    active.blur();
+  }
 }
 
 export function shuffle(list) {
@@ -43,18 +50,18 @@ export function createCanvasStage(stageEl, { logicalW, logicalH, boxClass = '', 
 
   const canvas = document.createElement('canvas');
   canvas.className = 'game-canvas';
-  canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', ariaLabel);
   boardBox.appendChild(canvas);
 
   let promptEl = null;
+  let promptSpan = null;
   if (promptText) {
     promptEl = document.createElement('div');
     promptEl.className = 'game-start-prompt';
-    const span = document.createElement('span');
-    span.textContent = promptText;
-    promptEl.appendChild(span);
+    promptSpan = document.createElement('span');
+    promptSpan.textContent = promptText;
+    promptEl.appendChild(promptSpan);
     boardBox.appendChild(promptEl);
   }
 
@@ -87,6 +94,9 @@ export function createCanvasStage(stageEl, { logicalW, logicalH, boxClass = '', 
     },
     setPromptVisible(visible) {
       if (promptEl) promptEl.hidden = !visible;
+    },
+    setPromptText(text) {
+      if (promptSpan) promptSpan.textContent = text;
     },
     cleanup() {
       ro.disconnect();
@@ -140,7 +150,7 @@ export function bindSwipe(el, { threshold = 24, onSwipe }) {
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    el.focus({ preventScroll: true });
+    blurActiveControl();
     activeId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;

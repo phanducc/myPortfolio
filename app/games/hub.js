@@ -1,4 +1,4 @@
-// Bộ điều phối trang /games/: quản lý vòng đời module, hash URL, HUD và kỷ lục localStorage.
+// Bộ điều phối trang /games/: quản lý vòng đời module, hash URL, tự cuộn tới sân chơi, HUD và kỷ lục localStorage.
 
 import { CATALOG, resolveGameFromHash, isBetterMetric } from './catalog.js';
 
@@ -47,6 +47,10 @@ function getPalette() {
   };
 }
 
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
 const tablistEl = document.getElementById('game-tablist');
 const panelEl = document.getElementById('game-panel');
 const titleEl = document.getElementById('game-title');
@@ -80,13 +84,26 @@ let savedBest = 0;
 let roundStartBest = 0;
 let metricValue = 0;
 let hasNewRecord = false;
-let hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false };
+let stageContinueCb = null;
+let hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
 
 function announce(text) {
   if (!liveEl) return;
   liveEl.textContent = '';
   requestAnimationFrame(() => {
     liveEl.textContent = text;
+  });
+}
+
+function scrollToArena() {
+  requestAnimationFrame(() => {
+    const header = document.querySelector('.app-header');
+    const offset = (header ? header.getBoundingClientRect().height : 64) + 10;
+    const top = Math.max(0, Math.round(panelEl.getBoundingClientRect().top + window.scrollY - offset));
+    window.scrollTo({
+      top,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
   });
 }
 
@@ -139,6 +156,27 @@ function showPauseOverlay() {
   overlayActionLabelEl.textContent = 'Tiếp tục';
   overlayActionBtn.dataset.mode = 'resume';
   overlayEl.hidden = false;
+  overlayActionBtn.focus({ preventScroll: true });
+}
+
+function showStageClearOverlay({ stage, nextStage, summary }) {
+  if (!activeMeta) return;
+  const fmt = activeMeta.formatMetric;
+  overlayTitleEl.textContent = `Hoàn thành Màn ${stage}!`;
+  overlayScoreEl.textContent = `${activeMeta.metricLabel}: ${fmt(metricValue)}`;
+  overlayScoreEl.hidden = false;
+  if (summary) {
+    overlayRecordEl.textContent = summary;
+    overlayRecordEl.className = 'game-overlay-record';
+    overlayRecordEl.hidden = false;
+  } else {
+    overlayRecordEl.hidden = true;
+  }
+  overlayIconEl.className = 'ico mi mi-play';
+  overlayActionLabelEl.textContent = `Sang Màn ${nextStage}`;
+  overlayActionBtn.dataset.mode = 'next-stage';
+  overlayEl.hidden = false;
+  announce(`Hoàn thành Màn ${stage}. ${overlayScoreEl.textContent}.`);
   overlayActionBtn.focus({ preventScroll: true });
 }
 
@@ -199,6 +237,10 @@ function syncHud(update = {}) {
     btnPause.disabled = true;
   }
 
+  if (hudState.stageClear) {
+    return;
+  }
+
   if (hudState.isOver) {
     showEndOverlay(hudState.didWin);
   } else if (hudState.isPaused) {
@@ -213,7 +255,13 @@ function updateTabSelection(id) {
     const selected = btn.dataset.gameId === id;
     btn.setAttribute('aria-selected', selected ? 'true' : 'false');
     btn.tabIndex = selected ? 0 : -1;
-    if (selected) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (selected) {
+      const targetLeft = btn.offsetLeft - (tablistEl.clientWidth - btn.offsetWidth) / 2;
+      tablistEl.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    }
   }
   panelEl.setAttribute('aria-labelledby', `tab-${id}`);
   panelEl.dataset.game = id;
@@ -228,13 +276,17 @@ function unmountActive() {
     activeHandle.destroy();
   }
   activeHandle = null;
+  stageContinueCb = null;
   stageEl.textContent = '';
   overlayEl.hidden = true;
 }
 
-async function openGame(meta, { pushHash = true } = {}) {
+async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
   if (!meta) return;
-  if (activeMeta && activeMeta.id === meta.id && activeHandle) return;
+  if (activeMeta && activeMeta.id === meta.id && activeHandle) {
+    if (scrollToStage) scrollToArena();
+    return;
+  }
 
   const token = ++mountToken;
   unmountActive();
@@ -244,7 +296,7 @@ async function openGame(meta, { pushHash = true } = {}) {
   roundStartBest = savedBest;
   metricValue = 0;
   hasNewRecord = false;
-  hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false };
+  hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
 
   updateTabSelection(meta.id);
   titleEl.textContent = meta.title;
@@ -276,9 +328,21 @@ async function openGame(meta, { pushHash = true } = {}) {
         if (token !== mountToken) return;
         syncHud(payload);
       },
+      onStageClear({ stage, nextStage, score, summary, onContinue }) {
+        if (token !== mountToken) return;
+        if (typeof score === 'number') metricValue = score;
+        if (activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
+        hudState.stageClear = true;
+        hudState.isPlaying = false;
+        stageContinueCb = onContinue;
+        syncHud({ score: metricValue, isPlaying: false, isPaused: false, isGameOver: false });
+        showStageClearOverlay({ stage, nextStage, summary });
+      },
       onGameOver(finalValue, opts = {}) {
         if (token !== mountToken) return;
         const won = Boolean(opts && opts.won);
+        hudState.stageClear = false;
+        stageContinueCb = null;
         if (typeof finalValue === 'number') metricValue = finalValue;
         const isLower = activeMeta.recordMode === 'lower-is-better';
         commitRecord(metricValue, { onlyOnWin: isLower, won });
@@ -286,6 +350,8 @@ async function openGame(meta, { pushHash = true } = {}) {
       },
       getPalette,
     });
+
+    if (scrollToStage) scrollToArena();
   } catch (err) {
     if (token !== mountToken) return;
     const p = document.createElement('p');
@@ -316,7 +382,8 @@ function restartActive() {
   roundStartBest = savedBest;
   metricValue = 0;
   hasNewRecord = false;
-  hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false };
+  stageContinueCb = null;
+  hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
   overlayEl.hidden = true;
   syncHud({ score: 0, isPlaying: false, isPaused: false, isGameOver: false, won: false });
   activeHandle.restart();
@@ -326,7 +393,7 @@ tablistEl.addEventListener('click', (e) => {
   const tab = e.target.closest('[role="tab"]');
   if (!tab) return;
   const meta = CATALOG.find((item) => item.id === tab.dataset.gameId);
-  if (meta) openGame(meta, { pushHash: true });
+  if (meta) openGame(meta, { pushHash: true, scrollToStage: true });
 });
 
 tablistEl.addEventListener('keydown', (e) => {
@@ -347,8 +414,18 @@ btnPause.addEventListener('click', pauseActive);
 btnRestart.addEventListener('click', restartActive);
 
 overlayActionBtn.addEventListener('click', () => {
-  if (overlayActionBtn.dataset.mode === 'resume') resumeActive();
-  else restartActive();
+  const mode = overlayActionBtn.dataset.mode;
+  if (mode === 'resume') {
+    resumeActive();
+  } else if (mode === 'next-stage' && typeof stageContinueCb === 'function') {
+    const fn = stageContinueCb;
+    stageContinueCb = null;
+    hudState.stageClear = false;
+    overlayEl.hidden = true;
+    fn();
+  } else {
+    restartActive();
+  }
 });
 
 window.addEventListener('keydown', (e) => {
@@ -368,7 +445,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('hashchange', () => {
-  openGame(resolveGameFromHash(window.location.hash), { pushHash: false });
+  openGame(resolveGameFromHash(window.location.hash), { pushHash: false, scrollToStage: true });
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -382,4 +459,5 @@ window.addEventListener('pagehide', () => {
   if (activeMeta && activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
 });
 
-openGame(resolveGameFromHash(window.location.hash), { pushHash: Boolean(window.location.hash) });
+const hasInitialHash = Boolean(window.location.hash);
+openGame(resolveGameFromHash(window.location.hash), { pushHash: hasInitialHash, scrollToStage: hasInitialHash });

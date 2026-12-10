@@ -1,6 +1,6 @@
 // Rắn săn mồi — phiên bản 16×16 tối giản đen trắng tự viết cho myPortfolio.
 
-import { createCanvasStage, createLoop, isControlBlocked, bindSwipe, roundedRectPath } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, bindSwipe, roundedRectPath } from './kit.js';
 
 const GRID = 16;
 const SIZE = 480;
@@ -242,7 +242,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.paused = false;
       loop.resetClock();
       pushHud();
-      canvas.focus({ preventScroll: true });
+      blurActiveControl();
     }
   }
 

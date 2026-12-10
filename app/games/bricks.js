@@ -1,42 +1,135 @@
-// Phá gạch (Breakout) — tường 8×6 có hàng giáp 2 lần chạm, đen trắng tự viết cho myPortfolio.
+// Phá gạch — 6 màn thiết kế riêng với gạch giáp 2–3 lớp, tốc độ bóng & độ khó tăng dần.
 
-import { createCanvasStage, createLoop, isControlBlocked, roundedRectPath } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, roundedRectPath } from './kit.js';
 
 const W = 480;
 const H = 480;
 const COLS = 8;
-const ROWS = 6;
 const MARGIN_X = 20;
-const TOP_Y = 50;
+const TOP_Y = 48;
 const GAP = 6;
 const BRICK_W = (W - MARGIN_X * 2 - GAP * (COLS - 1)) / COLS;
 const BRICK_H = 22;
 
-const PADDLE_W = 96;
 const PADDLE_H = 12;
 const PADDLE_Y = 442;
-const PADDLE_KEY_SPEED = 430;
+const PADDLE_KEY_SPEED = 450;
 const BALL_R = 7;
-const BASE_BALL_SPEED = 310;
-const MAX_BALL_SPEED = 490;
 const MAX_LIVES = 3;
 
+// 6 màn chơi thiết kế riêng (0 = trống, 1 = gạch thường, 2 = giáp 2 lớp, 3 = thép 3 lớp)
+const LEVEL_DESIGNS = [
+  {
+    name: 'Tường khởi đầu',
+    speed: 300,
+    paddleW: 102,
+    map: [
+      '22222222',
+      '11111111',
+      '11111111',
+      '11111111',
+      '01111110',
+    ],
+  },
+  {
+    name: 'Kim tự tháp',
+    speed: 330,
+    paddleW: 96,
+    map: [
+      '00033000',
+      '00222200',
+      '02111120',
+      '21122112',
+      '11111111',
+    ],
+  },
+  {
+    name: 'Hai pháo đài',
+    speed: 358,
+    paddleW: 90,
+    map: [
+      '33300333',
+      '22200222',
+      '21200212',
+      '11100111',
+      '11111111',
+      '01100110',
+    ],
+  },
+  {
+    name: 'Bàn cờ',
+    speed: 384,
+    paddleW: 86,
+    map: [
+      '30202030',
+      '02030202',
+      '20202020',
+      '01020102',
+      '10101010',
+      '01010101',
+    ],
+  },
+  {
+    name: 'Kim cương',
+    speed: 410,
+    paddleW: 82,
+    map: [
+      '00033000',
+      '00233200',
+      '02133120',
+      '21122112',
+      '02111120',
+      '00222200',
+    ],
+  },
+  {
+    name: 'Pháo đài thép',
+    speed: 438,
+    paddleW: 78,
+    map: [
+      '33333333',
+      '22122122',
+      '21222212',
+      '11133111',
+      '22011022',
+      '33000033',
+    ],
+  },
+];
+
+function getLevelConfig(stageNum) {
+  const idx = (stageNum - 1) % LEVEL_DESIGNS.length;
+  const cycle = Math.floor((stageNum - 1) / LEVEL_DESIGNS.length);
+  const base = LEVEL_DESIGNS[idx];
+  return {
+    name: cycle > 0 ? `${base.name} +${cycle}` : base.name,
+    speed: Math.min(520, base.speed + cycle * 40),
+    paddleW: Math.max(66, base.paddleW - cycle * 6),
+    map: base.map,
+    cycle,
+  };
+}
+
 function buildWall(stageNum) {
+  const cfg = getLevelConfig(stageNum);
   const bricks = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < cfg.map.length; r++) {
+    const rowStr = cfg.map[r];
     for (let c = 0; c < COLS; c++) {
-      // Hai hàng trên cùng có 2 giáp (tăng dần theo màn)
-      const armored = r < Math.min(4, 1 + stageNum);
+      const ch = rowStr[c];
+      if (!ch || ch === '0') continue;
+      let hp = Number.parseInt(ch, 10);
+      if (cfg.cycle > 0 && hp < 3 && r < 2) hp = Math.min(3, hp + 1);
       bricks.push({
         x: MARGIN_X + c * (BRICK_W + GAP),
         y: TOP_Y + r * (BRICK_H + GAP),
-        hp: armored ? 2 : 1,
-        maxHp: armored ? 2 : 1,
+        hp,
+        maxHp: hp,
         tier: r,
       });
     }
   }
-  return bricks;
+  return { bricks, cfg };
 }
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
@@ -45,22 +138,40 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   const stage = createCanvasStage(stageEl, {
     logicalW: W,
     logicalH: H,
-    ariaLabel: 'Sân chơi Phá gạch',
-    promptText: 'Chạm hoặc nhấn Space để phóng bóng',
+    ariaLabel: 'Sân chơi Phá gạch nhiều màn',
+    promptText: 'Màn 1 · Tường khởi đầu — Chạm hoặc Space để phóng bóng',
   });
   const { canvas, ctx } = stage;
+
+  // Thanh chọn nhanh 6 màn chơi
+  const subbar = document.createElement('div');
+  subbar.className = 'stage-pills';
+  subbar.setAttribute('aria-label', 'Chọn nhanh màn Phá gạch');
+  const stageBtns = [];
+  for (let i = 1; i <= LEVEL_DESIGNS.length; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'stage-pill';
+    btn.dataset.stage = String(i);
+    btn.textContent = `Màn ${i}`;
+    subbar.appendChild(btn);
+    stageBtns.push(btn);
+  }
+  stageEl.appendChild(subbar);
 
   const keys = { left: false, right: false };
 
   const state = {
     paddleX: W / 2,
+    paddleW: 102,
     ballX: W / 2,
     ballY: PADDLE_Y - BALL_R - 1,
     vx: 0,
     vy: 0,
-    ballSpeed: BASE_BALL_SPEED,
+    ballSpeed: 300,
     bricks: [],
     wave: 1,
+    levelName: LEVEL_DESIGNS[0].name,
     lives: MAX_LIVES,
     score: 0,
     started: false,
@@ -69,8 +180,17 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     over: false,
   };
 
+  function syncStagePills() {
+    const activeIdx = ((state.wave - 1) % LEVEL_DESIGNS.length) + 1;
+    for (const btn of stageBtns) {
+      btn.setAttribute('aria-pressed', Number(btn.dataset.stage) === activeIdx ? 'true' : 'false');
+    }
+  }
+
   function pushHud() {
+    stage.setPromptText(`Màn ${state.wave} · ${state.levelName} — Chạm hoặc Space để phóng bóng`);
     stage.setPromptVisible(!state.launched && !state.over);
+    syncStagePills();
     onHudUpdate({
       score: state.score,
       stats: [
@@ -84,7 +204,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function clampPaddle(x) {
-    state.paddleX = Math.max(PADDLE_W / 2 + 4, Math.min(W - PADDLE_W / 2 - 4, x));
+    const half = state.paddleW / 2;
+    state.paddleX = Math.max(half + 4, Math.min(W - half - 4, x));
     if (!state.launched) state.ballX = state.paddleX;
   }
 
@@ -94,6 +215,29 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     state.ballY = PADDLE_Y - BALL_R - 1;
     state.vx = 0;
     state.vy = 0;
+  }
+
+  function loadStage(stageNum, { resetRun = false } = {}) {
+    const { bricks, cfg } = buildWall(stageNum);
+    state.wave = stageNum;
+    state.levelName = cfg.name;
+    state.ballSpeed = cfg.speed;
+    state.paddleW = cfg.paddleW;
+    state.bricks = bricks;
+    if (resetRun) {
+      state.lives = MAX_LIVES;
+      state.score = 0;
+      state.started = false;
+      state.paused = false;
+      state.over = false;
+    }
+    state.paddleX = W / 2;
+    keys.left = false;
+    keys.right = false;
+    parkBall();
+    loop.resetClock();
+    pushHud();
+    draw();
   }
 
   function launchBall() {
@@ -116,11 +260,9 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     if (!state.launched) return;
 
     const prevX = state.ballX;
-    const prevY = state.ballY;
     state.ballX += state.vx * dt;
     state.ballY += state.vy * dt;
 
-    // Bật tường trái / phải / trên
     if (state.ballX - BALL_R < 0) {
       state.ballX = BALL_R;
       state.vx = Math.abs(state.vx);
@@ -134,15 +276,16 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
 
     // Bật thanh đỡ
+    const half = state.paddleW / 2;
     if (
       state.vy > 0 &&
       state.ballY + BALL_R >= PADDLE_Y &&
       state.ballY - BALL_R <= PADDLE_Y + PADDLE_H &&
-      state.ballX + BALL_R >= state.paddleX - PADDLE_W / 2 &&
-      state.ballX - BALL_R <= state.paddleX + PADDLE_W / 2
+      state.ballX + BALL_R >= state.paddleX - half &&
+      state.ballX - BALL_R <= state.paddleX + half
     ) {
-      const hitPos = Math.max(-1, Math.min(1, (state.ballX - state.paddleX) / (PADDLE_W / 2)));
-      const bounceRad = hitPos * 1.1;
+      const hitPos = Math.max(-1, Math.min(1, (state.ballX - state.paddleX) / half));
+      const bounceRad = hitPos * 1.12;
       state.vx = state.ballSpeed * Math.sin(bounceRad);
       state.vy = -state.ballSpeed * Math.cos(bounceRad);
       state.ballY = PADDLE_Y - BALL_R - 0.5;
@@ -167,23 +310,19 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         else state.vy = -state.vy;
 
         b.hp -= 1;
-        state.score += b.hp === 0 ? 15 : 5;
+        state.score += b.hp === 0 ? 15 * b.maxHp : 5;
         pushHud();
       }
       if (b.hp > 0) remaining += 1;
     }
 
     if (remaining === 0) {
-      state.wave += 1;
-      state.score += 100;
-      state.ballSpeed = Math.min(MAX_BALL_SPEED, BASE_BALL_SPEED + (state.wave - 1) * 32);
-      state.bricks = buildWall(state.wave);
-      parkBall();
-      pushHud();
+      state.score += 100 * state.wave;
+      if (state.wave % 2 === 0 && state.lives < MAX_LIVES) state.lives += 1;
+      loadStage(state.wave + 1, { resetRun: false });
       return;
     }
 
-    // Rơi qua đáy
     if (state.ballY - BALL_R > H) {
       state.lives -= 1;
       if (state.lives <= 0) {
@@ -201,26 +340,37 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.fillStyle = '#070707';
     ctx.fillRect(0, 0, W, H);
 
-    // Gạch phân biệt theo giáp (đặc trắng / nứt / viền rỗng)
     for (const b of state.bricks) {
       if (b.hp <= 0) continue;
       roundedRectPath(ctx, b.x, b.y, BRICK_W, BRICK_H, 4);
-      if (b.hp === 2) {
+      if (b.hp === 3) {
+        // Thép 3 lớp: nền trắng + khung đôi đen + chấm lõi
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 2;
+        ctx.strokeRect(b.x + 3.5, b.y + 3.5, BRICK_W - 7, BRICK_H - 7);
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(b.x + BRICK_W / 2, b.y + BRICK_H / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b.hp === 2) {
+        // Giáp 2 lớp: nền trắng sáng + viền trong
+        ctx.fillStyle = '#e5e5e5';
+        ctx.fill();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1.8;
         ctx.strokeRect(b.x + 4, b.y + 4, BRICK_W - 8, BRICK_H - 8);
-      } else if (b.maxHp === 2) {
-        // Gạch giáp đã nứt sau 1 lần chạm
-        ctx.fillStyle = '#b8b8b8';
+      } else if (b.maxHp >= 2) {
+        // Đã nứt còn 1 lớp
+        ctx.fillStyle = '#a8a8a8';
         ctx.fill();
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(b.x + BRICK_W * 0.32, b.y + 2);
-        ctx.lineTo(b.x + BRICK_W * 0.52, b.y + BRICK_H * 0.55);
-        ctx.lineTo(b.x + BRICK_W * 0.65, b.y + BRICK_H - 2);
+        ctx.moveTo(b.x + BRICK_W * 0.3, b.y + 2);
+        ctx.lineTo(b.x + BRICK_W * 0.5, b.y + BRICK_H * 0.55);
+        ctx.lineTo(b.x + BRICK_W * 0.66, b.y + BRICK_H - 2);
         ctx.stroke();
       } else {
         ctx.fillStyle = b.tier % 2 === 0 ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.12)';
@@ -233,7 +383,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     // Thanh đỡ
     ctx.fillStyle = '#ffffff';
-    roundedRectPath(ctx, state.paddleX - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, 6);
+    roundedRectPath(ctx, state.paddleX - state.paddleW / 2, PADDLE_Y, state.paddleW, PADDLE_H, 6);
     ctx.fill();
 
     // Bóng
@@ -262,7 +412,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    canvas.focus({ preventScroll: true });
+    blurActiveControl();
     pointerActive = true;
     movedPx = 0;
     startClientX = e.clientX;
@@ -285,6 +435,16 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     if (!pointerActive) return;
     pointerActive = false;
     if (movedPx < 10 && !state.launched) launchBall();
+  }
+
+  function onStagePillClick(e) {
+    const btn = e.target.closest('[data-stage]');
+    if (!btn) return;
+    const picked = Number.parseInt(btn.dataset.stage, 10);
+    if (picked >= 1) {
+      blurActiveControl();
+      loadStage(picked, { resetRun: true });
+    }
   }
 
   function onKeyDown(e) {
@@ -316,26 +476,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
+  subbar.addEventListener('click', onStagePillClick);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
 
   function restart() {
-    state.wave = 1;
-    state.lives = MAX_LIVES;
-    state.score = 0;
-    state.ballSpeed = BASE_BALL_SPEED;
-    state.bricks = buildWall(1);
-    state.paddleX = W / 2;
-    state.started = false;
-    state.paused = false;
-    state.over = false;
-    keys.left = false;
-    keys.right = false;
-    parkBall();
-    loop.resetClock();
-    pushHud();
-    draw();
+    loadStage(1, { resetRun: true });
   }
 
   function pause() {
@@ -352,7 +499,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.paused = false;
       loop.resetClock();
       pushHud();
-      canvas.focus({ preventScroll: true });
+      blurActiveControl();
     }
   }
 
@@ -363,6 +510,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointercancel', onPointerUp);
+    subbar.removeEventListener('click', onStagePillClick);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onBlur);

@@ -57,7 +57,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
   const boardEl = document.createElement('div');
   boardEl.className = 'm2048-board';
-  boardEl.tabIndex = 0;
   boardEl.setAttribute('role', 'region');
   boardEl.setAttribute('aria-label', 'Bảng trò chơi 2048 4 nhân 4');
 

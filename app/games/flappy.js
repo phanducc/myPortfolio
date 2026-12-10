@@ -1,6 +1,6 @@
 // Chim bay (Flappy) — phiên bản tối giản đen trắng tự viết cho myPortfolio.
 
-import { createCanvasStage, createLoop, isControlBlocked } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl } from './kit.js';
 
 const W = 480;
 const H = 480;
@@ -250,7 +250,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    canvas.focus({ preventScroll: true });
+    blurActiveControl();
     flap();
   }
 
@@ -292,7 +292,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.paused = false;
       loop.resetClock();
       pushHud();
-      canvas.focus({ preventScroll: true });
+      blurActiveControl();
     }
   }
 
