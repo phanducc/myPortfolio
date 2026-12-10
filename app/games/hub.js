@@ -95,6 +95,10 @@ function announce(text) {
   });
 }
 
+function focusArena() {
+  panelEl.focus({ preventScroll: true });
+}
+
 function scrollToArena() {
   requestAnimationFrame(() => {
     const header = document.querySelector('.app-header');
@@ -291,6 +295,7 @@ function unmountActive() {
 async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
   if (!meta) return;
   if (activeMeta && activeMeta.id === meta.id && activeHandle) {
+    focusArena();
     if (scrollToStage) scrollToArena();
     return;
   }
@@ -364,6 +369,7 @@ async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
       stageEl.classList.add('is-entering');
     }
 
+    focusArena();
     if (scrollToStage) scrollToArena();
   } catch (err) {
     if (token !== mountToken) return;
@@ -386,7 +392,10 @@ function pauseActive() {
 
 function resumeActive() {
   if (!activeHandle || typeof activeHandle.resume !== 'function') return;
-  if (hudState.isPaused) activeHandle.resume();
+  if (hudState.isPaused) {
+    activeHandle.resume();
+    focusArena();
+  }
 }
 
 function restartActive() {
@@ -400,6 +409,7 @@ function restartActive() {
   overlayEl.hidden = true;
   syncHud({ score: 0, isPlaying: false, isPaused: false, isGameOver: false, won: false });
   activeHandle.restart();
+  focusArena();
 }
 
 tablistEl.addEventListener('click', (e) => {
@@ -436,6 +446,7 @@ overlayActionBtn.addEventListener('click', () => {
     hudState.stageClear = false;
     overlayEl.hidden = true;
     fn();
+    focusArena();
   } else {
     restartActive();
   }
