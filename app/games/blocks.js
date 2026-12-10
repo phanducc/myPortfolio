@@ -1,540 +1,506 @@
-/*!
- * Ported from Morphe Manager (https://github.com/MorpheApp/morphe-manager)
- * Original source licensed under GNU General Public License v3.0 (GPL-3.0).
- * Adapted to Vanilla JavaScript / Web for myPortfolio.
- */
+// Xếp khối 10×20 — 7-bag công bằng, bóng dự đoán (ghost), xem khối kế tiếp, đen trắng tự viết cho myPortfolio.
 
-import { BLOCKS_COLS, BLOCKS_ROWS } from './config.js';
+import { createCanvasStage, createLoop, isControlBlocked, shuffle, roundedRectPath } from './kit.js';
 
-// Hằng số lưới, bảng điểm, wall-kick và cử chỉ giữ nguyên theo BlocksGame.kt
-const CLEAR_FLASH_MS = 180;
-const LINE_SCORES = [0, 100, 300, 500, 800];
-const LINES_PER_LEVEL = 10;
-const KICKS = [0, -1, 1, -2, 2];
-const HARD_DROP_CELLS = 4;
-const AXIS_LOCK_CELLS = 0.6;
+const COLS = 10;
+const ROWS = 20;
+const CELL = 26;
+const W = COLS * CELL;
+const H = ROWS * CELL;
 
-const TETROMINOES = [
-  { box: 4, cells: [[0, 1], [1, 1], [2, 1], [3, 1]], color: '#5C6BC0' }, // I
-  { box: 2, cells: [[0, 0], [1, 0], [0, 1], [1, 1]], color: '#26A69A' }, // O
-  { box: 3, cells: [[1, 0], [0, 1], [1, 1], [2, 1]], color: '#EC407A' }, // T
-  { box: 3, cells: [[1, 0], [2, 0], [0, 1], [1, 1]], color: '#FFB74D' }, // S
-  { box: 3, cells: [[0, 0], [1, 0], [1, 1], [2, 1]], color: '#9CCC65' }, // Z
-  { box: 3, cells: [[0, 0], [0, 1], [1, 1], [2, 1]], color: '#B0BEC5' }, // J
-  { box: 3, cells: [[2, 0], [0, 1], [1, 1], [2, 1]], color: '#7E57C2' }, // L
+// 7 khối tiêu chuẩn, mỗi khối có họa tiết hình học đen trắng riêng để dễ phân biệt
+const SHAPES = [
+  { id: 1, style: 'solid',   mat: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] }, // I
+  { id: 2, style: 'frame',   mat: [[1,1],[1,1]] },                             // O
+  { id: 3, style: 'dot',     mat: [[0,1,0],[1,1,1],[0,0,0]] },                 // T
+  { id: 4, style: 'hatch',   mat: [[0,1,1],[1,1,0],[0,0,0]] },                 // S
+  { id: 5, style: 'cross',   mat: [[1,1,0],[0,1,1],[0,0,0]] },                 // Z
+  { id: 6, style: 'stripe',  mat: [[1,0,0],[1,1,1],[0,0,0]] },                 // J
+  { id: 7, style: 'inset',   mat: [[0,0,1],[1,1,1],[0,0,0]] },                 // L
 ];
 
-const BLOCKS_BG = '#11131C';
-const BLOCKS_FIELD_BG = '#1B1E2B';
-const BLOCKS_GRID = 'rgba(255, 255, 255, 0.08)';
-const BLOCKS_CLEAR_FLASH = 'rgba(255, 255, 255, 0.8)';
+const LINE_REWARD = [0, 100, 300, 500, 800];
+const WALL_OFFSETS = [0, -1, 1, -2, 2];
 
-function isBlockedTarget(target) {
-  if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay, .blocks-touch-pad')) return true;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A';
-}
-
-function emptyBoard() {
-  return Array.from({ length: BLOCKS_ROWS }, () => new Array(BLOCKS_COLS).fill(0));
-}
-
-function rotatedCells(type, rotation) {
-  const piece = TETROMINOES[type];
-  let cells = piece.cells;
-  const turns = ((rotation % 4) + 4) % 4;
-  for (let t = 0; t < turns; t++) {
-    cells = cells.map(([x, y]) => [piece.box - 1 - y, x]);
+function rotateCW(mat) {
+  const n = mat.length;
+  const res = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      res[c][n - 1 - r] = mat[r][c];
+    }
   }
-  return cells;
+  return res;
 }
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  if (typeof ctx.roundRect === 'function') {
-    ctx.roundRect(x, y, w, h, radius);
+function makeEmptyGrid() {
+  return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+}
+
+function drawStyledTile(ctx, id, x, y, size) {
+  const style = SHAPES[id - 1]?.style || 'solid';
+  const p = 1.5;
+  const s = size - p * 2;
+  roundedRectPath(ctx, x + p, y + p, s, s, 4);
+
+  if (style === 'solid') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  } else if (style === 'frame') {
+    ctx.fillStyle = '#e5e5e5';
+    ctx.fill();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 5, y + 5, size - 10, size - 10);
+  } else if (style === 'dot') {
+    ctx.fillStyle = '#d4d4d4';
+    ctx.fill();
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2, size * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === 'hatch') {
+    ctx.fillStyle = '#242424';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + size - 4);
+    ctx.lineTo(x + size - 4, y + 4);
+    ctx.stroke();
+  } else if (style === 'cross') {
+    ctx.fillStyle = '#1d1d1d';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 5);
+    ctx.lineTo(x + size - 5, y + size - 5);
+    ctx.moveTo(x + size - 5, y + 5);
+    ctx.lineTo(x + 5, y + size - 5);
+    ctx.stroke();
+  } else if (style === 'stripe') {
+    ctx.fillStyle = '#b8b8b8';
+    ctx.fill();
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x + 4, y + size * 0.44, size - 8, 3);
   } else {
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.closePath();
+    ctx.fillStyle = '#2d2d2d';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + size * 0.32, y + size * 0.32, size * 0.36, size * 0.36);
   }
-  ctx.fill();
 }
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   stageEl.textContent = '';
 
-  const boardBox = document.createElement('div');
-  boardBox.className = 'game-board-box is-blocks';
+  const layout = document.createElement('div');
+  layout.className = 'blocks-layout';
 
-  const canvas = document.createElement('canvas');
-  canvas.className = 'game-canvas';
-  canvas.tabIndex = 0;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Sân chơi Blocks');
+  // Thanh xem trước khối kế tiếp
+  const nextBar = document.createElement('div');
+  nextBar.className = 'blocks-next-bar';
+  const nextLabel = document.createElement('span');
+  nextLabel.className = 'blocks-next-label';
+  nextLabel.textContent = 'Tiếp theo';
+  const nextCanvas = document.createElement('canvas');
+  nextCanvas.className = 'blocks-next-canvas';
+  nextCanvas.width = 128;
+  nextCanvas.height = 72;
+  nextCanvas.setAttribute('aria-hidden', 'true');
+  const nextCtx = nextCanvas.getContext('2d');
+  nextBar.append(nextLabel, nextCanvas);
 
-  const promptEl = document.createElement('div');
-  promptEl.className = 'game-start-prompt';
-  const promptSpan = document.createElement('span');
-  promptSpan.textContent = 'Chạm, vuốt hoặc dùng phím để bắt đầu';
-  promptEl.appendChild(promptSpan);
+  layout.appendChild(nextBar);
+  stageEl.appendChild(layout);
 
-  boardBox.append(canvas, promptEl);
+  const stage = createCanvasStage(layout, {
+    logicalW: W,
+    logicalH: H,
+    boxClass: 'is-blocks',
+    ariaLabel: 'Sân chơi Xếp khối 10 nhân 20',
+    promptText: 'Nhấn phím hoặc chạm để bắt đầu',
+  });
+  const { canvas, ctx } = stage;
 
-  // Hàng nút cảm ứng bổ trợ cho điện thoại (vẫn hỗ trợ đầy đủ chạm xoay / vuốt kéo trên bảng)
+  // Hàng nút cảm ứng cho điện thoại
   const touchPad = document.createElement('div');
   touchPad.className = 'blocks-touch-pad';
-  touchPad.setAttribute('aria-label', 'Điều khiển nhanh Blocks');
+  touchPad.setAttribute('aria-label', 'Điều khiển Xếp khối');
 
-  const padDefs = [
-    { action: 'left', icon: 'mi-left', label: 'Trái' },
-    { action: 'rotate', icon: 'mi-rotate', label: 'Xoay' },
-    { action: 'down', icon: 'mi-down', label: 'Xuống' },
-    { action: 'drop', icon: 'mi-drop', label: 'Thả' },
-    { action: 'right', icon: 'mi-right', label: 'Phải' },
+  const padButtons = [
+    { act: 'left', icon: 'mi-left', text: 'Trái' },
+    { act: 'rotate', icon: 'mi-rotate', text: 'Xoay' },
+    { act: 'down', icon: 'mi-down', text: 'Xuống' },
+    { act: 'drop', icon: 'mi-drop', text: 'Thả' },
+    { act: 'right', icon: 'mi-right', text: 'Phải' },
   ];
-  for (const def of padDefs) {
+  for (const item of padButtons) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'blocks-pad-btn';
-    btn.dataset.action = def.action;
-    btn.setAttribute('aria-label', def.label);
+    btn.dataset.act = item.act;
+    btn.setAttribute('aria-label', item.text);
     const ico = document.createElement('span');
-    ico.className = `ico mi ${def.icon}`;
+    ico.className = `ico mi ${item.icon}`;
     ico.setAttribute('aria-hidden', 'true');
-    const txt = document.createElement('span');
-    txt.textContent = def.label;
-    btn.append(ico, txt);
+    const lb = document.createElement('span');
+    lb.textContent = item.text;
+    btn.append(ico, lb);
     touchPad.appendChild(btn);
   }
-
-  stageEl.append(boardBox, touchPad);
-
-  const ctx = canvas.getContext('2d');
-  let width = 264;
-  let height = 432;
-  let rafId = 0;
-  let lastFrameMs = 0;
-  let gravityAccMs = 0;
-  let clearAccMs = 0;
-  let destroyed = false;
+  layout.appendChild(touchPad);
 
   const state = {
-    board: emptyBoard(),
-    pieceType: 0,
-    pieceRotation: 0,
-    pieceX: 0,
-    pieceY: 0,
-    pieceCount: 0,
+    grid: makeEmptyGrid(),
+    bag: [],
+    current: null,
+    nextId: 1,
     lines: 0,
     score: 0,
-    clearingRows: [],
-    isStarted: false,
-    isGameOver: false,
-    isPaused: false,
+    dropAcc: 0,
+    started: false,
+    paused: false,
+    over: false,
   };
 
   function getLevel() {
-    return 1 + Math.floor(state.lines / LINES_PER_LEVEL);
+    return 1 + Math.floor(state.lines / 10);
   }
 
-  function getTickMs() {
-    return Math.max(110, 550 - (getLevel() - 1) * 45);
+  function dropIntervalSec() {
+    return Math.max(0.1, 0.72 * Math.pow(0.86, getLevel() - 1));
   }
 
-  function isClearing() {
-    return state.clearingRows.length > 0;
+  function pullFromBag() {
+    if (state.bag.length === 0) {
+      state.bag = shuffle([1, 2, 3, 4, 5, 6, 7]);
+    }
+    return state.bag.pop();
   }
 
-  function canPlay() {
-    return state.isStarted && !state.isGameOver && !state.isPaused && !isClearing();
-  }
-
-  function emitHud() {
-    promptEl.hidden = state.isStarted || state.isGameOver;
+  function pushHud() {
+    stage.setPromptVisible(!state.started && !state.over);
     onHudUpdate({
       score: state.score,
       stats: [
         { label: 'Cấp', value: getLevel() },
         { label: 'Hàng', value: state.lines },
       ],
-      isStarted: state.isStarted,
-      isGameOver: state.isGameOver,
-      isPaused: state.isPaused,
-      isPlaying: state.isStarted && !state.isGameOver && !state.isPaused,
+      isPlaying: state.started && !state.over && !state.paused,
+      isPaused: state.paused,
+      isGameOver: state.over,
     });
   }
 
-  function collides(type, rotation, ox, oy) {
-    const cells = rotatedCells(type, rotation);
-    for (let i = 0; i < cells.length; i++) {
-      const x = ox + cells[i][0];
-      const y = oy + cells[i][1];
-      if (x < 0 || x >= BLOCKS_COLS || y >= BLOCKS_ROWS) return true;
-      if (y >= 0 && state.board[y][x] !== 0) return true;
+  function hits(mat, ox, oy) {
+    for (let r = 0; r < mat.length; r++) {
+      for (let c = 0; c < mat[r].length; c++) {
+        if (!mat[r][c]) continue;
+        const x = ox + c;
+        const y = oy + r;
+        if (x < 0 || x >= COLS || y >= ROWS) return true;
+        if (y >= 0 && state.grid[y][x] !== 0) return true;
+      }
     }
     return false;
   }
 
-  function getLandingY() {
-    let y = state.pieceY;
-    while (!collides(state.pieceType, state.pieceRotation, state.pieceX, y + 1)) {
-      y += 1;
+  function drawNextPreview() {
+    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+    const shape = SHAPES[state.nextId - 1];
+    if (!shape) return;
+    const mat = shape.mat;
+    let minR = 9, maxR = -1, minC = 9, maxC = -1;
+    for (let r = 0; r < mat.length; r++) {
+      for (let c = 0; c < mat[r].length; c++) {
+        if (mat[r][c]) {
+          minR = Math.min(minR, r);
+          maxR = Math.max(maxR, r);
+          minC = Math.min(minC, c);
+          maxC = Math.max(maxC, c);
+        }
+      }
     }
-    return y;
-  }
-
-  function spawn() {
-    state.pieceType = Math.floor(Math.random() * TETROMINOES.length);
-    state.pieceCount += 1;
-    state.pieceRotation = 0;
-    state.pieceX = Math.floor((BLOCKS_COLS - TETROMINOES[state.pieceType].box) / 2);
-    state.pieceY = 0;
-    if (collides(state.pieceType, state.pieceRotation, state.pieceX, state.pieceY)) {
-      state.isGameOver = true;
-      emitHud();
-      onGameOver(state.score);
-    }
-  }
-
-  function start() {
-    if (state.isGameOver || state.isPaused) return;
-    if (!state.isStarted) {
-      state.isStarted = true;
-      lastFrameMs = 0;
-      gravityAccMs = 0;
-      emitHud();
-    }
-  }
-
-  function move(dx) {
-    if (!canPlay()) return;
-    if (!collides(state.pieceType, state.pieceRotation, state.pieceX + dx, state.pieceY)) {
-      state.pieceX += dx;
+    const pieceW = maxC - minC + 1;
+    const pieceH = maxR - minR + 1;
+    const cell = 24;
+    const offX = (nextCanvas.width - pieceW * cell) / 2;
+    const offY = (nextCanvas.height - pieceH * cell) / 2;
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        if (mat[r][c]) {
+          drawStyledTile(nextCtx, shape.id, offX + (c - minC) * cell, offY + (r - minR) * cell, cell);
+        }
+      }
     }
   }
 
-  function rotate() {
-    if (!canPlay()) return;
-    const nextRot = (state.pieceRotation + 1) % 4;
-    for (let i = 0; i < KICKS.length; i++) {
-      const kick = KICKS[i];
-      if (!collides(state.pieceType, nextRot, state.pieceX + kick, state.pieceY)) {
-        state.pieceRotation = nextRot;
-        state.pieceX += kick;
+  function spawnPiece() {
+    const id = state.nextId;
+    state.nextId = pullFromBag();
+    const shape = SHAPES[id - 1];
+    const mat = shape.mat.map((row) => row.slice());
+    const x = Math.floor((COLS - mat.length) / 2);
+    const y = id === 1 ? -1 : 0;
+    state.current = { id, mat, x, y };
+    drawNextPreview();
+
+    if (hits(mat, x, y)) {
+      state.over = true;
+      pushHud();
+      onGameOver(state.score, { won: false });
+    }
+  }
+
+  function ensureStarted() {
+    if (state.over || state.paused) return false;
+    if (!state.started) {
+      state.started = true;
+      state.dropAcc = 0;
+      loop.resetClock();
+      pushHud();
+    }
+    return true;
+  }
+
+  function moveX(dx) {
+    if (!ensureStarted() || !state.current) return;
+    if (!hits(state.current.mat, state.current.x + dx, state.current.y)) {
+      state.current.x += dx;
+    }
+  }
+
+  function rotatePiece() {
+    if (!ensureStarted() || !state.current) return;
+    const rotated = rotateCW(state.current.mat);
+    for (const dx of WALL_OFFSETS) {
+      if (!hits(rotated, state.current.x + dx, state.current.y)) {
+        state.current.mat = rotated;
+        state.current.x += dx;
         return;
       }
     }
   }
 
-  function softDrop() {
-    if (!canPlay()) return;
-    if (!collides(state.pieceType, state.pieceRotation, state.pieceX, state.pieceY + 1)) {
-      state.pieceY += 1;
-      state.score += 1;
-      emitHud();
-    }
-  }
-
-  function lock() {
-    const cells = rotatedCells(state.pieceType, state.pieceRotation);
-    for (let i = 0; i < cells.length; i++) {
-      const x = state.pieceX + cells[i][0];
-      const y = state.pieceY + cells[i][1];
-      if (y >= 0 && y < BLOCKS_ROWS && x >= 0 && x < BLOCKS_COLS) {
-        state.board[y][x] = state.pieceType + 1;
+  function lockPiece() {
+    const p = state.current;
+    if (!p) return;
+    for (let r = 0; r < p.mat.length; r++) {
+      for (let c = 0; c < p.mat[r].length; c++) {
+        if (!p.mat[r][c]) continue;
+        const gx = p.x + c;
+        const gy = p.y + r;
+        if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
+          state.grid[gy][gx] = p.id;
+        }
       }
     }
 
-    const completed = [];
-    for (let r = 0; r < BLOCKS_ROWS; r++) {
-      if (state.board[r].every((v) => v !== 0)) completed.push(r);
+    const kept = [];
+    let cleared = 0;
+    for (let r = 0; r < ROWS; r++) {
+      if (state.grid[r].every((v) => v !== 0)) cleared += 1;
+      else kept.push(state.grid[r]);
+    }
+    if (cleared > 0) {
+      while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(0));
+      state.grid = kept;
+      state.lines += cleared;
+      state.score += (LINE_REWARD[cleared] || 0) * getLevel();
     }
 
-    if (completed.length === 0) {
-      spawn();
-    } else {
-      state.clearingRows = completed;
-      clearAccMs = 0;
-    }
+    spawnPiece();
+    pushHud();
   }
 
-  function finishClear() {
-    const cleared = state.clearingRows;
-    if (cleared.length === 0) return;
-
-    const clearedSet = new Set(cleared);
-    const kept = state.board.filter((_, r) => !clearedSet.has(r));
-    state.lines += cleared.length;
-    state.score += (LINE_SCORES[cleared.length] || 0) * getLevel();
-    state.clearingRows = [];
-
-    const top = BLOCKS_ROWS - kept.length;
-    const nextBoard = [];
-    for (let r = 0; r < BLOCKS_ROWS; r++) {
-      nextBoard.push(r < top ? new Array(BLOCKS_COLS).fill(0) : kept[r - top]);
+  function softDrop() {
+    if (!ensureStarted() || !state.current) return;
+    if (!hits(state.current.mat, state.current.x, state.current.y + 1)) {
+      state.current.y += 1;
+      state.score += 1;
+      state.dropAcc = 0;
+      pushHud();
+    } else {
+      lockPiece();
     }
-    state.board = nextBoard;
-    emitHud();
-    spawn();
   }
 
   function hardDrop() {
-    if (!canPlay()) return;
-    const landing = getLandingY();
-    state.score += (landing - state.pieceY) * 2;
-    state.pieceY = landing;
-    gravityAccMs = 0;
-    emitHud();
-    lock();
-  }
-
-  function gravityTick() {
-    if (!canPlay()) return;
-    if (collides(state.pieceType, state.pieceRotation, state.pieceX, state.pieceY + 1)) {
-      lock();
-    } else {
-      state.pieceY += 1;
+    if (!ensureStarted() || !state.current) return;
+    let dist = 0;
+    while (!hits(state.current.mat, state.current.x, state.current.y + 1)) {
+      state.current.y += 1;
+      dist += 1;
     }
+    state.score += dist * 2;
+    state.dropAcc = 0;
+    lockPiece();
   }
 
-  function drawBlock(color, x, y, cell) {
-    const pad = cell * 0.08;
-    ctx.fillStyle = color;
-    drawRoundedRect(ctx, x + pad, y + pad, cell - pad * 2, cell - pad * 2, cell * 0.28);
-
-    const inset = cell * 0.3;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-    drawRoundedRect(ctx, x + inset, y + inset, cell - inset * 2, cell - inset * 2, cell * 0.1);
+  function ghostY() {
+    const p = state.current;
+    if (!p) return 0;
+    let y = p.y;
+    while (!hits(p.mat, p.x, y + 1)) y += 1;
+    return y;
   }
 
-  function render() {
-    const w = width;
-    const h = height;
-    const cell = Math.min(w / BLOCKS_COLS, h / BLOCKS_ROWS);
-    const boardW = cell * BLOCKS_COLS;
-    const boardH = cell * BLOCKS_ROWS;
-    const left = (w - boardW) / 2;
-    const top = (h - boardH) / 2;
+  function draw() {
+    ctx.fillStyle = '#070707';
+    ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = BLOCKS_BG;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = BLOCKS_FIELD_BG;
-    ctx.fillRect(left, top, boardW, boardH);
-
-    // Lưới
-    ctx.strokeStyle = BLOCKS_GRID;
-    ctx.lineWidth = 0.5;
+    // Đường lưới mảnh
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let c = 0; c <= BLOCKS_COLS; c++) {
-      const gx = left + c * cell;
-      ctx.moveTo(gx, top);
-      ctx.lineTo(gx, top + boardH);
+    for (let c = 1; c < COLS; c++) {
+      ctx.moveTo(c * CELL, 0);
+      ctx.lineTo(c * CELL, H);
     }
-    for (let r = 0; r <= BLOCKS_ROWS; r++) {
-      const gy = top + r * cell;
-      ctx.moveTo(left, gy);
-      ctx.lineTo(left + boardW, gy);
+    for (let r = 1; r < ROWS; r++) {
+      ctx.moveTo(0, r * CELL);
+      ctx.lineTo(W, r * CELL);
     }
     ctx.stroke();
 
-    // Các khối đã khoá
-    for (let r = 0; r < BLOCKS_ROWS; r++) {
-      for (let c = 0; c < BLOCKS_COLS; c++) {
-        const val = state.board[r][c];
-        if (val !== 0) {
-          drawBlock(TETROMINOES[val - 1].color, left + c * cell, top + r * cell, cell);
-        }
+    // Khối đã khoá
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const id = state.grid[r][c];
+        if (id) drawStyledTile(ctx, id, c * CELL, r * CELL, CELL);
       }
     }
 
-    // Khối đang rơi
-    if (!isClearing()) {
-      const cells = rotatedCells(state.pieceType, state.pieceRotation);
-      const color = TETROMINOES[state.pieceType].color;
-      for (let i = 0; i < cells.length; i++) {
-        const px = state.pieceX + cells[i][0];
-        const py = state.pieceY + cells[i][1];
-        if (py >= 0) {
-          drawBlock(color, left + px * cell, top + py * cell, cell);
+    // Bóng dự đoán vị trí chạm đáy (ghost piece)
+    const p = state.current;
+    if (p && !state.over) {
+      const gy = ghostY();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      for (let r = 0; r < p.mat.length; r++) {
+        for (let c = 0; c < p.mat[r].length; c++) {
+          if (!p.mat[r][c]) continue;
+          const y = gy + r;
+          if (y >= 0) {
+            ctx.strokeRect((p.x + c) * CELL + 2.5, y * CELL + 2.5, CELL - 5, CELL - 5);
+          }
         }
       }
-    }
+      ctx.setLineDash([]);
 
-    // Chớp sáng các hàng vừa đầy
-    if (state.clearingRows.length > 0) {
-      ctx.fillStyle = BLOCKS_CLEAR_FLASH;
-      for (let i = 0; i < state.clearingRows.length; i++) {
-        const row = state.clearingRows[i];
-        ctx.fillRect(left, top + row * cell, boardW, cell);
+      // Khối đang rơi
+      for (let r = 0; r < p.mat.length; r++) {
+        for (let c = 0; c < p.mat[r].length; c++) {
+          if (!p.mat[r][c]) continue;
+          const y = p.y + r;
+          if (y >= 0) drawStyledTile(ctx, p.id, (p.x + c) * CELL, y * CELL, CELL);
+        }
       }
     }
   }
 
-  function loop(nowMs) {
-    if (destroyed) return;
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      const dtMs = lastFrameMs === 0 ? 16 : Math.min(50, Math.max(1, nowMs - lastFrameMs));
-      lastFrameMs = nowMs;
-
-      if (isClearing()) {
-        clearAccMs += dtMs;
-        if (clearAccMs >= CLEAR_FLASH_MS) {
-          clearAccMs = 0;
-          gravityAccMs = 0;
-          finishClear();
-        }
-      } else {
-        gravityAccMs += dtMs;
-        let stepMs = getTickMs();
-        while (gravityAccMs >= stepMs && canPlay()) {
-          gravityAccMs -= stepMs;
-          gravityTick();
-          stepMs = getTickMs();
+  const loop = createLoop((dt) => {
+    if (state.started && !state.paused && !state.over && state.current) {
+      state.dropAcc += dt;
+      const stepSec = dropIntervalSec();
+      if (state.dropAcc >= stepSec) {
+        state.dropAcc -= stepSec;
+        if (!hits(state.current.mat, state.current.x, state.current.y + 1)) {
+          state.current.y += 1;
+        } else {
+          lockPiece();
         }
       }
-    } else {
-      lastFrameMs = 0;
     }
+    draw();
+  });
+  stage.setOnResize(draw);
 
-    render();
-    rafId = requestAnimationFrame(loop);
-  }
-
-  function resizeCanvas() {
-    const rect = boardBox.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    render();
-  }
-
-  // Cử chỉ chạm & vuốt theo đúng BlocksGame.kt (chạm xoay, vuốt khoá trục di chuyển/rơi mềm/thả thẳng)
-  let pointerId = null;
-  let stepSize = 24;
-  let lastX = 0;
-  let lastY = 0;
-  let totalX = 0;
-  let totalY = 0;
-  let dragX = 0;
-  let dragY = 0;
-  let isVertical = null;
-  let gesturePiece = 0;
+  // Điều khiển chạm & vuốt trực tiếp trên bảng
+  let activePtr = null;
+  let startX = 0;
+  let startY = 0;
+  let lastMoveX = 0;
+  let movedHoriz = false;
 
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
-    pointerId = e.pointerId;
-    stepSize = Math.max(1, Math.min(width / BLOCKS_COLS, height / BLOCKS_ROWS));
-    lastX = e.clientX;
-    lastY = e.clientY;
-    totalX = 0;
-    totalY = 0;
-    dragX = 0;
-    dragY = 0;
-    isVertical = null;
-    gesturePiece = state.pieceCount;
-    start();
+    activePtr = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastMoveX = e.clientX;
+    movedHoriz = false;
     if (canvas.setPointerCapture) {
-      try { canvas.setPointerCapture(pointerId); } catch { /* bỏ qua */ }
+      try { canvas.setPointerCapture(activePtr); } catch { /* bỏ qua */ }
     }
   }
 
   function onPointerMove(e) {
-    if (pointerId === null || e.pointerId !== pointerId) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    totalX += dx;
-    totalY += dy;
-
-    if (state.pieceCount !== gesturePiece) return;
-
-    const dist = Math.hypot(totalX, totalY);
-    if (isVertical === null && dist >= stepSize * AXIS_LOCK_CELLS) {
-      isVertical = Math.abs(totalY) > Math.abs(totalX);
-      dragX = 0;
-      dragY = 0;
-    }
-
-    if (isVertical === true) {
-      dragY = Math.max(0, dragY + dy);
-      while (dragY >= stepSize) {
-        softDrop();
-        dragY -= stepSize;
-      }
-    } else if (isVertical === false) {
-      dragX += dx;
-      while (Math.abs(dragX) >= stepSize) {
-        const dir = dragX > 0 ? 1 : -1;
-        move(dir);
-        dragX -= dir * stepSize;
-      }
+    if (activePtr === null || e.pointerId !== activePtr) return;
+    const rect = canvas.getBoundingClientRect();
+    const cellPx = Math.max(18, rect.width / COLS);
+    const dx = e.clientX - lastMoveX;
+    if (Math.abs(dx) >= cellPx) {
+      const steps = Math.trunc(dx / cellPx);
+      for (let i = 0; i < Math.abs(steps); i++) moveX(steps > 0 ? 1 : -1);
+      lastMoveX += steps * cellPx;
+      movedHoriz = true;
     }
   }
 
   function onPointerUp(e) {
-    if (pointerId === null || e.pointerId !== pointerId) return;
-    pointerId = null;
-    const ownPiece = state.pieceCount === gesturePiece;
-    const dist = Math.hypot(totalX, totalY);
-    if (dist < Math.min(12, stepSize * 0.45)) {
-      rotate();
-    } else if (ownPiece && isVertical === true && totalY > stepSize * HARD_DROP_CELLS) {
+    if (activePtr === null || e.pointerId !== activePtr) return;
+    activePtr = null;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!movedHoriz && Math.hypot(dx, dy) < 12) {
+      rotatePiece();
+    } else if (!movedHoriz && dy > 70 && Math.abs(dy) > Math.abs(dx) * 1.4) {
       hardDrop();
     }
   }
 
   function onPadClick(e) {
-    const btn = e.target.closest('[data-action]');
+    const btn = e.target.closest('[data-act]');
     if (!btn) return;
-    start();
-    const action = btn.dataset.action;
-    if (action === 'left') move(-1);
-    else if (action === 'right') move(1);
-    else if (action === 'rotate') rotate();
-    else if (action === 'down') softDrop();
-    else if (action === 'drop') hardDrop();
+    const act = btn.dataset.act;
+    if (act === 'left') moveX(-1);
+    else if (act === 'right') moveX(1);
+    else if (act === 'rotate') rotatePiece();
+    else if (act === 'down') softDrop();
+    else if (act === 'drop') hardDrop();
   }
 
   function onKeyDown(e) {
-    if (isBlockedTarget(e.target)) return;
+    if (isControlBlocked(e.target)) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       e.preventDefault();
-      start();
-      move(-1);
+      moveX(-1);
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
       e.preventDefault();
-      start();
-      move(1);
+      moveX(1);
     } else if (e.key === 'ArrowUp' || e.key === 'x' || e.key === 'X' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
-      start();
-      if (!e.repeat) rotate();
+      if (!e.repeat) rotatePiece();
     } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
       e.preventDefault();
-      start();
       softDrop();
     } else if (e.code === 'Space') {
       e.preventDefault();
-      start();
       if (!e.repeat) hardDrop();
     }
   }
 
-  const ro = new ResizeObserver(resizeCanvas);
-  ro.observe(boardBox);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
@@ -543,43 +509,40 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   window.addEventListener('keydown', onKeyDown);
 
   function restart() {
-    state.board = emptyBoard();
+    state.grid = makeEmptyGrid();
+    state.bag = [];
+    state.nextId = pullFromBag();
     state.lines = 0;
     state.score = 0;
-    state.pieceCount = 0;
-    state.clearingRows = [];
-    state.isStarted = false;
-    state.isGameOver = false;
-    state.isPaused = false;
-    lastFrameMs = 0;
-    gravityAccMs = 0;
-    clearAccMs = 0;
-    spawn();
-    emitHud();
-    render();
+    state.dropAcc = 0;
+    state.started = false;
+    state.paused = false;
+    state.over = false;
+    spawnPiece();
+    loop.resetClock();
+    pushHud();
+    draw();
   }
 
   function pause() {
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      state.isPaused = true;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.started && !state.over && !state.paused) {
+      state.paused = true;
+      pushHud();
     }
   }
 
   function resume() {
-    if (state.isPaused) {
-      state.isPaused = false;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.paused) {
+      state.paused = false;
+      loop.resetClock();
+      pushHud();
       canvas.focus({ preventScroll: true });
     }
   }
 
   function destroy() {
-    destroyed = true;
-    cancelAnimationFrame(rafId);
-    ro.disconnect();
+    loop.stop();
+    stage.cleanup();
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerup', onPointerUp);
@@ -589,10 +552,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     stageEl.textContent = '';
   }
 
-  spawn();
-  resizeCanvas();
-  emitHud();
-  rafId = requestAnimationFrame(loop);
+  restart();
+  loop.start();
 
   return { restart, pause, resume, destroy };
 }

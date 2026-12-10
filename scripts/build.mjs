@@ -11,7 +11,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const PUBLIC = ['index.html', 'style.css', '_headers', 'chitieu', 'taisanvang', 'games', 'app', 'assets'];
 const SKIP_MIN = /(^|[\\/])vendor[\\/]|\.min\.js$/; // thư viện có sẵn bản nén
-const KEEP_LEGAL = /^app[\\/]games[\\/]/; // giữ phần ghi nguồn & giấy phép GPL-3.0
 
 fs.rmSync(dist, { recursive: true, force: true });
 
@@ -32,8 +31,7 @@ async function emit(src) {
   let data = raw;
   if (!SKIP_MIN.test(rel)) {
     const text = raw.toString('utf8');
-    const legalComments = KEEP_LEGAL.test(rel) ? 'inline' : 'none';
-    if (ext === '.js') data = (await transform(text, { loader: 'js', minify: true, legalComments, target: 'es2020', charset: 'utf8' })).code;
+    if (ext === '.js') data = (await transform(text, { loader: 'js', minify: true, legalComments: 'none', target: 'es2020', charset: 'utf8' })).code;
     else if (ext === '.css') data = (await transform(text, { loader: 'css', minify: true, legalComments: 'none', charset: 'utf8' })).code;
     else if (ext === '.html') {
       data = await minifyHtml(text, {

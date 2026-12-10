@@ -68,7 +68,3 @@ node dev/server.mjs --mock   # dùng dev/sample-data.json, chạy offline
 
 Cần Node 18 trở lên. Dev server phục vụ file gốc (chưa nén), nên sửa là thấy ngay.
 
-## Nguồn và giấy phép khu vực `/games/`
-
-Bộ 8 mini-game trong `app/games/` được port từ [Morphe Manager](https://github.com/MorpheApp/morphe-manager) và phát hành riêng theo giấy phép **GNU General Public License v3.0 (GPL-3.0)**. Xem chi tiết tại `app/games/NOTICE.md`.
-

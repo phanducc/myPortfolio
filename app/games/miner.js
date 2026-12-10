@@ -1,53 +1,25 @@
-/*!
- * Ported from Morphe Manager (https://github.com/MorpheApp/morphe-manager)
- * Original source licensed under GNU General Public License v3.0 (GPL-3.0).
- * Adapted to Vanilla JavaScript / Web for myPortfolio.
- */
+// Dò mìn 9×9 (10 mìn) — mở an toàn lượt đầu, bấm mở nhanh (chord), bấm giờ kỷ lục thời gian ngắn nhất, tự viết cho myPortfolio.
 
-// Hằng số lưới 9x9, số mìn tăng dần và điểm thưởng giữ nguyên theo MinerGame.kt
-const MINE_GRID = 9;
-const TOTAL_CELLS = MINE_GRID * MINE_GRID;
-const MINE_COUNT_START = 10;
-const MINE_COUNT_MAX = 18;
-const MINE_CELL_POINTS = 5;
-const MINE_FIELD_BONUS = 50;
-const LONG_PRESS_MS = 420;
+import { shuffle } from './kit.js';
 
-function neighbors(index) {
-  const row = Math.floor(index / MINE_GRID);
-  const col = index % MINE_GRID;
+const SIDE = 9;
+const TOTAL = SIDE * SIDE;
+const MINES = 10;
+const LONG_PRESS_MS = 400;
+
+function getAdjacent(idx) {
+  const row = Math.floor(idx / SIDE);
+  const col = idx % SIDE;
   const list = [];
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if (dr === 0 && dc === 0) continue;
       const r = row + dr;
       const c = col + dc;
-      if (r >= 0 && r < MINE_GRID && c >= 0 && c < MINE_GRID) {
-        list.push(r * MINE_GRID + c);
-      }
+      if (r >= 0 && r < SIDE && c >= 0 && c < SIDE) list.push(r * SIDE + c);
     }
   }
   return list;
-}
-
-function shuffleInPlace(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = arr[i];
-    arr[i] = arr[j];
-    arr[j] = tmp;
-  }
-  return arr;
-}
-
-function emptyField() {
-  return {
-    mines: new Array(TOTAL_CELLS).fill(false),
-    counts: new Array(TOTAL_CELLS).fill(0),
-    revealed: new Array(TOTAL_CELLS).fill(false),
-    flagged: new Array(TOTAL_CELLS).fill(false),
-    seeded: false,
-  };
 }
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
@@ -56,332 +28,352 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   const boardBox = document.createElement('div');
   boardBox.className = 'game-board-box';
 
-  const wrapEl = document.createElement('div');
-  wrapEl.className = 'miner-wrap';
+  const wrap = document.createElement('div');
+  wrap.className = 'mine-wrap';
 
   const gridEl = document.createElement('div');
-  gridEl.className = 'miner-grid';
+  gridEl.className = 'mine-grid';
   gridEl.setAttribute('role', 'group');
-  gridEl.setAttribute('aria-label', 'Bàn dò mìn 9 nhân 9');
+  gridEl.setAttribute('aria-label', 'Bàn dò mìn 9 nhân 9 gồm 10 quả mìn');
 
-  const cellEls = [];
-  for (let i = 0; i < TOTAL_CELLS; i++) {
+  const buttons = [];
+  for (let i = 0; i < TOTAL; i++) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'miner-cell';
-    btn.dataset.index = String(i);
+    btn.className = 'mine-cell';
+    btn.dataset.idx = String(i);
     gridEl.appendChild(btn);
-    cellEls.push(btn);
+    buttons.push(btn);
   }
+  wrap.appendChild(gridEl);
+  boardBox.appendChild(wrap);
 
-  wrapEl.appendChild(gridEl);
-  boardBox.appendChild(wrapEl);
-
-  // Thanh chuyển chế độ Mở ô / Cắm cờ tiện cho điện thoại
-  const toolbar = document.createElement('div');
-  toolbar.className = 'miner-toolbar';
-
+  // Nút chuyển chế độ Mở ô / Cắm cờ tiện cho màn hình cảm ứng
+  const subbar = document.createElement('div');
+  subbar.className = 'game-subbar';
   const modeBtn = document.createElement('button');
   modeBtn.type = 'button';
-  modeBtn.className = 'miner-mode-btn';
+  modeBtn.className = 'game-subbar-btn';
   modeBtn.setAttribute('aria-pressed', 'false');
+  const modeIco = document.createElement('span');
+  modeIco.className = 'ico mi mi-touch';
+  modeIco.setAttribute('aria-hidden', 'true');
+  const modeTxt = document.createElement('span');
+  modeTxt.textContent = 'Chế độ: Mở ô';
+  modeBtn.append(modeIco, modeTxt);
+  subbar.appendChild(modeBtn);
 
-  const modeIcon = document.createElement('span');
-  modeIcon.className = 'ico mi mi-touch';
-  modeIcon.setAttribute('aria-hidden', 'true');
-
-  const modeLabel = document.createElement('span');
-  modeLabel.textContent = 'Chế độ: Mở ô';
-
-  modeBtn.append(modeIcon, modeLabel);
-  toolbar.appendChild(modeBtn);
-
-  stageEl.append(boardBox, toolbar);
+  stageEl.append(boardBox, subbar);
 
   const state = {
-    field: emptyField(),
-    mineCount: MINE_COUNT_START,
-    score: 0,
+    mines: new Array(TOTAL).fill(false),
+    near: new Array(TOTAL).fill(0),
+    open: new Array(TOTAL).fill(false),
+    flag: new Array(TOTAL).fill(false),
+    boomIdx: -1,
+    placed: false,
     flagMode: false,
-    isStarted: false,
-    isGameOver: false,
+    startedAt: 0,
+    elapsedSec: 0,
+    over: false,
   };
 
-  let longPressTimer = 0;
-  let longPressIndex = -1;
-  let longPressStartX = 0;
-  let longPressStartY = 0;
-  let suppressNextClickIndex = -1;
+  let clockId = 0;
+  let holdTimer = 0;
+  let holdIdx = -1;
+  let holdX = 0;
+  let holdY = 0;
+  let skipClickIdx = -1;
 
-  function clearLongPress() {
-    if (longPressTimer) {
-      clearTimeout(longPressTimer);
-      longPressTimer = 0;
+  function stopClock() {
+    if (clockId) {
+      clearInterval(clockId);
+      clockId = 0;
     }
-    longPressIndex = -1;
   }
 
-  function flagsPlaced() {
-    let count = 0;
-    for (let i = 0; i < TOTAL_CELLS; i++) {
-      if (state.field.flagged[i]) count += 1;
-    }
-    return count;
+  function startClock() {
+    if (clockId) return;
+    state.startedAt = Date.now();
+    clockId = setInterval(() => {
+      if (state.over) {
+        stopClock();
+        return;
+      }
+      const nextSec = Math.max(1, Math.floor((Date.now() - state.startedAt) / 1000));
+      if (nextSec !== state.elapsedSec) {
+        state.elapsedSec = nextSec;
+        pushHud();
+      }
+    }, 250);
   }
 
-  function emitHud() {
+  function clearHold() {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+    holdIdx = -1;
+  }
+
+  function countFlags() {
+    let n = 0;
+    for (let i = 0; i < TOTAL; i++) if (state.flag[i]) n += 1;
+    return n;
+  }
+
+  function countSafeOpen() {
+    let n = 0;
+    for (let i = 0; i < TOTAL; i++) if (state.open[i] && !state.mines[i]) n += 1;
+    return n;
+  }
+
+  function pushHud() {
+    const minesLeft = MINES - countFlags();
     onHudUpdate({
-      score: state.score,
-      stats: [{ label: 'Cờ', value: flagsPlaced(), of: state.mineCount }],
-      isStarted: state.isStarted,
-      isGameOver: state.isGameOver,
+      score: state.elapsedSec,
+      stats: [
+        { label: 'Mìn còn', value: minesLeft },
+        { label: 'Ô an toàn', value: countSafeOpen(), of: TOTAL - MINES },
+      ],
+      isPlaying: state.placed && !state.over,
       isPaused: false,
-      isPlaying: state.isStarted && !state.isGameOver,
+      isGameOver: state.over,
     });
   }
 
-  function updateModeButton() {
+  function syncModeBtn() {
     modeBtn.setAttribute('aria-pressed', state.flagMode ? 'true' : 'false');
-    modeIcon.className = state.flagMode ? 'ico mi mi-flag' : 'ico mi mi-touch';
-    modeLabel.textContent = state.flagMode ? 'Chế độ: Cắm cờ' : 'Chế độ: Mở ô';
+    modeIco.className = state.flagMode ? 'ico mi mi-flag' : 'ico mi mi-touch';
+    modeTxt.textContent = state.flagMode ? 'Chế độ: Cắm cờ' : 'Chế độ: Mở ô';
   }
 
   function render() {
-    const f = state.field;
-    for (let i = 0; i < TOTAL_CELLS; i++) {
-      const btn = cellEls[i];
-      const row = Math.floor(i / MINE_GRID) + 1;
-      const col = (i % MINE_GRID) + 1;
-      const revealed = f.revealed[i];
-      const flagged = f.flagged[i];
-      const mine = f.mines[i];
-      const count = f.counts[i];
-
-      btn.className = 'miner-cell';
+    for (let i = 0; i < TOTAL; i++) {
+      const btn = buttons[i];
+      const r = Math.floor(i / SIDE) + 1;
+      const c = (i % SIDE) + 1;
+      btn.className = 'mine-cell';
       btn.removeAttribute('data-count');
       btn.textContent = '';
 
-      if (revealed && mine) {
-        btn.classList.add('is-revealed', 'is-mine');
-        const dot = document.createElement('span');
-        dot.className = 'miner-cell-dot';
-        dot.setAttribute('aria-hidden', 'true');
-        btn.appendChild(dot);
-        btn.setAttribute('aria-label', `Ô hàng ${row} cột ${col}, có mìn`);
-      } else if (revealed) {
-        btn.classList.add('is-revealed');
-        if (count > 0) {
-          btn.dataset.count = String(count);
-          btn.textContent = String(count);
-          btn.setAttribute('aria-label', `Ô hàng ${row} cột ${col}, ${count} mìn xung quanh`);
+      if (state.open[i] && state.mines[i]) {
+        btn.classList.add('is-open', i === state.boomIdx ? 'is-boom' : 'is-mine');
+        const mark = document.createElement('span');
+        mark.className = 'mine-bomb-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        btn.appendChild(mark);
+        btn.setAttribute('aria-label', `Ô hàng ${r} cột ${c}, có mìn`);
+      } else if (state.open[i]) {
+        btn.classList.add('is-open');
+        const num = state.near[i];
+        if (num > 0) {
+          btn.dataset.count = String(num);
+          btn.textContent = String(num);
+          btn.setAttribute('aria-label', `Ô hàng ${r} cột ${c}, ${num} mìn lân cận`);
         } else {
-          btn.setAttribute('aria-label', `Ô hàng ${row} cột ${col}, trống`);
+          btn.setAttribute('aria-label', `Ô hàng ${r} cột ${c}, trống`);
         }
-      } else if (flagged) {
+      } else if (state.flag[i]) {
         btn.classList.add('is-flagged');
-        const flag = document.createElement('span');
-        flag.className = 'mi mi-flag';
-        flag.setAttribute('aria-hidden', 'true');
-        btn.appendChild(flag);
-        btn.setAttribute('aria-label', `Ô hàng ${row} cột ${col}, đã cắm cờ`);
+        const fl = document.createElement('span');
+        fl.className = 'mi mi-flag mine-cell-icon';
+        fl.setAttribute('aria-hidden', 'true');
+        btn.appendChild(fl);
+        btn.setAttribute('aria-label', `Ô hàng ${r} cột ${c}, đã cắm cờ`);
       } else {
-        btn.setAttribute('aria-label', `Ô hàng ${row} cột ${col}, chưa mở`);
+        btn.setAttribute('aria-label', `Ô hàng ${r} cột ${c}, chưa mở`);
       }
     }
   }
 
-  // Rải mìn sau lượt mở đầu tiên: ô vừa bấm cùng 8 ô lân cận luôn an toàn
-  function seed(around) {
-    const safe = new Set(neighbors(around));
-    safe.add(around);
+  function seedMines(firstIdx) {
+    const blocked = new Set(getAdjacent(firstIdx));
+    blocked.add(firstIdx);
+    const pool = [];
+    for (let i = 0; i < TOTAL; i++) if (!blocked.has(i)) pool.push(i);
+    shuffle(pool);
 
-    const candidates = [];
-    for (let i = 0; i < TOTAL_CELLS; i++) {
-      if (!safe.has(i)) candidates.push(i);
-    }
-    shuffleInPlace(candidates);
+    state.mines.fill(false);
+    for (let i = 0; i < MINES; i++) state.mines[pool[i]] = true;
 
-    const mines = new Array(TOTAL_CELLS).fill(false);
-    const limit = Math.min(state.mineCount, candidates.length);
-    for (let i = 0; i < limit; i++) {
-      mines[candidates[i]] = true;
-    }
-
-    const counts = new Array(TOTAL_CELLS).fill(0);
-    for (let i = 0; i < TOTAL_CELLS; i++) {
-      if (mines[i]) continue;
-      let near = 0;
-      const nb = neighbors(i);
-      for (let j = 0; j < nb.length; j++) {
-        if (mines[nb[j]]) near += 1;
+    for (let i = 0; i < TOTAL; i++) {
+      if (state.mines[i]) {
+        state.near[i] = 0;
+        continue;
       }
-      counts[i] = near;
+      state.near[i] = getAdjacent(i).reduce((sum, nb) => sum + (state.mines[nb] ? 1 : 0), 0);
     }
-
-    state.field.mines = mines;
-    state.field.counts = counts;
-    state.field.seeded = true;
+    state.placed = true;
+    startClock();
   }
 
-  function floodFill(startIndex) {
-    const f = state.field;
-    let opened = 0;
-    const queue = [startIndex];
+  function finish(won) {
+    state.over = true;
+    stopClock();
+    if (state.startedAt) {
+      state.elapsedSec = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
+    }
+    if (!won) {
+      for (let i = 0; i < TOTAL; i++) {
+        if (state.mines[i]) state.open[i] = true;
+      }
+    } else {
+      for (let i = 0; i < TOTAL; i++) {
+        if (state.mines[i]) state.flag[i] = true;
+      }
+    }
+    render();
+    pushHud();
+    onGameOver(state.elapsedSec, { won });
+  }
+
+  function openFlood(startIdx) {
+    const queue = [startIdx];
     let head = 0;
-
     while (head < queue.length) {
-      const cell = queue[head++];
-      if (f.revealed[cell] || f.flagged[cell] || f.mines[cell]) continue;
-      f.revealed[cell] = true;
-      opened += 1;
-      if (f.counts[cell] === 0) {
-        const nb = neighbors(cell);
-        for (let i = 0; i < nb.length; i++) {
-          if (!f.revealed[nb[i]]) queue.push(nb[i]);
+      const cur = queue[head++];
+      if (state.open[cur] || state.flag[cur]) continue;
+      state.open[cur] = true;
+      if (state.mines[cur]) {
+        state.boomIdx = cur;
+        finish(false);
+        return;
+      }
+      if (state.near[cur] === 0) {
+        for (const nb of getAdjacent(cur)) {
+          if (!state.open[nb] && !state.flag[nb]) queue.push(nb);
         }
       }
     }
-    return opened;
-  }
 
-  function isCleared() {
-    const f = state.field;
-    for (let i = 0; i < TOTAL_CELLS; i++) {
-      if (!f.mines[i] && !f.revealed[i]) return false;
+    if (countSafeOpen() === TOTAL - MINES) {
+      finish(true);
+      return;
     }
-    return true;
+    render();
+    pushHud();
   }
 
-  function clearField() {
-    state.score += MINE_FIELD_BONUS;
-    state.mineCount = Math.min(MINE_COUNT_MAX, state.mineCount + 1);
-    state.field = emptyField();
-  }
-
-  function reveal(index) {
-    const f = state.field;
-    if (state.isGameOver || f.revealed[index] || f.flagged[index]) return;
-    state.isStarted = true;
-
-    if (!f.seeded) seed(index);
-
-    if (f.mines[index]) {
-      for (let i = 0; i < TOTAL_CELLS; i++) {
-        if (f.mines[i]) f.revealed[i] = true;
+  // Mở nhanh (chord) khi bấm vào ô số đã cắm đủ số cờ tương ứng xung quanh
+  function chord(idx) {
+    if (!state.open[idx] || state.near[idx] <= 0) return;
+    const adj = getAdjacent(idx);
+    const flaggedCount = adj.filter((nb) => state.flag[nb]).length;
+    if (flaggedCount !== state.near[idx]) return;
+    for (const nb of adj) {
+      if (!state.open[nb] && !state.flag[nb] && !state.over) {
+        openFlood(nb);
       }
-      state.isGameOver = true;
-      render();
-      emitHud();
-      onGameOver(state.score);
+    }
+  }
+
+  function reveal(idx) {
+    if (state.over || state.flag[idx]) return;
+    if (state.open[idx]) {
+      chord(idx);
       return;
     }
-
-    const opened = floodFill(index);
-    state.score += opened * MINE_CELL_POINTS;
-    if (isCleared()) clearField();
-
-    render();
-    emitHud();
+    if (!state.placed) seedMines(idx);
+    openFlood(idx);
   }
 
-  function toggleFlag(index) {
-    const f = state.field;
-    if (state.isGameOver || f.revealed[index]) return;
-    state.isStarted = true;
-    f.flagged[index] = !f.flagged[index];
+  function toggleFlag(idx) {
+    if (state.over || state.open[idx]) return;
+    state.flag[idx] = !state.flag[idx];
     render();
-    emitHud();
+    pushHud();
   }
 
-  function onGridClick(e) {
-    const cell = e.target.closest('.miner-cell');
+  function onClick(e) {
+    const cell = e.target.closest('.mine-cell');
     if (!cell) return;
-    const index = Number.parseInt(cell.dataset.index, 10);
-    if (suppressNextClickIndex === index) {
-      suppressNextClickIndex = -1;
+    const idx = Number.parseInt(cell.dataset.idx, 10);
+    if (skipClickIdx === idx) {
+      skipClickIdx = -1;
       return;
     }
-    if (state.flagMode) toggleFlag(index);
-    else reveal(index);
+    if (state.flagMode && !state.open[idx]) toggleFlag(idx);
+    else reveal(idx);
   }
 
   function onContextMenu(e) {
-    const cell = e.target.closest('.miner-cell');
+    const cell = e.target.closest('.mine-cell');
     if (!cell) return;
     e.preventDefault();
-    const index = Number.parseInt(cell.dataset.index, 10);
-    toggleFlag(index);
+    toggleFlag(Number.parseInt(cell.dataset.idx, 10));
   }
 
   function onPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const cell = e.target.closest('.miner-cell');
+    const cell = e.target.closest('.mine-cell');
     if (!cell) return;
-    const index = Number.parseInt(cell.dataset.index, 10);
-    clearLongPress();
-    longPressIndex = index;
-    longPressStartX = e.clientX;
-    longPressStartY = e.clientY;
-    longPressTimer = setTimeout(() => {
-      longPressTimer = 0;
-      const targetIndex = longPressIndex;
-      longPressIndex = -1;
-      if (targetIndex >= 0) {
-        suppressNextClickIndex = targetIndex;
-        toggleFlag(targetIndex);
+    const idx = Number.parseInt(cell.dataset.idx, 10);
+    if (state.open[idx]) return;
+    clearHold();
+    holdIdx = idx;
+    holdX = e.clientX;
+    holdY = e.clientY;
+    holdTimer = setTimeout(() => {
+      holdTimer = 0;
+      const target = holdIdx;
+      holdIdx = -1;
+      if (target >= 0) {
+        skipClickIdx = target;
+        toggleFlag(target);
       }
     }, LONG_PRESS_MS);
   }
 
   function onPointerMove(e) {
-    if (!longPressTimer) return;
-    if (Math.hypot(e.clientX - longPressStartX, e.clientY - longPressStartY) > 10) {
-      clearLongPress();
-    }
-  }
-
-  function onPointerUp() {
-    clearLongPress();
+    if (!holdTimer) return;
+    if (Math.hypot(e.clientX - holdX, e.clientY - holdY) > 10) clearHold();
   }
 
   function onToggleMode() {
     state.flagMode = !state.flagMode;
-    updateModeButton();
+    syncModeBtn();
   }
 
-  gridEl.addEventListener('click', onGridClick);
+  gridEl.addEventListener('click', onClick);
   gridEl.addEventListener('contextmenu', onContextMenu);
   gridEl.addEventListener('pointerdown', onPointerDown);
   gridEl.addEventListener('pointermove', onPointerMove);
-  gridEl.addEventListener('pointerup', onPointerUp);
-  gridEl.addEventListener('pointercancel', onPointerUp);
+  gridEl.addEventListener('pointerup', clearHold);
+  gridEl.addEventListener('pointercancel', clearHold);
   modeBtn.addEventListener('click', onToggleMode);
 
   function restart() {
-    clearLongPress();
-    suppressNextClickIndex = -1;
-    state.field = emptyField();
-    state.mineCount = MINE_COUNT_START;
-    state.score = 0;
-    state.isStarted = false;
-    state.isGameOver = false;
+    stopClock();
+    clearHold();
+    skipClickIdx = -1;
+    state.mines.fill(false);
+    state.near.fill(0);
+    state.open.fill(false);
+    state.flag.fill(false);
+    state.boomIdx = -1;
+    state.placed = false;
+    state.startedAt = 0;
+    state.elapsedSec = 0;
+    state.over = false;
     render();
-    emitHud();
+    pushHud();
   }
 
   function destroy() {
-    clearLongPress();
-    gridEl.removeEventListener('click', onGridClick);
+    stopClock();
+    clearHold();
+    gridEl.removeEventListener('click', onClick);
     gridEl.removeEventListener('contextmenu', onContextMenu);
     gridEl.removeEventListener('pointerdown', onPointerDown);
     gridEl.removeEventListener('pointermove', onPointerMove);
-    gridEl.removeEventListener('pointerup', onPointerUp);
-    gridEl.removeEventListener('pointercancel', onPointerUp);
+    gridEl.removeEventListener('pointerup', clearHold);
+    gridEl.removeEventListener('pointercancel', clearHold);
     modeBtn.removeEventListener('click', onToggleMode);
     stageEl.textContent = '';
   }
 
-  updateModeButton();
+  syncModeBtn();
   restart();
 
   return { restart, destroy };
