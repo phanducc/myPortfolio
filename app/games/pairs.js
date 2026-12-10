@@ -150,19 +150,22 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
       }
       btn.dataset.idx = String(i);
 
+      const inner = document.createElement('span');
+      inner.className = 'mem-inner';
+      inner.setAttribute('aria-hidden', 'true');
+
       const back = document.createElement('span');
       back.className = 'mem-face mem-back';
-      back.setAttribute('aria-hidden', 'true');
 
       const front = document.createElement('span');
       front.className = 'mem-face mem-front';
-      front.setAttribute('aria-hidden', 'true');
 
       const ico = document.createElement('span');
       ico.className = 'mi mem-icon';
       front.appendChild(ico);
 
-      btn.append(back, front);
+      inner.append(back, front);
+      btn.appendChild(inner);
       wrap.appendChild(btn);
       cardEls.push(btn);
       iconEls.push(ico);
