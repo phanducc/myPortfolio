@@ -1,22 +1,24 @@
 # myPortfolio
 
-Web cá nhân (tĩnh) tại phanduc.eu.org, kèm 2 ứng dụng:
+Web cá nhân (tĩnh) tại phanduc.eu.org, kèm 3 ứng dụng:
 
 | Đường dẫn | Nội dung |
 |---|---|
 | `/chitieu/` | Nhật ký tiền mặt + tiền tài khoản theo ngày: tổng, chênh lệch so với hôm qua, bảng, biểu đồ 30 ngày |
 | `/taisanvang/` | Tài khoản vàng (ngày mua, số chỉ, giá mua), giá vàng nhẫn SJC, biểu đồ SJC Miền Trung 30 ngày, tính lãi lỗ |
+| `/games/` | 8 mini-game HTML5 thuần (2048, Flappy, Snake, Dino, Blocks, Bricks, Miner, Pairs) lưu kỷ lục trên trình duyệt |
 
 ## Cấu trúc
 
 ```
 chitieu/index.html        trang /chitieu
 taisanvang/index.html     trang /taisanvang
+games/index.html          trang /games (8 mini-game HTML5/JS thuần)
 assets/avatar.webp        ảnh đại diện trang chủ
 assets/logo.webp          logo (nhãn dán mèo, nền trong suốt) dùng cho trang, thanh trên và favicon
 assets/fonts/             phông Nunito tự lưu (không tải từ Google Fonts)
 assets/icons/             biểu tượng Material Symbols dạng SVG (Outlined, FILL 1, Weight 700, Grade 200, Optical size 24), vẽ bằng CSS mask nên đổi màu theo chữ
-app/                      CSS + JS dùng chung (common.js, firebase.js, chitieu.js, taisanvang.js, vendor/: Chart.js, GSAP, ScrollTrigger)
+app/                      CSS + JS dùng chung (common.js, firebase.js, chitieu.js, taisanvang.js, games.css, games/: 8 module mini-game, vendor/: Chart.js, GSAP, ScrollTrigger)
 _headers                  header bảo mật (CSP, X-Frame-Options, HSTS, ...)
 functions/                code proxy giá SJC (/api/sjc/current, /api/sjc/history), được worker.js gọi
 scripts/build.mjs         build + nén web vào dist/ khi deploy
@@ -61,7 +63,12 @@ Thử bản đã nén trên máy: `npm install && npm run build && DIST=1 node d
 ```bash
 node dev/server.mjs          # gọi SJC thật
 node dev/server.mjs --mock   # dùng dev/sample-data.json, chạy offline
-# mở http://localhost:3000/chitieu/ và http://localhost:3000/taisanvang/
+# mở http://localhost:3000/chitieu/, http://localhost:3000/taisanvang/ và http://localhost:3000/games/
 ```
 
 Cần Node 18 trở lên. Dev server phục vụ file gốc (chưa nén), nên sửa là thấy ngay.
+
+## Nguồn và giấy phép khu vực `/games/`
+
+Bộ 8 mini-game trong `app/games/` được port từ [Morphe Manager](https://github.com/MorpheApp/morphe-manager) và phát hành riêng theo giấy phép **GNU General Public License v3.0 (GPL-3.0)**. Xem chi tiết tại `app/games/NOTICE.md`.
+

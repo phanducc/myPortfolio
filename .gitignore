@@ -8,3 +8,7 @@
 # build
 node_modules
 dist
+
+# temporary reference source
+_ref_kt/
+
