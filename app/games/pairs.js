@@ -1,8 +1,7 @@
-// Lật thẻ nhiều màn — độ khó tăng dần từ 3×4 (6 cặp) đến 6×6 (18 cặp), thưởng chuỗi combo và giới hạn lượt sai.
+// Lật thẻ nhiều màn nối tiếp (Màn 1 → Màn 2 → ...), ẩn thanh chọn màn bên dưới, kèm hiệu ứng chia bài, lật 3D, sáng cặp đúng và combo.
 
-import { shuffle, blurActiveControl } from './kit.js';
+import { shuffle, prefersReducedMotion } from './kit.js';
 
-// 18 biểu tượng có sẵn trong assets/icons/ của myPortfolio
 const ICON_POOL = [
   { cls: 'mi-memory', label: 'Vi mạch' },
   { cls: 'mi-code', label: 'Mã nguồn' },
@@ -63,23 +62,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   wrap.setAttribute('role', 'group');
 
   boardBox.appendChild(wrap);
-
-  // Thanh chọn nhanh màn 1–6
-  const stagePills = document.createElement('div');
-  stagePills.className = 'stage-pills';
-  stagePills.setAttribute('aria-label', 'Chọn nhanh màn Lật thẻ');
-  const pillBtns = [];
-  for (const s of STAGES) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'stage-pill';
-    btn.dataset.stage = String(s.stage);
-    btn.textContent = `Màn ${s.stage}`;
-    stagePills.appendChild(btn);
-    pillBtns.push(btn);
-  }
-
-  stageEl.append(boardBox, stagePills);
+  stageEl.appendChild(boardBox);
 
   let cardEls = [];
   let iconEls = [];
@@ -104,22 +87,37 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   };
 
   let timerId = 0;
+  let toastTimerId = 0;
+  let toastEl = null;
 
-  function clearTimer() {
+  function clearTimers() {
     if (timerId) {
       clearTimeout(timerId);
       timerId = 0;
     }
-  }
-
-  function syncPills() {
-    for (const btn of pillBtns) {
-      btn.setAttribute('aria-pressed', Number(btn.dataset.stage) === state.stageNum ? 'true' : 'false');
+    if (toastTimerId) {
+      clearTimeout(toastTimerId);
+      toastTimerId = 0;
     }
   }
 
+  function showComboToast(combo) {
+    if (combo < 2 || prefersReducedMotion()) return;
+    if (toastEl) toastEl.remove();
+    toastEl = document.createElement('div');
+    toastEl.className = 'mem-combo-toast';
+    toastEl.textContent = `Chuỗi ×${combo} (+${(combo - 1) * 10})`;
+    boardBox.appendChild(toastEl);
+    if (toastTimerId) clearTimeout(toastTimerId);
+    toastTimerId = setTimeout(() => {
+      if (toastEl) {
+        toastEl.remove();
+        toastEl = null;
+      }
+    }, 700);
+  }
+
   function pushHud() {
-    syncPills();
     onHudUpdate({
       score: state.score,
       stats: [
@@ -139,10 +137,17 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     wrap.setAttribute('aria-label', `Bàn lật thẻ lưới ${grid} gồm ${total / 2} cặp biểu tượng`);
     cardEls = [];
     iconEls = [];
+    const animate = !prefersReducedMotion();
+
     for (let i = 0; i < total; i++) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mem-card';
+      if (animate) {
+        btn.classList.add('is-dealt');
+        const bucket = Math.min(5, Math.floor((i * 6) / total));
+        if (bucket > 0) btn.classList.add(`deal-${bucket}`);
+      }
       btn.dataset.idx = String(i);
 
       const back = document.createElement('span');
@@ -164,7 +169,8 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     }
   }
 
-  function render() {
+  function render({ justMatched = null, wrongPair = null } = {}) {
+    const animate = !prefersReducedMotion();
     for (let i = 0; i < state.deck.length; i++) {
       const btn = cardEls[i];
       const ico = iconEls[i];
@@ -174,6 +180,17 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
 
       btn.classList.toggle('is-up', isUp);
       btn.classList.toggle('is-matched', isMatched);
+      btn.classList.remove('is-just-matched', 'is-wrong');
+
+      if (animate && justMatched && justMatched.includes(i)) {
+        void btn.offsetWidth;
+        btn.classList.add('is-just-matched');
+      }
+      if (animate && wrongPair && wrongPair.includes(i)) {
+        void btn.offsetWidth;
+        btn.classList.add('is-wrong');
+      }
+
       ico.className = `mi mem-icon ${meta.cls}`;
 
       if (isMatched) btn.setAttribute('aria-label', `Thẻ ${i + 1}, ${meta.label}, đã ghép xong`);
@@ -183,7 +200,11 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   }
 
   function loadStage(stageNum, { resetScore = false } = {}) {
-    clearTimer();
+    clearTimers();
+    if (toastEl) {
+      toastEl.remove();
+      toastEl = null;
+    }
     const spec = getStageSpec(stageNum);
     state.stageNum = spec.stage;
     state.grid = spec.grid;
@@ -229,7 +250,8 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
       state.matchedPairs += 1;
       state.combo += 1;
       state.score += 20 * state.stageNum + (state.combo - 1) * 10;
-      render();
+      showComboToast(state.combo);
+      render({ justMatched: [a, b] });
       pushHud();
 
       if (state.matchedPairs === state.pairCount) {
@@ -250,7 +272,8 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
 
     state.combo = 0;
     state.locked = true;
-    clearTimer();
+    render({ wrongPair: [a, b] });
+    clearTimers();
     timerId = setTimeout(() => {
       timerId = 0;
       state.first = null;
@@ -275,27 +298,15 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     pick(Number.parseInt(card.dataset.idx, 10));
   }
 
-  function onPillClick(e) {
-    const btn = e.target.closest('[data-stage]');
-    if (!btn) return;
-    const picked = Number.parseInt(btn.dataset.stage, 10);
-    if (picked >= 1) {
-      blurActiveControl();
-      loadStage(picked, { resetScore: true });
-    }
-  }
-
   wrap.addEventListener('click', onClick);
-  stagePills.addEventListener('click', onPillClick);
 
   function restart() {
     loadStage(1, { resetScore: true });
   }
 
   function destroy() {
-    clearTimer();
+    clearTimers();
     wrap.removeEventListener('click', onClick);
-    stagePills.removeEventListener('click', onPillClick);
     stageEl.textContent = '';
   }
 

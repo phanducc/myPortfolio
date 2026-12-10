@@ -1,6 +1,6 @@
-// Chim bay (Flappy) — phiên bản tối giản đen trắng tự viết cho myPortfolio.
+// Chim bay — phiên bản tối giản đen trắng với vệt bay, hạt vỗ cánh, chữ +1 và rung va chạm mượt mà.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, createFx } from './kit.js';
 
 const W = 480;
 const H = 480;
@@ -33,13 +33,16 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     promptText: 'Chạm hoặc nhấn Space để cất cánh',
   });
   const { canvas, ctx } = stage;
+  const fx = createFx();
 
   const state = {
     birdY: 215,
     birdVy: 0,
     wingTimer: 0,
+    idleTime: 0,
     groundOffset: 0,
     columns: [],
+    trail: [],
     score: 0,
     started: false,
     paused: false,
@@ -73,23 +76,45 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
     state.birdVy = FLAP_VEL;
     state.wingTimer = 0.22;
+    for (let i = 0; i < 4; i++) {
+      fx.puff(BIRD_X - 10, state.birdY + 6, { vx: -75 - i * 16, vy: 36 + i * 10, life: 0.28, size: 3.4, alpha: 0.55 });
+    }
     pushHud();
   }
 
   function endRound() {
     state.over = true;
+    fx.burst(BIRD_X, state.birdY, { count: 16, speed: 170, life: 0.45, size: 4, gravity: 320, square: true });
+    fx.shake(6, 0.22);
+    fx.flash(0.32);
     pushHud();
     onGameOver(state.score, { won: false });
   }
 
   function step(dt) {
-    if (!state.started || state.paused || state.over) return;
+    fx.update(dt);
+    if (state.paused) return;
+
+    if (!state.started && !state.over) {
+      state.idleTime += dt;
+      state.groundOffset = (state.groundOffset + SCROLL_SPEED * 0.45 * dt) % 24;
+      state.birdY = 215 + Math.sin(state.idleTime * 3.4) * 7;
+      return;
+    }
+    if (state.over) return;
 
     state.groundOffset = (state.groundOffset + SCROLL_SPEED * dt) % 24;
     if (state.wingTimer > 0) state.wingTimer = Math.max(0, state.wingTimer - dt);
 
     state.birdVy = Math.min(MAX_FALL, state.birdVy + GRAVITY * dt);
     state.birdY += state.birdVy * dt;
+
+    // Vệt quỹ đạo mờ phía sau chim
+    state.trail.push({ x: BIRD_X, y: state.birdY });
+    if (state.trail.length > 9) state.trail.shift();
+    for (let i = 0; i < state.trail.length; i++) {
+      state.trail[i].x -= SCROLL_SPEED * dt;
+    }
 
     if (state.birdY - BIRD_R <= 0 || state.birdY + BIRD_R >= GROUND_Y) {
       endRound();
@@ -114,6 +139,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         col.scored = true;
         state.score += 1;
         scoredNow = true;
+        fx.popup(BIRD_X + 12, state.birdY - 26, '+1', { size: 17, life: 0.65, dy: -38 });
+        fx.burst(BIRD_X, state.birdY, { count: 6, speed: 75, life: 0.3, size: 2.6, square: false, alpha: 0.65 });
       }
 
       const bottomY = col.gapTop + COLUMN_GAP;
@@ -136,7 +163,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.fillStyle = '#141414';
     ctx.fillRect(x, y, w, h);
 
-    // Sọc chéo mảnh tạo tương phản đen trắng đặc trưng
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
@@ -164,10 +190,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function draw() {
+    const shook = fx.applyShake(ctx);
     ctx.fillStyle = '#060606';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-10, -10, W + 20, H + 20);
 
-    // Đường chân trời & lưới sao điểm nhẹ
     ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
     for (let i = 0; i < 14; i++) {
       const sx = ((i * 89 + 31) % (W - 20)) + 10;
@@ -175,7 +201,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       ctx.fillRect(sx, sy, 2, 2);
     }
 
-    // Các cặp cột
     for (const col of state.columns) {
       drawColumn(col.x, 0, COLUMN_W, col.gapTop, true);
       const bottomY = col.gapTop + COLUMN_GAP;
@@ -201,8 +226,18 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       ctx.stroke();
     }
 
-    // Chim hình học tối giản
-    const tilt = Math.max(-0.45, Math.min(1.15, state.birdVy / 430));
+    // Vệt bay mềm phía sau chim
+    for (let i = 0; i < state.trail.length; i++) {
+      const pt = state.trail[i];
+      const frac = (i + 1) / state.trail.length;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(frac * 0.22).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, BIRD_R * 0.45 * frac, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Chim
+    const tilt = state.started ? Math.max(-0.45, Math.min(1.15, state.birdVy / 430)) : Math.sin(state.idleTime * 3.4) * 0.08;
     ctx.save();
     ctx.translate(BIRD_X, state.birdY);
     ctx.rotate(tilt);
@@ -212,7 +247,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.arc(0, 0, BIRD_R, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cánh vỗ
     const wingLift = state.wingTimer > 0 ? -7 : 4;
     ctx.fillStyle = '#000000';
     ctx.beginPath();
@@ -223,13 +257,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.closePath();
     ctx.fill();
 
-    // Mắt
     ctx.fillStyle = '#000000';
     ctx.beginPath();
     ctx.arc(6, -4, 3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Mỏ
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.moveTo(BIRD_R - 2, -4);
@@ -239,6 +271,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.fill();
 
     ctx.restore();
+    fx.draw(ctx, W, H);
+    if (shook) ctx.restore();
   }
 
   const loop = createLoop((dt) => {
@@ -269,12 +303,15 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     state.birdY = 215;
     state.birdVy = 0;
     state.wingTimer = 0;
+    state.idleTime = 0;
     state.groundOffset = 0;
     state.columns = [];
+    state.trail = [];
     state.score = 0;
     state.started = false;
     state.paused = false;
     state.over = false;
+    fx.clear();
     loop.resetClock();
     pushHud();
     draw();

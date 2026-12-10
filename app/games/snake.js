@@ -1,6 +1,6 @@
-// Rắn săn mồi — phiên bản 16×16 tối giản đen trắng tự viết cho myPortfolio.
+// Rắn săn mồi 16×16 — nội suy chuyển động mượt 60/120fps giữa các ô, hạt ăn mồi và chữ +1.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, bindSwipe, roundedRectPath } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, bindSwipe, roundedRectPath, createFx, prefersReducedMotion } from './kit.js';
 
 const GRID = 16;
 const SIZE = 480;
@@ -30,10 +30,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     promptText: 'Nhấn phím mũi tên hoặc vuốt để bắt đầu',
   });
   const { canvas, ctx } = stage;
+  const fx = createFx();
 
   const state = {
     body: [],
+    prevBody: [],
     food: { x: 12, y: 8 },
+    foodSpawnT: 1,
     dir: 'RIGHT',
     queue: [],
     score: 0,
@@ -74,6 +77,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       return;
     }
     state.food = free[Math.floor(Math.random() * free.length)];
+    state.foodSpawnT = 0;
   }
 
   function requestDir(nextDir) {
@@ -99,27 +103,38 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     const nx = head.x + delta.x;
     const ny = head.y + delta.y;
 
-    if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
+    const hitWall = nx < 0 || nx >= GRID || ny < 0 || ny >= GRID;
+    const willEat = !hitWall && nx === state.food.x && ny === state.food.y;
+    const checkLen = willEat ? state.body.length : state.body.length - 1;
+    let hitSelf = false;
+    if (!hitWall) {
+      for (let i = 0; i < checkLen; i++) {
+        if (state.body[i].x === nx && state.body[i].y === ny) {
+          hitSelf = true;
+          break;
+        }
+      }
+    }
+
+    if (hitWall || hitSelf) {
       state.over = true;
+      fx.burst(head.x * CELL + CELL / 2, head.y * CELL + CELL / 2, { count: 14, speed: 150, life: 0.4, size: 4 });
+      fx.shake(5, 0.2);
+      fx.flash(0.24);
       pushHud();
       onGameOver(state.score, { won: false });
       return;
     }
 
-    const willEat = nx === state.food.x && ny === state.food.y;
-    const checkLen = willEat ? state.body.length : state.body.length - 1;
-    for (let i = 0; i < checkLen; i++) {
-      if (state.body[i].x === nx && state.body[i].y === ny) {
-        state.over = true;
-        pushHud();
-        onGameOver(state.score, { won: false });
-        return;
-      }
-    }
-
+    state.prevBody = state.body.map((s) => ({ x: s.x, y: s.y }));
     state.body.unshift({ x: nx, y: ny });
     if (willEat) {
+      state.prevBody.unshift({ x: head.x, y: head.y });
       state.score += 1;
+      const fxX = nx * CELL + CELL / 2;
+      const fxY = ny * CELL + CELL / 2;
+      fx.burst(fxX, fxY, { count: 10, speed: 110, life: 0.36, size: 3.2, square: true });
+      fx.popup(fxX, fxY - 12, '+1', { size: 15, life: 0.55, dy: -28 });
       placeFood();
       pushHud();
     } else {
@@ -128,10 +143,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function draw() {
+    const shook = fx.applyShake(ctx);
     ctx.fillStyle = '#070707';
-    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillRect(-10, -10, SIZE + 20, SIZE + 20);
 
-    // Lưới chấm tinh tế ở giao điểm ô
+    // Lưới chấm nhẹ ở giao điểm
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     for (let y = 1; y < GRID; y++) {
       for (let x = 1; x < GRID; x++) {
@@ -139,12 +155,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       }
     }
 
-    // Mồi dạng hình thoi nhịp sáng
-    const fx = state.food.x * CELL + CELL / 2;
-    const fy = state.food.y * CELL + CELL / 2;
-    const fr = CELL * (0.28 + 0.04 * Math.sin(state.pulse * 5));
+    // Mồi hình thoi nở mượt khi mới xuất hiện
+    const fxX = state.food.x * CELL + CELL / 2;
+    const fxY = state.food.y * CELL + CELL / 2;
+    const popScale = Math.min(1, state.foodSpawnT * 4.5);
+    const fr = CELL * (0.28 + 0.04 * Math.sin(state.pulse * 5)) * popScale;
     ctx.save();
-    ctx.translate(fx, fy);
+    ctx.translate(fxX, fxY);
     ctx.rotate(Math.PI / 4);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-fr, -fr, fr * 2, fr * 2);
@@ -153,20 +170,28 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     ctx.strokeRect(-fr - 3, -fr - 3, (fr + 3) * 2, (fr + 3) * 2);
     ctx.restore();
 
-    // Thân rắn giảm nhẹ độ sáng dần về đuôi
+    // Hệ số nội suy mượt giữa hai nhịp lưới (0..1)
+    const stepSec = stepIntervalSec();
+    const t = (!state.started || state.over || prefersReducedMotion())
+      ? 1
+      : Math.min(1, state.acc / stepSec);
+
     const len = state.body.length;
     for (let i = len - 1; i >= 0; i--) {
-      const seg = state.body[i];
-      const pad = i === 0 ? 2 : 3.5;
+      const cur = state.body[i];
+      const prev = state.prevBody[i] || cur;
+      const ix = prev.x + (cur.x - prev.x) * t;
+      const iy = prev.y + (cur.y - prev.y) * t;
+      const pad = i === 0 ? 2 : 3.4;
       const ratio = len > 1 ? 1 - (i / len) * 0.45 : 1;
+
       ctx.fillStyle = i === 0 ? '#ffffff' : `rgba(255, 255, 255, ${ratio.toFixed(2)})`;
-      roundedRectPath(ctx, seg.x * CELL + pad, seg.y * CELL + pad, CELL - pad * 2, CELL - pad * 2, i === 0 ? 7 : 5);
+      roundedRectPath(ctx, ix * CELL + pad, iy * CELL + pad, CELL - pad * 2, CELL - pad * 2, i === 0 ? 7 : 5);
       ctx.fill();
 
-      // Mắt định hướng trên đầu rắn
       if (i === 0) {
-        const cx = seg.x * CELL + CELL / 2;
-        const cy = seg.y * CELL + CELL / 2;
+        const cx = ix * CELL + CELL / 2;
+        const cy = iy * CELL + CELL / 2;
         const v = VEC[state.dir];
         const px = -v.y;
         const py = v.x;
@@ -177,10 +202,15 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         ctx.fill();
       }
     }
+
+    fx.draw(ctx, SIZE, SIZE);
+    if (shook) ctx.restore();
   }
 
   const loop = createLoop((dt) => {
     state.pulse += dt;
+    if (state.foodSpawnT < 1) state.foodSpawnT = Math.min(1, state.foodSpawnT + dt);
+    fx.update(dt);
     if (state.started && !state.paused && !state.over) {
       state.acc += dt;
       let stepSec = stepIntervalSec();
@@ -217,7 +247,9 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       { x: 5, y: 8 },
       { x: 4, y: 8 },
     ];
+    state.prevBody = state.body.map((s) => ({ x: s.x, y: s.y }));
     state.food = { x: 12, y: 8 };
+    state.foodSpawnT = 1;
     state.dir = 'RIGHT';
     state.queue = [];
     state.score = 0;
@@ -225,6 +257,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     state.started = false;
     state.paused = false;
     state.over = false;
+    fx.clear();
     loop.resetClock();
     pushHud();
     draw();

@@ -1,14 +1,14 @@
-// Xếp khối 10×20 — 7-bag công bằng, bóng dự đoán (ghost), xem khối kế tiếp, đen trắng tự viết cho myPortfolio.
+// Xếp khối 10×20 — 7-bag công bằng, bóng dự đoán, xem khối kế tiếp, vệt thả thẳng và hiệu ứng xóa hàng mượt mà.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, shuffle, roundedRectPath } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, shuffle, roundedRectPath, createFx, prefersReducedMotion } from './kit.js';
 
 const COLS = 10;
 const ROWS = 20;
 const CELL = 26;
 const W = COLS * CELL;
 const H = ROWS * CELL;
+const CLEAR_FLASH_SEC = 0.18;
 
-// 7 khối tiêu chuẩn, mỗi khối có họa tiết hình học đen trắng riêng để dễ phân biệt
 const SHAPES = [
   { id: 1, style: 'solid',   mat: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] }, // I
   { id: 2, style: 'frame',   mat: [[1,1],[1,1]] },                             // O
@@ -103,7 +103,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   const layout = document.createElement('div');
   layout.className = 'blocks-layout';
 
-  // Thanh xem trước khối kế tiếp
   const nextBar = document.createElement('div');
   nextBar.className = 'blocks-next-bar';
   const nextLabel = document.createElement('span');
@@ -128,8 +127,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     promptText: 'Nhấn phím hoặc chạm để bắt đầu',
   });
   const { canvas, ctx } = stage;
+  const fx = createFx();
 
-  // Hàng nút cảm ứng cho điện thoại
   const touchPad = document.createElement('div');
   touchPad.className = 'blocks-touch-pad';
   touchPad.setAttribute('aria-label', 'Điều khiển Xếp khối');
@@ -165,6 +164,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     lines: 0,
     score: 0,
     dropAcc: 0,
+    clearingRows: [],
+    clearTimer: 0,
+    dropStreaks: [],
+    lockFlashes: [],
     started: false,
     paused: false,
     over: false,
@@ -254,13 +257,15 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     if (hits(mat, x, y)) {
       state.over = true;
+      fx.shake(5, 0.2);
+      fx.flash(0.24);
       pushHud();
       onGameOver(state.score, { won: false });
     }
   }
 
   function ensureStarted() {
-    if (state.over || state.paused) return false;
+    if (state.over || state.paused || state.clearingRows.length > 0) return false;
     if (!state.started) {
       state.started = true;
       state.dropAcc = 0;
@@ -289,6 +294,24 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
   }
 
+  function finishLineClear() {
+    const cleared = state.clearingRows;
+    if (cleared.length === 0) return;
+    const clearedSet = new Set(cleared);
+    const kept = state.grid.filter((_, r) => !clearedSet.has(r));
+    while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(0));
+    state.grid = kept;
+    state.lines += cleared.length;
+    const gained = (LINE_REWARD[cleared.length] || 0) * getLevel();
+    state.score += gained;
+    const midRow = cleared[Math.floor(cleared.length / 2)];
+    fx.popup(W / 2, midRow * CELL + CELL / 2, `+${gained}`, { size: 17, life: 0.75, dy: -32 });
+    state.clearingRows = [];
+    state.clearTimer = 0;
+    spawnPiece();
+    pushHud();
+  }
+
   function lockPiece() {
     const p = state.current;
     if (!p) return;
@@ -299,21 +322,29 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         const gy = p.y + r;
         if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
           state.grid[gy][gx] = p.id;
+          if (!prefersReducedMotion()) {
+            state.lockFlashes.push({ x: gx * CELL, y: gy * CELL, life: 0.22 });
+          }
         }
       }
     }
 
-    const kept = [];
-    let cleared = 0;
+    const fullRows = [];
     for (let r = 0; r < ROWS; r++) {
-      if (state.grid[r].every((v) => v !== 0)) cleared += 1;
-      else kept.push(state.grid[r]);
+      if (state.grid[r].every((v) => v !== 0)) fullRows.push(r);
     }
-    if (cleared > 0) {
-      while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(0));
-      state.grid = kept;
-      state.lines += cleared;
-      state.score += (LINE_REWARD[cleared] || 0) * getLevel();
+
+    if (fullRows.length > 0) {
+      state.current = null;
+      state.clearingRows = fullRows;
+      state.clearTimer = prefersReducedMotion() ? 0.01 : CLEAR_FLASH_SEC;
+      fx.shake(fullRows.length >= 3 ? 5 : 3, 0.16);
+      for (const r of fullRows) {
+        for (let c = 0; c < COLS; c += 2) {
+          fx.burst(c * CELL + CELL, r * CELL + CELL / 2, { count: 4, speed: 120, life: 0.35, size: 3.2 });
+        }
+      }
+      return;
     }
 
     spawnPiece();
@@ -334,10 +365,26 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
   function hardDrop() {
     if (!ensureStarted() || !state.current) return;
+    const p = state.current;
+    const startY = p.y;
     let dist = 0;
-    while (!hits(state.current.mat, state.current.x, state.current.y + 1)) {
-      state.current.y += 1;
+    while (!hits(p.mat, p.x, p.y + 1)) {
+      p.y += 1;
       dist += 1;
+    }
+    if (dist > 1 && !prefersReducedMotion()) {
+      for (let r = 0; r < p.mat.length; r++) {
+        for (let c = 0; c < p.mat[r].length; c++) {
+          if (!p.mat[r][c]) continue;
+          state.dropStreaks.push({
+            x: (p.x + c) * CELL + 4,
+            y: Math.max(0, (startY + r) * CELL),
+            h: Math.max(CELL, dist * CELL),
+            life: 0.18,
+          });
+        }
+      }
+      fx.shake(2.6, 0.11);
     }
     state.score += dist * 2;
     state.dropAcc = 0;
@@ -353,10 +400,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function draw() {
+    const shook = fx.applyShake(ctx);
     ctx.fillStyle = '#070707';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-10, -10, W + 20, H + 20);
 
-    // Đường lưới mảnh
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -370,7 +417,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
     ctx.stroke();
 
-    // Khối đã khoá
+    // Vệt sáng khi thả thẳng
+    for (const st of state.dropStreaks) {
+      const a = Math.max(0, st.life / 0.18) * 0.22;
+      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+      ctx.fillRect(st.x, st.y, CELL - 8, st.h);
+    }
+
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const id = state.grid[r][c];
@@ -378,7 +431,22 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       }
     }
 
-    // Bóng dự đoán vị trí chạm đáy (ghost piece)
+    // Chớp nhẹ trên khối vừa khoá
+    for (const lf of state.lockFlashes) {
+      const a = Math.max(0, lf.life / 0.22) * 0.5;
+      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+      ctx.fillRect(lf.x + 2, lf.y + 2, CELL - 4, CELL - 4);
+    }
+
+    // Chớp trắng các hàng đang xoá
+    if (state.clearingRows.length > 0) {
+      const ratio = Math.max(0, state.clearTimer / CLEAR_FLASH_SEC);
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.35 + ratio * 0.65).toFixed(3)})`;
+      for (const r of state.clearingRows) {
+        ctx.fillRect(0, r * CELL, W, CELL);
+      }
+    }
+
     const p = state.current;
     if (p && !state.over) {
       const gy = ghostY();
@@ -396,7 +464,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       }
       ctx.setLineDash([]);
 
-      // Khối đang rơi
       for (let r = 0; r < p.mat.length; r++) {
         for (let c = 0; c < p.mat[r].length; c++) {
           if (!p.mat[r][c]) continue;
@@ -405,18 +472,36 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         }
       }
     }
+
+    fx.draw(ctx, W, H);
+    if (shook) ctx.restore();
   }
 
   const loop = createLoop((dt) => {
-    if (state.started && !state.paused && !state.over && state.current) {
-      state.dropAcc += dt;
-      const stepSec = dropIntervalSec();
-      if (state.dropAcc >= stepSec) {
-        state.dropAcc -= stepSec;
-        if (!hits(state.current.mat, state.current.x, state.current.y + 1)) {
-          state.current.y += 1;
-        } else {
-          lockPiece();
+    fx.update(dt);
+    for (let i = state.dropStreaks.length - 1; i >= 0; i--) {
+      state.dropStreaks[i].life -= dt;
+      if (state.dropStreaks[i].life <= 0) state.dropStreaks.splice(i, 1);
+    }
+    for (let i = state.lockFlashes.length - 1; i >= 0; i--) {
+      state.lockFlashes[i].life -= dt;
+      if (state.lockFlashes[i].life <= 0) state.lockFlashes.splice(i, 1);
+    }
+
+    if (state.started && !state.paused && !state.over) {
+      if (state.clearingRows.length > 0) {
+        state.clearTimer -= dt;
+        if (state.clearTimer <= 0) finishLineClear();
+      } else if (state.current) {
+        state.dropAcc += dt;
+        const stepSec = dropIntervalSec();
+        if (state.dropAcc >= stepSec) {
+          state.dropAcc -= stepSec;
+          if (!hits(state.current.mat, state.current.x, state.current.y + 1)) {
+            state.current.y += 1;
+          } else {
+            lockPiece();
+          }
         }
       }
     }
@@ -424,7 +509,6 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   });
   stage.setOnResize(draw);
 
-  // Điều khiển chạm & vuốt trực tiếp trên bảng
   let activePtr = null;
   let startX = 0;
   let startY = 0;
@@ -515,9 +599,14 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     state.lines = 0;
     state.score = 0;
     state.dropAcc = 0;
+    state.clearingRows = [];
+    state.clearTimer = 0;
+    state.dropStreaks = [];
+    state.lockFlashes = [];
     state.started = false;
     state.paused = false;
     state.over = false;
+    fx.clear();
     spawnPiece();
     loop.resetClock();
     pushHud();
