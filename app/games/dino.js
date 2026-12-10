@@ -1,448 +1,379 @@
-/*!
- * Ported from Morphe Manager (https://github.com/MorpheApp/morphe-manager)
- * Original source licensed under GNU General Public License v3.0 (GPL-3.0).
- * Adapted to Vanilla JavaScript / Web for myPortfolio.
- */
+// Khủng long nhảy — runner màn hình ngang 2:1 đen trắng có cúi né chim bay, tự viết cho myPortfolio.
 
-// Hằng số vị trí, vận tốc và hitbox giữ nguyên theo DinoGame.kt
-const DINO_X = 0.12;
-const DINO_W = 0.07;
-const DINO_H = 0.13;
-const GROUND_Y = 0.78;
-const CACTUS_W = 0.06;
-const BASE_SPEED = 0.35;
-const MAX_SPEED = 0.80;
-const GRAVITY = 2.8;
-const JUMP_VEL = 1.05;
+import { createCanvasStage, createLoop, isControlBlocked } from './kit.js';
 
-const DINO_BG = '#F5F0E8';
-const DINO_GROUND = '#EADA90';
-const DINO_GROUND_LINE = '#C8B060';
-const DINO_CACTUS = '#3E7D40';
-const DINO_BODY = '#424242';
-const DINO_EYE = '#212121';
-const DINO_SKY_TOP = '#5DA0CF';
-const DINO_SKY_HORIZON = '#B4D6EC';
-const DINO_CLOUD_COLOR = '#FFFFFF';
-const DINO_GULL_COLOR = '#4A7A99';
-
-function isBlockedTarget(target) {
-  if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay')) return true;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A';
-}
-
-function initialClouds() {
-  return [
-    { x: 0.25, y: Math.random() * 0.16 + 0.04, scale: Math.random() * 0.4 + 0.7 },
-    { x: 0.68, y: Math.random() * 0.16 + 0.04, scale: Math.random() * 0.4 + 0.7 },
-  ];
-}
+const W = 640;
+const H = 320;
+const GROUND_Y = 264;
+const RUNNER_X = 78;
+const STAND_W = 36;
+const STAND_H = 50;
+const DUCK_W = 48;
+const DUCK_H = 28;
+const GRAVITY = 2150;
+const JUMP_SPEED = -730;
+const BASE_SPEED = 290;
+const MAX_SPEED = 590;
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   stageEl.textContent = '';
 
-  const boardBox = document.createElement('div');
-  boardBox.className = 'game-board-box';
-
-  const canvas = document.createElement('canvas');
-  canvas.className = 'game-canvas';
-  canvas.tabIndex = 0;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Sân chơi Dino');
-
-  const promptEl = document.createElement('div');
-  promptEl.className = 'game-start-prompt';
-  const promptSpan = document.createElement('span');
-  promptSpan.textContent = 'Chạm hoặc nhấn Space để bắt đầu';
-  promptEl.appendChild(promptSpan);
-
-  boardBox.append(canvas, promptEl);
-  stageEl.appendChild(boardBox);
-
-  const ctx = canvas.getContext('2d');
-  let width = 320;
-  let height = 320;
-  let rafId = 0;
-  let lastFrameMs = 0;
-  let destroyed = false;
+  const stage = createCanvasStage(stageEl, {
+    logicalW: W,
+    logicalH: H,
+    boxClass: 'is-wide',
+    ariaLabel: 'Sân chơi Khủng long sa mạc',
+    promptText: 'Chạm hoặc nhấn Space để chạy',
+  });
+  const { canvas, ctx } = stage;
 
   const state = {
-    dinoJump: 0,
-    velocity: 0,
-    obstacles: [],
-    legPhase: 0,
-    seagulls: [],
-    clouds: initialClouds(),
+    y: GROUND_Y,
+    vy: 0,
+    ducking: false,
+    speed: BASE_SPEED,
+    dist: 0,
     score: 0,
-    distanceTraveled: 0,
-    elapsedSec: 0,
-    elapsedMs: 0,
-    lastObstacleMs: 0,
-    lastSeagullMs: 0,
-    lastCloudMs: 0,
-    isStarted: false,
-    isGameOver: false,
-    isPaused: false,
+    time: 0,
+    nextSpawnIn: 1.1,
+    hazards: [],
+    pebbles: [],
+    hillsOffset: 0,
+    started: false,
+    paused: false,
+    over: false,
   };
 
-  function emitHud() {
-    promptEl.hidden = state.isStarted || state.isGameOver;
+  function seedPebbles() {
+    state.pebbles = [];
+    for (let i = 0; i < 18; i++) {
+      state.pebbles.push({
+        x: Math.random() * W,
+        y: GROUND_Y + 8 + Math.random() * 26,
+        w: 3 + Math.random() * 9,
+      });
+    }
+  }
+
+  function pushHud() {
+    stage.setPromptVisible(!state.started && !state.over);
     onHudUpdate({
       score: state.score,
-      stats: [],
-      isStarted: state.isStarted,
-      isGameOver: state.isGameOver,
-      isPaused: state.isPaused,
-      isPlaying: state.isStarted && !state.isGameOver && !state.isPaused,
+      stats: [{ label: 'Tốc độ', value: `${(state.speed / BASE_SPEED).toFixed(1)}x` }],
+      isPlaying: state.started && !state.over && !state.paused,
+      isPaused: state.paused,
+      isGameOver: state.over,
     });
   }
 
-  function triggerGameOver() {
-    state.isGameOver = true;
-    emitHud();
-    onGameOver(state.score);
+  function jump() {
+    if (state.over || state.paused) return;
+    if (!state.started) {
+      state.started = true;
+      loop.resetClock();
+    }
+    if (state.y >= GROUND_Y - 0.5) {
+      state.vy = JUMP_SPEED;
+      state.ducking = false;
+    }
+    pushHud();
   }
 
-  function tap() {
-    if (state.isGameOver || state.isPaused) return;
-    const wasStarted = state.isStarted;
-    if (!state.isStarted) {
-      state.isStarted = true;
-      lastFrameMs = 0;
-    }
-    if (state.dinoJump === 0) {
-      state.velocity = JUMP_VEL;
-    }
-    if (!wasStarted) emitHud();
-  }
-
-  function fastFall() {
-    if (!state.isStarted || state.isGameOver || state.isPaused) return;
-    if (state.dinoJump > 0 && state.velocity > -JUMP_VEL) {
-      state.velocity = -JUMP_VEL;
+  function spawnHazard() {
+    // Sau 140 điểm bắt đầu xuất hiện chim bay ở hai tầm cao (phải nhảy hoặc cúi)
+    const canSpawnBird = state.score >= 140 && Math.random() < 0.34;
+    if (canSpawnBird) {
+      const highFlight = Math.random() < 0.55;
+      const flyY = highFlight ? GROUND_Y - 56 : GROUND_Y - 30;
+      state.hazards.push({
+        kind: 'bird',
+        x: W + 30,
+        y: flyY,
+        w: 38,
+        h: 22,
+        flap: 0,
+      });
+    } else {
+      const cluster = Math.random() < 0.35 ? 2 : 1;
+      const h = cluster === 2 ? 40 : 36 + Math.random() * 18;
+      const w = cluster === 2 ? 36 : 20;
+      state.hazards.push({
+        kind: 'cactus',
+        x: W + 30,
+        y: GROUND_Y - h,
+        w,
+        h,
+        cluster,
+      });
     }
   }
 
   function step(dt) {
-    if (!state.isStarted || state.isGameOver || state.isPaused) return;
+    if (!state.started || state.paused || state.over) return;
 
-    state.elapsedSec += dt;
-    state.elapsedMs += dt * 1000;
+    state.time += dt;
+    state.speed = Math.min(MAX_SPEED, BASE_SPEED + state.time * 11);
+    state.dist += state.speed * dt;
+    state.hillsOffset = (state.hillsOffset + state.speed * 0.22 * dt) % 160;
 
-    const speed = Math.min(BASE_SPEED + state.elapsedSec * 0.03, MAX_SPEED);
-    state.distanceTraveled += speed * dt;
-    const nextScore = Math.floor(state.distanceTraveled * 100);
+    const nextScore = Math.floor(state.dist / 16);
     const scoreChanged = nextScore !== state.score;
     state.score = nextScore;
 
-    if (state.dinoJump === 0) {
-      state.legPhase = Math.floor(state.elapsedMs / 150) % 2;
+    // Nhảy và rơi nhanh khi giữ mũi tên xuống trên không
+    const gMul = state.ducking && state.y < GROUND_Y ? 2.1 : 1;
+    state.vy += GRAVITY * gMul * dt;
+    state.y += state.vy * dt;
+    if (state.y >= GROUND_Y) {
+      state.y = GROUND_Y;
+      state.vy = 0;
     }
 
-    if (state.dinoJump > 0 || state.velocity > 0) {
-      state.velocity -= GRAVITY * dt;
-      state.dinoJump = Math.max(0, state.dinoJump + state.velocity * dt);
-      if (state.dinoJump === 0) state.velocity = 0;
+    // Sỏi mặt đất
+    for (const p of state.pebbles) {
+      p.x -= state.speed * dt;
+      if (p.x + p.w < 0) {
+        p.x = W + Math.random() * 40;
+        p.y = GROUND_Y + 8 + Math.random() * 26;
+      }
     }
 
-    // Sinh xương rồng với khoảng cách giảm dần theo thời gian
-    const spawnGap = Math.max(1400, Math.floor(2800 - state.elapsedSec * 30));
-    if (state.elapsedMs - state.lastObstacleMs >= spawnGap) {
-      state.obstacles.push({
-        x: 1.02,
-        height: Math.random() * 0.05 + 0.10,
-      });
-      state.lastObstacleMs = state.elapsedMs;
+    // Sinh chướng ngại vật
+    state.nextSpawnIn -= dt;
+    if (state.nextSpawnIn <= 0) {
+      spawnHazard();
+      const baseGap = Math.max(0.75, 1.55 - (state.speed - BASE_SPEED) / 520);
+      state.nextSpawnIn = baseGap + Math.random() * 0.65;
     }
 
-    // Di chuyển xương rồng và kiểm tra va chạm
-    const dinoLeft = DINO_X + DINO_W * 0.1;
-    const dinoRight = DINO_X + DINO_W * 0.9;
-    const dinoBottom = GROUND_Y - state.dinoJump - DINO_H * 0.1;
+    // Hộp va chạm của nhân vật (thu gọn nhẹ 5px mỗi cạnh cho cảm giác công bằng)
+    const isCrouch = state.ducking && state.y >= GROUND_Y - 1;
+    const rw = isCrouch ? DUCK_W : STAND_W;
+    const rh = isCrouch ? DUCK_H : STAND_H;
+    const rx1 = RUNNER_X + 5;
+    const ry1 = state.y - rh + 5;
+    const rx2 = RUNNER_X + rw - 5;
+    const ry2 = state.y - 4;
+
     let hit = false;
-    const movedObs = [];
+    const kept = [];
+    for (const h of state.hazards) {
+      h.x -= (h.kind === 'bird' ? state.speed * 1.12 : state.speed) * dt;
+      if (h.kind === 'bird') h.flap += dt * 9;
+      if (h.x + h.w < -20) continue;
 
-    for (let i = 0; i < state.obstacles.length; i++) {
-      const obs = state.obstacles[i];
-      const nx = obs.x - speed * dt;
-      if (nx + CACTUS_W <= 0) continue;
-      if (dinoRight > nx && dinoLeft < nx + CACTUS_W && dinoBottom > GROUND_Y - obs.height) {
+      if (rx2 > h.x + 3 && rx1 < h.x + h.w - 3 && ry2 > h.y + 3 && ry1 < h.y + h.h - 3) {
         hit = true;
       }
-      movedObs.push({ x: nx, height: obs.height });
+      kept.push(h);
     }
-    state.obstacles = movedObs;
+    state.hazards = kept;
 
-    // Mây trôi chậm
-    const nextClouds = [];
-    for (let i = 0; i < state.clouds.length; i++) {
-      const c = state.clouds[i];
-      const nx = c.x - speed * 0.15 * dt;
-      if (nx + c.scale * 0.22 >= 0) {
-        nextClouds.push({ x: nx, y: c.y, scale: c.scale });
-      }
+    if (scoreChanged) pushHud();
+    if (hit) {
+      state.over = true;
+      pushHud();
+      onGameOver(state.score, { won: false });
     }
-    state.clouds = nextClouds;
-    if (state.elapsedMs - state.lastCloudMs >= 7000) {
-      state.clouds.push({
-        x: 1.08,
-        y: Math.random() * 0.20 + 0.04,
-        scale: Math.random() * 0.45 + 0.65,
-      });
-      state.lastCloudMs = state.elapsedMs;
-    }
-
-    // Hải âu bay trên trời
-    const nextGulls = [];
-    for (let i = 0; i < state.seagulls.length; i++) {
-      const g = state.seagulls[i];
-      const nx = g.x - speed * 0.65 * dt;
-      if (nx >= -0.12) {
-        nextGulls.push({ x: nx, y: g.y, wingPhase: (g.wingPhase + dt * 2.5) % 1 });
-      }
-    }
-    state.seagulls = nextGulls;
-    const seagullGap = Math.max(2500, Math.floor(5000 - state.elapsedSec * 20));
-    if (state.elapsedMs - state.lastSeagullMs >= seagullGap) {
-      state.seagulls.push({
-        x: 1.05,
-        y: Math.random() * 0.28 + 0.04,
-        wingPhase: 0,
-      });
-      state.lastSeagullMs = state.elapsedMs;
-    }
-
-    if (scoreChanged) emitHud();
-    if (hit) triggerGameOver();
   }
 
-  function fillCircle(cx, cy, r, color) {
-    ctx.fillStyle = color;
+  function drawRunner() {
+    const isCrouch = state.ducking && state.y >= GROUND_Y - 1;
+    const stride = Math.floor(state.time * 12) % 2;
+    const air = state.y < GROUND_Y - 1;
+
+    ctx.fillStyle = '#ffffff';
+    if (isCrouch) {
+      const top = state.y - DUCK_H;
+      ctx.fillRect(RUNNER_X, top + 6, 32, 14); // thân cúi ngang
+      ctx.fillRect(RUNNER_X + 28, top + 2, 20, 14); // đầu vươn trước
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(RUNNER_X + 40, top + 5, 4, 4); // mắt
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(RUNNER_X + (stride ? 6 : 12), state.y - 8, 6, 8);
+      ctx.fillRect(RUNNER_X + (stride ? 22 : 16), state.y - 8, 6, 8);
+      return;
+    }
+
+    const top = state.y - STAND_H;
+    // Đuôi + thân + đầu hình khối sắc nét
+    ctx.fillRect(RUNNER_X, top + 20, 8, 12);
+    ctx.fillRect(RUNNER_X + 6, top + 16, 20, 22);
+    ctx.fillRect(RUNNER_X + 14, top, 22, 18);
+    ctx.fillRect(RUNNER_X + 24, top + 22, 9, 5); // tay nhỏ
+    // Mắt
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(RUNNER_X + 27, top + 4, 4, 4);
+
+    // Chân chạy luân phiên
+    ctx.fillStyle = '#ffffff';
+    const legA = air ? 10 : stride === 0 ? 12 : 7;
+    const legB = air ? 10 : stride === 1 ? 12 : 7;
+    ctx.fillRect(RUNNER_X + 9, state.y - legA, 6, legA);
+    ctx.fillRect(RUNNER_X + 19, state.y - legB, 6, legB);
+  }
+
+  function draw() {
+    ctx.fillStyle = '#060606';
+    ctx.fillRect(0, 0, W, H);
+
+    // Trăng lưỡi liềm tối giản
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(W - 76, 52, 14, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  function render() {
-    const w = width;
-    const h = height;
-    const gy = GROUND_Y * h;
-
-    // Nền dự phòng
-    ctx.fillStyle = DINO_BG;
-    ctx.fillRect(0, 0, w, h);
-
-    // Chuyển sắc bầu trời
-    const grad = ctx.createLinearGradient(0, 0, 0, gy);
-    grad.addColorStop(0, DINO_SKY_TOP);
-    grad.addColorStop(1, DINO_SKY_HORIZON);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, gy);
-
-    // Mặt đất + đường chân trời
-    ctx.fillStyle = DINO_GROUND;
-    ctx.fillRect(0, gy, w, h - gy);
-    ctx.strokeStyle = DINO_GROUND_LINE;
-    ctx.lineWidth = 2;
+    ctx.fillStyle = '#060606';
     ctx.beginPath();
-    ctx.moveTo(0, gy);
-    ctx.lineTo(w, gy);
+    ctx.arc(W - 70, 48, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dãy đồi đường nét mảnh ở nền xa
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = -state.hillsOffset; x <= W + 160; x += 160) {
+      ctx.moveTo(x, GROUND_Y);
+      ctx.lineTo(x + 60, GROUND_Y - 42);
+      ctx.lineTo(x + 115, GROUND_Y - 18);
+      ctx.lineTo(x + 160, GROUND_Y);
+    }
     ctx.stroke();
 
-    // Mây
-    for (let i = 0; i < state.clouds.length; i++) {
-      const cloud = state.clouds[i];
-      const cx = cloud.x * w;
-      const cy = cloud.y * h;
-      const r = cloud.scale * w * 0.055;
-      fillCircle(cx, cy, r, DINO_CLOUD_COLOR);
-      fillCircle(cx - r * 0.85, cy + r * 0.15, r * 0.72, DINO_CLOUD_COLOR);
-      fillCircle(cx + r * 0.85, cy + r * 0.15, r * 0.72, DINO_CLOUD_COLOR);
-      fillCircle(cx - r * 0.42, cy - r * 0.22, r * 0.60, DINO_CLOUD_COLOR);
-      fillCircle(cx + r * 0.55, cy - r * 0.18, r * 0.55, DINO_CLOUD_COLOR);
+    // Đường mặt đất và sỏi
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(W, GROUND_Y);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+    for (const p of state.pebbles) {
+      ctx.fillRect(p.x, p.y, p.w, 2);
     }
 
-    // Hải âu hình chữ V vỗ cánh
-    ctx.strokeStyle = DINO_GULL_COLOR;
-    ctx.lineWidth = Math.max(1.2, h * 0.006);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < state.seagulls.length; i++) {
-      const gull = state.seagulls[i];
-      const gx = gull.x * w;
-      const sy = gull.y * h;
-      const span = w * 0.028;
-      const p = gull.wingPhase;
-      const dip = p < 0.5 ? p * 2 : 2 - p * 2;
-      const tipY = sy - span * 0.55 * dip;
-      ctx.beginPath();
-      ctx.moveTo(gx - span, tipY);
-      ctx.lineTo(gx, sy);
-      ctx.lineTo(gx + span, tipY);
-      ctx.stroke();
+    // Chướng ngại vật
+    for (const h of state.hazards) {
+      if (h.kind === 'cactus') {
+        ctx.fillStyle = '#ffffff';
+        if (h.cluster === 2) {
+          ctx.fillRect(h.x + 5, h.y + 4, 8, h.h - 4);
+          ctx.fillRect(h.x, h.y + 14, 6, 6);
+          ctx.fillRect(h.x + 21, h.y, 9, h.h);
+          ctx.fillRect(h.x + 29, h.y + 12, 7, 6);
+        } else {
+          ctx.fillRect(h.x + 6, h.y, 8, h.h);
+          ctx.fillRect(h.x, h.y + h.h * 0.35, 7, 6);
+          ctx.fillRect(h.x, h.y + h.h * 0.2, 4, h.h * 0.2);
+          ctx.fillRect(h.x + 13, h.y + h.h * 0.45, 7, 6);
+          ctx.fillRect(h.x + 16, h.y + h.h * 0.28, 4, h.h * 0.22);
+        }
+      } else {
+        // Chim bay hình học vỗ cánh
+        const wingUp = Math.sin(h.flap) >= 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(h.x + 8, h.y + 8, 22, 8);
+        ctx.fillRect(h.x, h.y + 10, 10, 5); // mỏ hướng trái
+        ctx.beginPath();
+        ctx.moveTo(h.x + 14, h.y + 10);
+        ctx.lineTo(h.x + 22, wingUp ? h.y - 4 : h.y + 24);
+        ctx.lineTo(h.x + 28, h.y + 10);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
-    // Xương rồng
-    ctx.fillStyle = DINO_CACTUS;
-    for (let i = 0; i < state.obstacles.length; i++) {
-      const obs = state.obstacles[i];
-      const ox = obs.x * w;
-      const ow = CACTUS_W * w;
-      const oh = obs.height * h;
-      ctx.fillRect(ox + ow * 0.35, gy - oh, ow * 0.30, oh);
-      ctx.fillRect(ox, gy - oh * 0.62, ow * 0.37, oh * 0.18);
-      ctx.fillRect(ox + ow * 0.63, gy - oh * 0.52, ow * 0.37, oh * 0.18);
-    }
-
-    // Khủng long (vẽ đúng từng khối chữ nhật của DinoGame.kt)
-    const dx = DINO_X * w;
-    const dy = (GROUND_Y - DINO_H) * h - state.dinoJump * h;
-    const dw = DINO_W * w;
-    const dh = DINO_H * h;
-    const dinoBottom = dy + dh;
-
-    ctx.fillStyle = DINO_BODY;
-    // Đuôi
-    ctx.fillRect(dx, dy + dh * 0.33, dw * 0.16, dh * 0.18);
-    ctx.fillRect(dx, dy + dh * 0.49, dw * 0.10, dh * 0.14);
-    // Thân
-    ctx.fillRect(dx + dw * 0.05, dy + dh * 0.44, dw * 0.68, dh * 0.35);
-    // Cổ
-    ctx.fillRect(dx + dw * 0.38, dy + dh * 0.26, dw * 0.20, dh * 0.22);
-    // Đầu
-    ctx.fillRect(dx + dw * 0.34, dy, dw * 0.66, dh * 0.30);
-    // Hàm trên & hàm dưới
-    ctx.fillRect(dx + dw * 0.60, dy + dh * 0.28, dw * 0.40, dh * 0.11);
-    ctx.fillRect(dx + dw * 0.65, dy + dh * 0.37, dw * 0.27, dh * 0.09);
-    // Mắt (tròng trắng + đồng tử)
-    fillCircle(dx + dw * 0.81, dy + dh * 0.10, dw * 0.105, DINO_BG);
-    fillCircle(dx + dw * 0.83, dy + dh * 0.11, dw * 0.065, DINO_EYE);
-    // Tay T-Rex nhỏ
-    ctx.fillStyle = DINO_BODY;
-    ctx.fillRect(dx + dw * 0.51, dy + dh * 0.57, dw * 0.15, dh * 0.10);
-    ctx.fillRect(dx + dw * 0.60, dy + dh * 0.65, dw * 0.12, dh * 0.07);
-
-    // Hai chân
-    const legW = dw * 0.19;
-    const legH = dh * 0.27;
-    const footW = dw * 0.27;
-    const footH = dh * 0.10;
-    const backLegX = dx + dw * 0.12;
-    const frontLegX = dx + dw * 0.34;
-    if (state.dinoJump > 0) {
-      ctx.fillRect(backLegX, dinoBottom - legH, legW, legH - footH);
-      ctx.fillRect(backLegX, dinoBottom - footH, footW, footH);
-      ctx.fillRect(frontLegX, dinoBottom - legH * 0.82, legW, legH * 0.82 - footH);
-      ctx.fillRect(frontLegX, dinoBottom - footH, footW, footH);
-    } else {
-      const backRaise = state.legPhase === 1 ? dh * 0.12 : 0;
-      const frontRaise = state.legPhase === 0 ? dh * 0.12 : 0;
-      ctx.fillRect(backLegX, dinoBottom - legH - backRaise, legW, legH - footH);
-      ctx.fillRect(backLegX, dinoBottom - footH - backRaise, footW, footH);
-      ctx.fillRect(frontLegX, dinoBottom - legH - frontRaise, legW, legH - footH);
-      ctx.fillRect(frontLegX, dinoBottom - footH - frontRaise, footW, footH);
-    }
+    drawRunner();
   }
 
-  function loop(nowMs) {
-    if (destroyed) return;
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      const dt = lastFrameMs === 0 ? 0.016 : Math.min(50, Math.max(1, nowMs - lastFrameMs)) / 1000;
-      lastFrameMs = nowMs;
-      step(dt);
-    } else {
-      lastFrameMs = 0;
-    }
-    render();
-    rafId = requestAnimationFrame(loop);
-  }
-
-  function resizeCanvas() {
-    const rect = boardBox.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    render();
-  }
+  const loop = createLoop((dt) => {
+    step(dt);
+    draw();
+  });
+  stage.setOnResize(draw);
 
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
-    tap();
+    jump();
   }
 
   function onKeyDown(e) {
-    if (isBlockedTarget(e.target)) return;
+    if (isControlBlocked(e.target)) return;
     if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
-      if (!e.repeat) tap();
+      if (!e.repeat) jump();
     } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
       e.preventDefault();
-      fastFall();
+      state.ducking = true;
     }
   }
 
-  const ro = new ResizeObserver(resizeCanvas);
-  ro.observe(boardBox);
+  function onKeyUp(e) {
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      state.ducking = false;
+    }
+  }
+
+  function onBlur() {
+    state.ducking = false;
+  }
+
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
 
   function restart() {
-    state.dinoJump = 0;
-    state.velocity = 0;
-    state.obstacles = [];
-    state.legPhase = 0;
-    state.seagulls = [];
-    state.clouds = initialClouds();
+    state.y = GROUND_Y;
+    state.vy = 0;
+    state.ducking = false;
+    state.speed = BASE_SPEED;
+    state.dist = 0;
     state.score = 0;
-    state.distanceTraveled = 0;
-    state.elapsedSec = 0;
-    state.elapsedMs = 0;
-    state.lastObstacleMs = 0;
-    state.lastSeagullMs = 0;
-    state.lastCloudMs = 0;
-    state.isStarted = false;
-    state.isGameOver = false;
-    state.isPaused = false;
-    lastFrameMs = 0;
-    emitHud();
-    render();
+    state.time = 0;
+    state.nextSpawnIn = 1.05;
+    state.hazards = [];
+    state.hillsOffset = 0;
+    state.started = false;
+    state.paused = false;
+    state.over = false;
+    seedPebbles();
+    loop.resetClock();
+    pushHud();
+    draw();
   }
 
   function pause() {
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      state.isPaused = true;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.started && !state.over && !state.paused) {
+      state.paused = true;
+      state.ducking = false;
+      pushHud();
     }
   }
 
   function resume() {
-    if (state.isPaused) {
-      state.isPaused = false;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.paused) {
+      state.paused = false;
+      loop.resetClock();
+      pushHud();
       canvas.focus({ preventScroll: true });
     }
   }
 
   function destroy() {
-    destroyed = true;
-    cancelAnimationFrame(rafId);
-    ro.disconnect();
+    loop.stop();
+    stage.cleanup();
     canvas.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', onBlur);
     stageEl.textContent = '';
   }
 
-  resizeCanvas();
-  emitHud();
-  rafId = requestAnimationFrame(loop);
+  restart();
+  loop.start();
 
   return { restart, pause, resume, destroy };
 }

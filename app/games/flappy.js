@@ -1,316 +1,311 @@
-/*!
- * Ported from Morphe Manager (https://github.com/MorpheApp/morphe-manager)
- * Original source licensed under GNU General Public License v3.0 (GPL-3.0).
- * Adapted to Vanilla JavaScript / Web for myPortfolio.
- */
+// Chim bay (Flappy) — phiên bản tối giản đen trắng tự viết cho myPortfolio.
 
-// Hằng số vật lý và hitbox giữ nguyên theo FlappyGame.kt
-const BIRD_X = 0.22;        // tỷ lệ theo chiều rộng canvas
-const BIRD_RADIUS = 0.05;   // tỷ lệ theo chiều cao canvas
-const PIPE_WIDTH = 0.15;    // tỷ lệ theo chiều rộng canvas
-const PIPE_GAP = 0.30;      // khe hở theo chiều cao canvas
-const PIPE_SPEED = 0.32;    // chiều rộng canvas / giây
-const PIPE_SPACING = 0.64;  // khoảng cách mép trái giữa hai ống liên tiếp
-const GRAVITY = 2.0;        // tỷ lệ chiều cao / giây^2
-const TAP_IMPULSE = -0.65;  // tỷ lệ chiều cao / giây (hướng lên)
-const HIT_SHRINK = 0.75;    // thu nhỏ bán kính va chạm cho dễ chịu
+import { createCanvasStage, createLoop, isControlBlocked } from './kit.js';
 
-const SKY_COLOR = '#70C5CE';
-const GROUND_COLOR = '#DED895';
-const PIPE_FILL = '#73C02A';
-const PIPE_CAP = '#5A9820';
-const BIRD_BODY = '#FDD835';
-const BIRD_BEAK = '#FF8F00';
-const PUPIL_COLOR = '#212121';
+const W = 480;
+const H = 480;
+const GROUND_Y = 432;
+const BIRD_X = 128;
+const BIRD_R = 16;
+const GRAVITY = 1320;
+const FLAP_VEL = -405;
+const MAX_FALL = 560;
+const COLUMN_W = 62;
+const COLUMN_GAP = 136;
+const COLUMN_STEP = 250;
+const SCROLL_SPEED = 175;
 
-function isBlockedTarget(target) {
-  if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay')) return true;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A';
+function circleHitsRect(cx, cy, r, rx, ry, rw, rh) {
+  const nearX = Math.max(rx, Math.min(cx, rx + rw));
+  const nearY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - nearX;
+  const dy = cy - nearY;
+  return dx * dx + dy * dy < r * r;
 }
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   stageEl.textContent = '';
 
-  const boardBox = document.createElement('div');
-  boardBox.className = 'game-board-box';
-
-  const canvas = document.createElement('canvas');
-  canvas.className = 'game-canvas';
-  canvas.tabIndex = 0;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Sân chơi Flappy');
-
-  const promptEl = document.createElement('div');
-  promptEl.className = 'game-start-prompt';
-  const promptSpan = document.createElement('span');
-  promptSpan.textContent = 'Chạm hoặc nhấn Space để bắt đầu';
-  promptEl.appendChild(promptSpan);
-
-  boardBox.append(canvas, promptEl);
-  stageEl.appendChild(boardBox);
-
-  const ctx = canvas.getContext('2d');
-  let width = 320;
-  let height = 320;
-  let rafId = 0;
-  let lastFrameMs = 0;
-  let destroyed = false;
+  const stage = createCanvasStage(stageEl, {
+    logicalW: W,
+    logicalH: H,
+    ariaLabel: 'Sân chơi Chim bay',
+    promptText: 'Chạm hoặc nhấn Space để cất cánh',
+  });
+  const { canvas, ctx } = stage;
 
   const state = {
-    birdY: 0.45,
-    velocity: 0,
-    pipes: [],
+    birdY: 215,
+    birdVy: 0,
+    wingTimer: 0,
+    groundOffset: 0,
+    columns: [],
     score: 0,
-    isStarted: false,
-    isGameOver: false,
-    isPaused: false,
+    started: false,
+    paused: false,
+    over: false,
   };
 
-  function emitHud() {
-    promptEl.hidden = state.isStarted || state.isGameOver;
+  function pushHud() {
+    stage.setPromptVisible(!state.started && !state.over);
     onHudUpdate({
       score: state.score,
       stats: [],
-      isStarted: state.isStarted,
-      isGameOver: state.isGameOver,
-      isPaused: state.isPaused,
-      isPlaying: state.isStarted && !state.isGameOver && !state.isPaused,
+      isPlaying: state.started && !state.over && !state.paused,
+      isPaused: state.paused,
+      isGameOver: state.over,
     });
   }
 
-  function triggerGameOver() {
-    state.isGameOver = true;
-    emitHud();
-    onGameOver(state.score);
+  function spawnColumn(xPos) {
+    const minTop = 58;
+    const maxTop = GROUND_Y - COLUMN_GAP - 58;
+    const gapTop = minTop + Math.random() * (maxTop - minTop);
+    state.columns.push({ x: xPos, gapTop, scored: false });
   }
 
-  function tap() {
-    if (state.isGameOver || state.isPaused) return;
-    const wasStarted = state.isStarted;
-    if (!state.isStarted) {
-      state.isStarted = true;
-      lastFrameMs = 0;
+  function flap() {
+    if (state.over || state.paused) return;
+    if (!state.started) {
+      state.started = true;
+      loop.resetClock();
+      spawnColumn(W + 60);
     }
-    state.velocity = TAP_IMPULSE;
-    if (!wasStarted) emitHud();
+    state.birdVy = FLAP_VEL;
+    state.wingTimer = 0.22;
+    pushHud();
+  }
+
+  function endRound() {
+    state.over = true;
+    pushHud();
+    onGameOver(state.score, { won: false });
   }
 
   function step(dt) {
-    if (!state.isStarted || state.isGameOver || state.isPaused) return;
+    if (!state.started || state.paused || state.over) return;
 
-    state.velocity += GRAVITY * dt;
-    state.birdY += state.velocity * dt;
+    state.groundOffset = (state.groundOffset + SCROLL_SPEED * dt) % 24;
+    if (state.wingTimer > 0) state.wingTimer = Math.max(0, state.wingTimer - dt);
 
-    if (state.birdY - BIRD_RADIUS < 0 || state.birdY + BIRD_RADIUS > 1) {
-      triggerGameOver();
+    state.birdVy = Math.min(MAX_FALL, state.birdVy + GRAVITY * dt);
+    state.birdY += state.birdVy * dt;
+
+    if (state.birdY - BIRD_R <= 0 || state.birdY + BIRD_R >= GROUND_Y) {
+      endRound();
       return;
     }
 
-    if (state.pipes.length === 0 || state.pipes[state.pipes.length - 1].x <= 1.05 - PIPE_SPACING) {
-      state.pipes.push({
-        x: 1.05,
-        gapCenter: Math.random() * 0.38 + 0.26,
-        passed: false,
-      });
+    const last = state.columns[state.columns.length - 1];
+    if (!last || last.x <= W - COLUMN_STEP) {
+      spawnColumn(W + 24);
     }
 
-    const hitR = BIRD_RADIUS * HIT_SHRINK;
-    let hit = false;
-    let scored = false;
-    const nextPipes = [];
+    const hitR = BIRD_R - 3;
+    let scoredNow = false;
+    let crashed = false;
+    const kept = [];
 
-    for (let i = 0; i < state.pipes.length; i++) {
-      const pipe = state.pipes[i];
-      const nx = pipe.x - PIPE_SPEED * dt;
-      if (nx + PIPE_WIDTH < 0) continue;
+    for (const col of state.columns) {
+      col.x -= SCROLL_SPEED * dt;
+      if (col.x + COLUMN_W < -10) continue;
 
-      let passed = pipe.passed;
-      if (!passed && nx + PIPE_WIDTH < BIRD_X) {
-        passed = true;
+      if (!col.scored && col.x + COLUMN_W / 2 < BIRD_X) {
+        col.scored = true;
         state.score += 1;
-        scored = true;
+        scoredNow = true;
       }
 
-      if (BIRD_X + hitR > nx && BIRD_X - hitR < nx + PIPE_WIDTH) {
-        const gapTop = pipe.gapCenter - PIPE_GAP / 2;
-        const gapBottom = pipe.gapCenter + PIPE_GAP / 2;
-        if (state.birdY - hitR < gapTop || state.birdY + hitR > gapBottom) {
-          hit = true;
-        }
+      const bottomY = col.gapTop + COLUMN_GAP;
+      if (
+        circleHitsRect(BIRD_X, state.birdY, hitR, col.x, 0, COLUMN_W, col.gapTop) ||
+        circleHitsRect(BIRD_X, state.birdY, hitR, col.x, bottomY, COLUMN_W, GROUND_Y - bottomY)
+      ) {
+        crashed = true;
       }
-
-      nextPipes.push({ x: nx, gapCenter: pipe.gapCenter, passed });
+      kept.push(col);
     }
+    state.columns = kept;
 
-    state.pipes = nextPipes;
-    if (scored) emitHud();
-    if (hit) triggerGameOver();
+    if (scoredNow) pushHud();
+    if (crashed) endRound();
   }
 
-  function render() {
-    const w = width;
-    const h = height;
-    const capH = h * 0.035;
-    const capExtra = w * 0.022;
+  function drawColumn(x, y, w, h, lipAtBottom) {
+    if (h <= 0) return;
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(x, y, w, h);
 
-    // Nền trời
-    ctx.fillStyle = SKY_COLOR;
-    ctx.fillRect(0, 0, w, h);
+    // Sọc chéo mảnh tạo tương phản đen trắng đặc trưng
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 2;
+    for (let d = -h; d < w + h; d += 14) {
+      ctx.beginPath();
+      ctx.moveTo(x + d, y);
+      ctx.lineTo(x + d - h, y + h);
+      ctx.stroke();
+    }
+    ctx.restore();
 
-    // Mặt đất
-    ctx.fillStyle = GROUND_COLOR;
-    ctx.fillRect(0, h * 0.94, w, h * 0.06);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, Math.max(0, h - 2));
 
-    // Các cặp ống
-    for (let i = 0; i < state.pipes.length; i++) {
-      const pipe = state.pipes[i];
-      const pLeft = pipe.x * w;
-      const pW = PIPE_WIDTH * w;
-      const gapTop = (pipe.gapCenter - PIPE_GAP / 2) * h;
-      const gapBottom = (pipe.gapCenter + PIPE_GAP / 2) * h;
+    const lipH = 14;
+    const lipY = lipAtBottom ? y + h - lipH : y;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x - 5, lipY, w + 10, lipH);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x - 2, lipY + 4, w + 4, lipH - 8);
+  }
 
-      if (gapTop > 0) {
-        ctx.fillStyle = PIPE_FILL;
-        ctx.fillRect(pLeft, 0, pW, gapTop);
-        ctx.fillStyle = PIPE_CAP;
-        ctx.fillRect(pLeft - capExtra, gapTop - capH, pW + capExtra * 2, capH);
-      }
+  function draw() {
+    ctx.fillStyle = '#060606';
+    ctx.fillRect(0, 0, W, H);
 
-      if (gapBottom < h) {
-        ctx.fillStyle = PIPE_FILL;
-        ctx.fillRect(pLeft, gapBottom, pW, h - gapBottom);
-        ctx.fillStyle = PIPE_CAP;
-        ctx.fillRect(pLeft - capExtra, gapBottom, pW + capExtra * 2, capH);
-      }
+    // Đường chân trời & lưới sao điểm nhẹ
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    for (let i = 0; i < 14; i++) {
+      const sx = ((i * 89 + 31) % (W - 20)) + 10;
+      const sy = ((i * 53 + 23) % (GROUND_Y - 120)) + 20;
+      ctx.fillRect(sx, sy, 2, 2);
     }
 
-    // Chim
-    const bx = BIRD_X * w;
-    const by = state.birdY * h;
-    const br = BIRD_RADIUS * h;
-    const angleDeg = Math.max(-25, Math.min(90, state.velocity * 50));
+    // Các cặp cột
+    for (const col of state.columns) {
+      drawColumn(col.x, 0, COLUMN_W, col.gapTop, true);
+      const bottomY = col.gapTop + COLUMN_GAP;
+      drawColumn(col.x, bottomY, COLUMN_W, GROUND_Y - bottomY, false);
+    }
 
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate((angleDeg * Math.PI) / 180);
-
-    // Thân
-    ctx.fillStyle = BIRD_BODY;
+    // Mặt đất
+    ctx.fillStyle = '#0e0e0e';
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, br, 0, Math.PI * 2);
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(W, GROUND_Y);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 2;
+    for (let gx = -state.groundOffset; gx < W + 24; gx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(gx, GROUND_Y + 2);
+      ctx.lineTo(gx - 12, GROUND_Y + 18);
+      ctx.stroke();
+    }
+
+    // Chim hình học tối giản
+    const tilt = Math.max(-0.45, Math.min(1.15, state.birdVy / 430));
+    ctx.save();
+    ctx.translate(BIRD_X, state.birdY);
+    ctx.rotate(tilt);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, BIRD_R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cánh vỗ
+    const wingLift = state.wingTimer > 0 ? -7 : 4;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.moveTo(-10, -1);
+    ctx.lineTo(-2, wingLift - 4);
+    ctx.lineTo(4, wingLift + 3);
+    ctx.lineTo(-8, 5);
+    ctx.closePath();
     ctx.fill();
 
     // Mắt
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#000000';
     ctx.beginPath();
-    ctx.arc(br * 0.3, -br * 0.15, br * 0.38, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = PUPIL_COLOR;
-    ctx.beginPath();
-    ctx.arc(br * 0.38, -br * 0.15, br * 0.2, 0, Math.PI * 2);
+    ctx.arc(6, -4, 3, 0, Math.PI * 2);
     ctx.fill();
 
     // Mỏ
-    ctx.fillStyle = BIRD_BEAK;
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.moveTo(br * 0.85, -br * 0.18);
-    ctx.lineTo(br * 1.55, 0);
-    ctx.lineTo(br * 0.85, br * 0.18);
+    ctx.moveTo(BIRD_R - 2, -4);
+    ctx.lineTo(BIRD_R + 10, 1);
+    ctx.lineTo(BIRD_R - 2, 6);
     ctx.closePath();
     ctx.fill();
 
     ctx.restore();
   }
 
-  function loop(nowMs) {
-    if (destroyed) return;
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      const dt = lastFrameMs === 0 ? 0.016 : Math.min(50, Math.max(1, nowMs - lastFrameMs)) / 1000;
-      lastFrameMs = nowMs;
-      step(dt);
-    } else {
-      lastFrameMs = 0;
-    }
-    render();
-    rafId = requestAnimationFrame(loop);
-  }
-
-  function resizeCanvas() {
-    const rect = boardBox.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    render();
-  }
+  const loop = createLoop((dt) => {
+    step(dt);
+    draw();
+  });
+  stage.setOnResize(draw);
 
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
-    tap();
+    flap();
   }
 
   function onKeyDown(e) {
-    if (isBlockedTarget(e.target)) return;
+    if (isControlBlocked(e.target)) return;
     if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
-      if (!e.repeat) tap();
+      if (!e.repeat) flap();
     }
   }
 
-  const ro = new ResizeObserver(resizeCanvas);
-  ro.observe(boardBox);
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('keydown', onKeyDown);
 
   function restart() {
-    state.birdY = 0.45;
-    state.velocity = 0;
-    state.pipes = [];
+    state.birdY = 215;
+    state.birdVy = 0;
+    state.wingTimer = 0;
+    state.groundOffset = 0;
+    state.columns = [];
     state.score = 0;
-    state.isStarted = false;
-    state.isGameOver = false;
-    state.isPaused = false;
-    lastFrameMs = 0;
-    emitHud();
-    render();
+    state.started = false;
+    state.paused = false;
+    state.over = false;
+    loop.resetClock();
+    pushHud();
+    draw();
   }
 
   function pause() {
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      state.isPaused = true;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.started && !state.over && !state.paused) {
+      state.paused = true;
+      pushHud();
     }
   }
 
   function resume() {
-    if (state.isPaused) {
-      state.isPaused = false;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.paused) {
+      state.paused = false;
+      loop.resetClock();
+      pushHud();
       canvas.focus({ preventScroll: true });
     }
   }
 
   function destroy() {
-    destroyed = true;
-    cancelAnimationFrame(rafId);
-    ro.disconnect();
+    loop.stop();
+    stage.cleanup();
     canvas.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('keydown', onKeyDown);
     stageEl.textContent = '';
   }
 
-  resizeCanvas();
-  emitHud();
-  rafId = requestAnimationFrame(loop);
+  restart();
+  loop.start();
 
   return { restart, pause, resume, destroy };
 }

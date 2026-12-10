@@ -1,351 +1,294 @@
-/*!
- * Ported from Morphe Manager (https://github.com/MorpheApp/morphe-manager)
- * Original source licensed under GNU General Public License v3.0 (GPL-3.0).
- * Adapted to Vanilla JavaScript / Web for myPortfolio.
- */
+// Phá gạch (Breakout) — tường 8×6 có hàng giáp 2 lần chạm, đen trắng tự viết cho myPortfolio.
 
-import { MORPHE_PALETTE } from './config.js';
+import { createCanvasStage, createLoop, isControlBlocked, roundedRectPath } from './kit.js';
 
-// Hằng số vật lý, kích thước gạch và điểm giữ nguyên theo BricksGame.kt
-const PADDLE_WIDTH = 0.22;
-const PADDLE_HEIGHT = 0.022;
-const PADDLE_Y = 0.93;
-const BALL_RADIUS = 0.016;
+const W = 480;
+const H = 480;
+const COLS = 8;
+const ROWS = 6;
+const MARGIN_X = 20;
+const TOP_Y = 50;
+const GAP = 6;
+const BRICK_W = (W - MARGIN_X * 2 - GAP * (COLS - 1)) / COLS;
+const BRICK_H = 22;
 
-const BRICK_ROWS = 5;
-const BRICK_COLS = 7;
-const BRICK_AREA_LEFT = 0.03;
-const BRICK_AREA_TOP = 0.10;
-const BRICK_ROW_HEIGHT = 0.05;
-const BRICK_GAP = 0.008;
-const BRICK_WIDTH = (1 - BRICK_AREA_LEFT * 2) / BRICK_COLS;
+const PADDLE_W = 96;
+const PADDLE_H = 12;
+const PADDLE_Y = 442;
+const PADDLE_KEY_SPEED = 430;
+const BALL_R = 7;
+const BASE_BALL_SPEED = 310;
+const MAX_BALL_SPEED = 490;
+const MAX_LIVES = 3;
 
-const BALL_SPEED_START = 0.62;
-const BALL_SPEED_PER_WAVE = 0.05;
-const BALL_SPEED_MAX = 1.05;
-const PADDLE_MAX_BOUNCE_RAD = 1.05;
-
-const BRICKS_LIVES = 3;
-const BRICK_POINTS = 10;
-const WAVE_BONUS = 50;
-const KEY_PADDLE_SPEED = 0.92;
-
-const BRICKS_BG = '#101828';
-const BRICKS_PADDLE = MORPHE_PALETTE.brandTeal;
-const BRICKS_BALL = '#F5F7FA';
-const BRICK_COLORS = [
-  '#EF5350',
-  '#FFA726',
-  '#FDD835',
-  '#66BB6A',
-  '#42A5F5',
-];
-
-function isBlockedTarget(target) {
-  if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay')) return true;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A';
-}
-
-function fullWave() {
-  return new Array(BRICK_ROWS * BRICK_COLS).fill(true);
-}
-
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  if (typeof ctx.roundRect === 'function') {
-    ctx.roundRect(x, y, w, h, radius);
-  } else {
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.closePath();
+function buildWall(stageNum) {
+  const bricks = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      // Hai hàng trên cùng có 2 giáp (tăng dần theo màn)
+      const armored = r < Math.min(4, 1 + stageNum);
+      bricks.push({
+        x: MARGIN_X + c * (BRICK_W + GAP),
+        y: TOP_Y + r * (BRICK_H + GAP),
+        hp: armored ? 2 : 1,
+        maxHp: armored ? 2 : 1,
+        tier: r,
+      });
+    }
   }
-  ctx.fill();
+  return bricks;
 }
 
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   stageEl.textContent = '';
 
-  const boardBox = document.createElement('div');
-  boardBox.className = 'game-board-box';
-
-  const canvas = document.createElement('canvas');
-  canvas.className = 'game-canvas';
-  canvas.tabIndex = 0;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Sân chơi Bricks');
-
-  const promptEl = document.createElement('div');
-  promptEl.className = 'game-start-prompt';
-  const promptSpan = document.createElement('span');
-  promptSpan.textContent = 'Chạm hoặc nhấn Space để phóng bóng';
-  promptEl.appendChild(promptSpan);
-
-  boardBox.append(canvas, promptEl);
-  stageEl.appendChild(boardBox);
-
-  const ctx = canvas.getContext('2d');
-  let width = 320;
-  let height = 320;
-  let rafId = 0;
-  let lastFrameMs = 0;
-  let destroyed = false;
+  const stage = createCanvasStage(stageEl, {
+    logicalW: W,
+    logicalH: H,
+    ariaLabel: 'Sân chơi Phá gạch',
+    promptText: 'Chạm hoặc nhấn Space để phóng bóng',
+  });
+  const { canvas, ctx } = stage;
 
   const keys = { left: false, right: false };
 
   const state = {
-    paddleX: 0.5,
-    ballX: 0.5,
-    ballY: PADDLE_Y - BALL_RADIUS,
-    velocityX: 0,
-    velocityY: 0,
-    speed: BALL_SPEED_START,
-    bricks: fullWave(),
-    lives: BRICKS_LIVES,
+    paddleX: W / 2,
+    ballX: W / 2,
+    ballY: PADDLE_Y - BALL_R - 1,
+    vx: 0,
+    vy: 0,
+    ballSpeed: BASE_BALL_SPEED,
+    bricks: [],
+    wave: 1,
+    lives: MAX_LIVES,
     score: 0,
-    isStarted: false,
-    isLaunched: false,
-    isGameOver: false,
-    isPaused: false,
+    started: false,
+    launched: false,
+    paused: false,
+    over: false,
   };
 
-  function emitHud() {
-    promptEl.hidden = state.isLaunched || state.isGameOver;
+  function pushHud() {
+    stage.setPromptVisible(!state.launched && !state.over);
     onHudUpdate({
       score: state.score,
-      stats: [{ label: 'Mạng', value: state.lives, of: BRICKS_LIVES }],
-      isStarted: state.isStarted,
-      isGameOver: state.isGameOver,
-      isPaused: state.isPaused,
-      isPlaying: state.isStarted && !state.isGameOver && !state.isPaused,
+      stats: [
+        { label: 'Màn', value: state.wave },
+        { label: 'Mạng', value: state.lives, of: MAX_LIVES },
+      ],
+      isPlaying: state.started && !state.over && !state.paused,
+      isPaused: state.paused,
+      isGameOver: state.over,
     });
   }
 
-  function movePaddleBy(delta) {
-    if (state.isGameOver || state.isPaused) return;
-    const minX = PADDLE_WIDTH / 2;
-    const maxX = 1 - PADDLE_WIDTH / 2;
-    state.paddleX = Math.max(minX, Math.min(maxX, state.paddleX + delta));
-    if (!state.isLaunched) state.ballX = state.paddleX;
+  function clampPaddle(x) {
+    state.paddleX = Math.max(PADDLE_W / 2 + 4, Math.min(W - PADDLE_W / 2 - 4, x));
+    if (!state.launched) state.ballX = state.paddleX;
   }
 
-  function launch() {
-    if (state.isGameOver || state.isPaused || state.isLaunched) return;
-    state.isStarted = true;
-    state.isLaunched = true;
-    state.velocityX = state.speed * 0.45;
-    state.velocityY = -state.speed * 0.89;
-    lastFrameMs = 0;
-    emitHud();
+  function parkBall() {
+    state.launched = false;
+    state.ballX = state.paddleX;
+    state.ballY = PADDLE_Y - BALL_R - 1;
+    state.vx = 0;
+    state.vy = 0;
   }
 
-  function resetBall() {
-    state.isLaunched = false;
-    state.paddleX = 0.5;
-    state.ballX = 0.5;
-    state.ballY = PADDLE_Y - BALL_RADIUS;
-    state.velocityX = 0;
-    state.velocityY = 0;
-  }
-
-  function nextWave() {
-    state.score += WAVE_BONUS;
-    state.speed = Math.min(BALL_SPEED_MAX, state.speed + BALL_SPEED_PER_WAVE);
-    state.bricks = fullWave();
-    resetBall();
-    emitHud();
-  }
-
-  function loseLife() {
-    state.lives -= 1;
-    if (state.lives <= 0) {
-      state.isGameOver = true;
-      emitHud();
-      onGameOver(state.score);
-    } else {
-      resetBall();
-      emitHud();
-    }
-  }
-
-  function hitBrick(prevY) {
-    const cellX = (state.ballX - BRICK_AREA_LEFT) / BRICK_WIDTH;
-    const cellY = (state.ballY - BRICK_AREA_TOP) / BRICK_ROW_HEIGHT;
-    if (cellX < 0 || cellY < 0) return;
-
-    const col = Math.floor(cellX);
-    const row = Math.floor(cellY);
-    if (col >= BRICK_COLS || row >= BRICK_ROWS) return;
-
-    const index = row * BRICK_COLS + col;
-    if (!state.bricks[index]) return;
-
-    state.bricks[index] = false;
-    state.score += BRICK_POINTS;
-
-    const rowTop = BRICK_AREA_TOP + row * BRICK_ROW_HEIGHT;
-    const enteredFromSide = prevY > rowTop && prevY < rowTop + BRICK_ROW_HEIGHT;
-    if (enteredFromSide) state.velocityX = -state.velocityX;
-    else state.velocityY = -state.velocityY;
-
-    if (state.bricks.every((b) => !b)) {
-      nextWave();
-    } else {
-      emitHud();
-    }
-  }
-
-  function bouncePaddle() {
-    if (state.velocityY <= 0) return;
-    const paddleTop = PADDLE_Y;
-    if (state.ballY + BALL_RADIUS < paddleTop || state.ballY - BALL_RADIUS > paddleTop + PADDLE_HEIGHT) return;
-
-    const halfPaddle = PADDLE_WIDTH / 2;
-    const offset = (state.ballX - state.paddleX) / halfPaddle;
-    if (Math.abs(offset) > 1 + BALL_RADIUS / halfPaddle) return;
-
-    const clamped = Math.max(-1, Math.min(1, offset));
-    const angle = clamped * PADDLE_MAX_BOUNCE_RAD;
-    state.velocityX = state.speed * Math.sin(angle);
-    state.velocityY = -state.speed * Math.cos(angle);
-    state.ballY = paddleTop - BALL_RADIUS;
+  function launchBall() {
+    if (state.over || state.paused || state.launched) return;
+    state.started = true;
+    state.launched = true;
+    const angle = (Math.random() < 0.5 ? -1 : 1) * 0.42;
+    state.vx = state.ballSpeed * Math.sin(angle);
+    state.vy = -state.ballSpeed * Math.cos(angle);
+    loop.resetClock();
+    pushHud();
   }
 
   function step(dt) {
-    if (state.isGameOver || state.isPaused) return;
+    if (state.over || state.paused) return;
 
-    if (keys.left) movePaddleBy(-KEY_PADDLE_SPEED * dt);
-    if (keys.right) movePaddleBy(KEY_PADDLE_SPEED * dt);
+    if (keys.left) clampPaddle(state.paddleX - PADDLE_KEY_SPEED * dt);
+    if (keys.right) clampPaddle(state.paddleX + PADDLE_KEY_SPEED * dt);
 
-    if (!state.isStarted || !state.isLaunched) return;
+    if (!state.launched) return;
 
+    const prevX = state.ballX;
     const prevY = state.ballY;
-    state.ballX += state.velocityX * dt;
-    state.ballY += state.velocityY * dt;
+    state.ballX += state.vx * dt;
+    state.ballY += state.vy * dt;
 
-    if (state.ballX - BALL_RADIUS < 0) {
-      state.ballX = BALL_RADIUS;
-      state.velocityX = Math.abs(state.velocityX);
-    } else if (state.ballX + BALL_RADIUS > 1) {
-      state.ballX = 1 - BALL_RADIUS;
-      state.velocityX = -Math.abs(state.velocityX);
+    // Bật tường trái / phải / trên
+    if (state.ballX - BALL_R < 0) {
+      state.ballX = BALL_R;
+      state.vx = Math.abs(state.vx);
+    } else if (state.ballX + BALL_R > W) {
+      state.ballX = W - BALL_R;
+      state.vx = -Math.abs(state.vx);
+    }
+    if (state.ballY - BALL_R < 0) {
+      state.ballY = BALL_R;
+      state.vy = Math.abs(state.vy);
     }
 
-    if (state.ballY - BALL_RADIUS < 0) {
-      state.ballY = BALL_RADIUS;
-      state.velocityY = Math.abs(state.velocityY);
+    // Bật thanh đỡ
+    if (
+      state.vy > 0 &&
+      state.ballY + BALL_R >= PADDLE_Y &&
+      state.ballY - BALL_R <= PADDLE_Y + PADDLE_H &&
+      state.ballX + BALL_R >= state.paddleX - PADDLE_W / 2 &&
+      state.ballX - BALL_R <= state.paddleX + PADDLE_W / 2
+    ) {
+      const hitPos = Math.max(-1, Math.min(1, (state.ballX - state.paddleX) / (PADDLE_W / 2)));
+      const bounceRad = hitPos * 1.1;
+      state.vx = state.ballSpeed * Math.sin(bounceRad);
+      state.vy = -state.ballSpeed * Math.cos(bounceRad);
+      state.ballY = PADDLE_Y - BALL_R - 0.5;
     }
 
-    hitBrick(prevY);
-    bouncePaddle();
+    // Va chạm gạch
+    let remaining = 0;
+    let bounced = false;
+    for (const b of state.bricks) {
+      if (b.hp <= 0) continue;
+      if (
+        !bounced &&
+        state.ballX + BALL_R > b.x &&
+        state.ballX - BALL_R < b.x + BRICK_W &&
+        state.ballY + BALL_R > b.y &&
+        state.ballY - BALL_R < b.y + BRICK_H
+      ) {
+        bounced = true;
+        const fromLeft = prevX + BALL_R <= b.x;
+        const fromRight = prevX - BALL_R >= b.x + BRICK_W;
+        if (fromLeft || fromRight) state.vx = -state.vx;
+        else state.vy = -state.vy;
 
-    if (state.ballY - BALL_RADIUS > 1) {
-      loseLife();
+        b.hp -= 1;
+        state.score += b.hp === 0 ? 15 : 5;
+        pushHud();
+      }
+      if (b.hp > 0) remaining += 1;
+    }
+
+    if (remaining === 0) {
+      state.wave += 1;
+      state.score += 100;
+      state.ballSpeed = Math.min(MAX_BALL_SPEED, BASE_BALL_SPEED + (state.wave - 1) * 32);
+      state.bricks = buildWall(state.wave);
+      parkBall();
+      pushHud();
+      return;
+    }
+
+    // Rơi qua đáy
+    if (state.ballY - BALL_R > H) {
+      state.lives -= 1;
+      if (state.lives <= 0) {
+        state.over = true;
+        pushHud();
+        onGameOver(state.score, { won: false });
+      } else {
+        parkBall();
+        pushHud();
+      }
     }
   }
 
-  function render() {
-    const w = width;
-    const h = height;
+  function draw() {
+    ctx.fillStyle = '#070707';
+    ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = BRICKS_BG;
-    ctx.fillRect(0, 0, w, h);
-
-    // Gạch
-    for (let row = 0; row < BRICK_ROWS; row++) {
-      ctx.fillStyle = BRICK_COLORS[row];
-      for (let col = 0; col < BRICK_COLS; col++) {
-        if (!state.bricks[row * BRICK_COLS + col]) continue;
-        const left = (BRICK_AREA_LEFT + col * BRICK_WIDTH + BRICK_GAP / 2) * w;
-        const top = (BRICK_AREA_TOP + row * BRICK_ROW_HEIGHT + BRICK_GAP / 2) * h;
-        const bw = (BRICK_WIDTH - BRICK_GAP) * w;
-        const bh = (BRICK_ROW_HEIGHT - BRICK_GAP) * h;
-        drawRoundedRect(ctx, left, top, bw, bh, w * 0.008);
+    // Gạch phân biệt theo giáp (đặc trắng / nứt / viền rỗng)
+    for (const b of state.bricks) {
+      if (b.hp <= 0) continue;
+      roundedRectPath(ctx, b.x, b.y, BRICK_W, BRICK_H, 4);
+      if (b.hp === 2) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x + 4, b.y + 4, BRICK_W - 8, BRICK_H - 8);
+      } else if (b.maxHp === 2) {
+        // Gạch giáp đã nứt sau 1 lần chạm
+        ctx.fillStyle = '#b8b8b8';
+        ctx.fill();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(b.x + BRICK_W * 0.32, b.y + 2);
+        ctx.lineTo(b.x + BRICK_W * 0.52, b.y + BRICK_H * 0.55);
+        ctx.lineTo(b.x + BRICK_W * 0.65, b.y + BRICK_H - 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = b.tier % 2 === 0 ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
       }
     }
 
     // Thanh đỡ
-    ctx.fillStyle = BRICKS_PADDLE;
-    drawRoundedRect(
-      ctx,
-      (state.paddleX - PADDLE_WIDTH / 2) * w,
-      PADDLE_Y * h,
-      PADDLE_WIDTH * w,
-      PADDLE_HEIGHT * h,
-      (PADDLE_HEIGHT * h) / 2
-    );
+    ctx.fillStyle = '#ffffff';
+    roundedRectPath(ctx, state.paddleX - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, 6);
+    ctx.fill();
 
     // Bóng
-    ctx.fillStyle = BRICKS_BALL;
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(state.ballX * w, state.ballY * h, BALL_RADIUS * w, 0, Math.PI * 2);
+    ctx.arc(state.ballX, state.ballY, BALL_R, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  function loop(nowMs) {
-    if (destroyed) return;
-    if (!state.isGameOver && !state.isPaused) {
-      const dt = lastFrameMs === 0 ? 0.016 : Math.min(50, Math.max(1, nowMs - lastFrameMs)) / 1000;
-      lastFrameMs = nowMs;
-      step(dt);
-    } else {
-      lastFrameMs = 0;
-    }
-    render();
-    rafId = requestAnimationFrame(loop);
+  const loop = createLoop((dt) => {
+    step(dt);
+    draw();
+  });
+  stage.setOnResize(draw);
+
+  function mapClientX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0) return state.paddleX;
+    return ((clientX - rect.left) / rect.width) * W;
   }
 
-  function resizeCanvas() {
-    const rect = boardBox.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    render();
-  }
-
-  // Kéo tương đối theo ngón tay/chuột như BricksGame.kt; chạm nhẹ để phóng bóng
-  let pointerId = null;
-  let lastX = 0;
-  let totalDist = 0;
+  let pointerActive = false;
+  let movedPx = 0;
+  let startClientX = 0;
 
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
-    pointerId = e.pointerId;
-    lastX = e.clientX;
-    totalDist = 0;
+    pointerActive = true;
+    movedPx = 0;
+    startClientX = e.clientX;
+    clampPaddle(mapClientX(e.clientX));
     if (canvas.setPointerCapture) {
-      try { canvas.setPointerCapture(pointerId); } catch { /* bỏ qua */ }
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
     }
   }
 
   function onPointerMove(e) {
-    if (pointerId === null || e.pointerId !== pointerId) return;
-    const dx = e.clientX - lastX;
-    lastX = e.clientX;
-    totalDist += Math.abs(dx);
-    if (width > 0) movePaddleBy(dx / width);
-  }
-
-  function onPointerUp(e) {
-    if (pointerId === null || e.pointerId !== pointerId) return;
-    pointerId = null;
-    if (totalDist < 10 && !state.isLaunched) {
-      launch();
+    if (!pointerActive && e.pointerType !== 'mouse') return;
+    if (state.over || state.paused) return;
+    if (pointerActive) movedPx = Math.max(movedPx, Math.abs(e.clientX - startClientX));
+    if (pointerActive || state.launched) {
+      clampPaddle(mapClientX(e.clientX));
     }
   }
 
+  function onPointerUp() {
+    if (!pointerActive) return;
+    pointerActive = false;
+    if (movedPx < 10 && !state.launched) launchBall();
+  }
+
   function onKeyDown(e) {
-    if (isBlockedTarget(e.target)) return;
+    if (isControlBlocked(e.target)) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       e.preventDefault();
       keys.left = true;
@@ -354,7 +297,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       keys.right = true;
     } else if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
-      if (!e.repeat) launch();
+      if (!e.repeat) launchBall();
     }
   }
 
@@ -363,73 +306,71 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
   }
 
-  function onWindowBlur() {
+  function onBlur() {
     keys.left = false;
     keys.right = false;
+    pointerActive = false;
   }
 
-  const ro = new ResizeObserver(resizeCanvas);
-  ro.observe(boardBox);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', onWindowBlur);
+  window.addEventListener('blur', onBlur);
 
   function restart() {
-    state.bricks = fullWave();
-    state.lives = BRICKS_LIVES;
-    state.speed = BALL_SPEED_START;
+    state.wave = 1;
+    state.lives = MAX_LIVES;
     state.score = 0;
-    state.isStarted = false;
-    state.isGameOver = false;
-    state.isPaused = false;
-    lastFrameMs = 0;
+    state.ballSpeed = BASE_BALL_SPEED;
+    state.bricks = buildWall(1);
+    state.paddleX = W / 2;
+    state.started = false;
+    state.paused = false;
+    state.over = false;
     keys.left = false;
     keys.right = false;
-    resetBall();
-    emitHud();
-    render();
+    parkBall();
+    loop.resetClock();
+    pushHud();
+    draw();
   }
 
   function pause() {
-    if (state.isStarted && !state.isGameOver && !state.isPaused) {
-      state.isPaused = true;
-      lastFrameMs = 0;
+    if (state.started && !state.over && !state.paused) {
+      state.paused = true;
       keys.left = false;
       keys.right = false;
-      emitHud();
+      pushHud();
     }
   }
 
   function resume() {
-    if (state.isPaused) {
-      state.isPaused = false;
-      lastFrameMs = 0;
-      emitHud();
+    if (state.paused) {
+      state.paused = false;
+      loop.resetClock();
+      pushHud();
       canvas.focus({ preventScroll: true });
     }
   }
 
   function destroy() {
-    destroyed = true;
-    cancelAnimationFrame(rafId);
-    ro.disconnect();
+    loop.stop();
+    stage.cleanup();
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointercancel', onPointerUp);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('blur', onBlur);
     stageEl.textContent = '';
   }
 
-  resizeCanvas();
-  emitHud();
-  rafId = requestAnimationFrame(loop);
+  restart();
+  loop.start();
 
   return { restart, pause, resume, destroy };
 }
