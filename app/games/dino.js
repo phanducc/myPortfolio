@@ -1,6 +1,6 @@
 // Khủng long nhảy — runner màn hình ngang 2:1 đen trắng có cúi né chim bay, tự viết cho myPortfolio.
 
-import { createCanvasStage, createLoop, isControlBlocked } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl } from './kit.js';
 
 const W = 640;
 const H = 320;
@@ -295,7 +295,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    canvas.focus({ preventScroll: true });
+    blurActiveControl();
     jump();
   }
 
@@ -358,7 +358,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.paused = false;
       loop.resetClock();
       pushHud();
-      canvas.focus({ preventScroll: true });
+      blurActiveControl();
     }
   }
 

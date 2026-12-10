@@ -1,28 +1,44 @@
-// Dò mìn 9×9 (10 mìn) — mở an toàn lượt đầu, bấm mở nhanh (chord), bấm giờ kỷ lục thời gian ngắn nhất, tự viết cho myPortfolio.
+// Dò mìn nhiều màn — độ khó tăng dần từ lưới 7×7 (7 mìn) lên 12×12 (38 mìn), mở nhanh (chord) và chế độ cắm cờ mobile.
 
-import { shuffle } from './kit.js';
+import { shuffle, blurActiveControl } from './kit.js';
 
-const SIDE = 9;
-const TOTAL = SIDE * SIDE;
-const MINES = 10;
 const LONG_PRESS_MS = 400;
 
-function getAdjacent(idx) {
-  const row = Math.floor(idx / SIDE);
-  const col = idx % SIDE;
+// 5 màn cốt lõi + mở rộng vô hạn ở Màn 6+ (12×12, thêm mìn mỗi màn)
+const STAGES = [
+  { stage: 1, side: 7,  mines: 7  },
+  { stage: 2, side: 8,  mines: 10 },
+  { stage: 3, side: 9,  mines: 14 },
+  { stage: 4, side: 10, mines: 19 },
+  { stage: 5, side: 11, mines: 26 },
+];
+
+function getStageSpec(stageNum) {
+  if (stageNum <= STAGES.length) return STAGES[stageNum - 1];
+  const extra = stageNum - STAGES.length;
+  return {
+    stage: stageNum,
+    side: 12,
+    mines: Math.min(38, 29 + (extra - 1) * 3),
+  };
+}
+
+function getAdjacent(idx, side) {
+  const row = Math.floor(idx / side);
+  const col = idx % side;
   const list = [];
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if (dr === 0 && dc === 0) continue;
       const r = row + dr;
       const c = col + dc;
-      if (r >= 0 && r < SIDE && c >= 0 && c < SIDE) list.push(r * SIDE + c);
+      if (r >= 0 && r < side && c >= 0 && c < side) list.push(r * side + c);
     }
   }
   return list;
 }
 
-export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
+export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   stageEl.textContent = '';
 
   const boardBox = document.createElement('div');
@@ -34,23 +50,14 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   const gridEl = document.createElement('div');
   gridEl.className = 'mine-grid';
   gridEl.setAttribute('role', 'group');
-  gridEl.setAttribute('aria-label', 'Bàn dò mìn 9 nhân 9 gồm 10 quả mìn');
 
-  const buttons = [];
-  for (let i = 0; i < TOTAL; i++) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'mine-cell';
-    btn.dataset.idx = String(i);
-    gridEl.appendChild(btn);
-    buttons.push(btn);
-  }
   wrap.appendChild(gridEl);
   boardBox.appendChild(wrap);
 
-  // Nút chuyển chế độ Mở ô / Cắm cờ tiện cho màn hình cảm ứng
+  // Thanh nút chuyển chế độ Mở ô / Cắm cờ + chọn nhanh màn 1–5
   const subbar = document.createElement('div');
   subbar.className = 'game-subbar';
+
   const modeBtn = document.createElement('button');
   modeBtn.type = 'button';
   modeBtn.className = 'game-subbar-btn';
@@ -63,18 +70,39 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   modeBtn.append(modeIco, modeTxt);
   subbar.appendChild(modeBtn);
 
-  stageEl.append(boardBox, subbar);
+  const stagePills = document.createElement('div');
+  stagePills.className = 'stage-pills';
+  stagePills.setAttribute('aria-label', 'Chọn nhanh màn Dò mìn');
+  const pillBtns = [];
+  for (const s of STAGES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'stage-pill';
+    btn.dataset.stage = String(s.stage);
+    btn.textContent = `Màn ${s.stage}`;
+    stagePills.appendChild(btn);
+    pillBtns.push(btn);
+  }
 
+  stageEl.append(boardBox, subbar, stagePills);
+
+  let buttons = [];
   const state = {
-    mines: new Array(TOTAL).fill(false),
-    near: new Array(TOTAL).fill(0),
-    open: new Array(TOTAL).fill(false),
-    flag: new Array(TOTAL).fill(false),
+    stageNum: 1,
+    side: 7,
+    total: 49,
+    mineCount: 7,
+    mines: [],
+    near: [],
+    open: [],
+    flag: [],
     boomIdx: -1,
     placed: false,
     flagMode: false,
     startedAt: 0,
     elapsedSec: 0,
+    score: 0,
+    lockedStage: false,
     over: false,
   };
 
@@ -96,7 +124,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     if (clockId) return;
     state.startedAt = Date.now();
     clockId = setInterval(() => {
-      if (state.over) {
+      if (state.over || state.lockedStage) {
         stopClock();
         return;
       }
@@ -118,25 +146,32 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
   function countFlags() {
     let n = 0;
-    for (let i = 0; i < TOTAL; i++) if (state.flag[i]) n += 1;
+    for (let i = 0; i < state.total; i++) if (state.flag[i]) n += 1;
     return n;
   }
 
   function countSafeOpen() {
     let n = 0;
-    for (let i = 0; i < TOTAL; i++) if (state.open[i] && !state.mines[i]) n += 1;
+    for (let i = 0; i < state.total; i++) if (state.open[i] && !state.mines[i]) n += 1;
     return n;
   }
 
+  function syncPills() {
+    for (const btn of pillBtns) {
+      btn.setAttribute('aria-pressed', Number(btn.dataset.stage) === state.stageNum ? 'true' : 'false');
+    }
+  }
+
   function pushHud() {
-    const minesLeft = MINES - countFlags();
+    syncPills();
     onHudUpdate({
-      score: state.elapsedSec,
+      score: state.score,
       stats: [
-        { label: 'Mìn còn', value: minesLeft },
-        { label: 'Ô an toàn', value: countSafeOpen(), of: TOTAL - MINES },
+        { label: 'Màn', value: `${state.stageNum} (${state.side}×${state.side})` },
+        { label: 'Mìn còn', value: state.mineCount - countFlags() },
+        { label: 'Thời gian', value: `${state.elapsedSec}s` },
       ],
-      isPlaying: state.placed && !state.over,
+      isPlaying: state.placed && !state.over && !state.lockedStage,
       isPaused: false,
       isGameOver: state.over,
     });
@@ -148,11 +183,27 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     modeTxt.textContent = state.flagMode ? 'Chế độ: Cắm cờ' : 'Chế độ: Mở ô';
   }
 
+  function buildGridDOM(side, mineCount) {
+    gridEl.textContent = '';
+    gridEl.dataset.cols = String(side);
+    gridEl.setAttribute('aria-label', `Bàn dò mìn ${side} nhân ${side} gồm ${mineCount} quả mìn`);
+    buttons = [];
+    const total = side * side;
+    for (let i = 0; i < total; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mine-cell';
+      btn.dataset.idx = String(i);
+      gridEl.appendChild(btn);
+      buttons.push(btn);
+    }
+  }
+
   function render() {
-    for (let i = 0; i < TOTAL; i++) {
+    for (let i = 0; i < state.total; i++) {
       const btn = buttons[i];
-      const r = Math.floor(i / SIDE) + 1;
-      const c = (i % SIDE) + 1;
+      const r = Math.floor(i / state.side) + 1;
+      const c = (i % state.side) + 1;
       btn.className = 'mine-cell';
       btn.removeAttribute('data-count');
       btn.textContent = '';
@@ -187,89 +238,131 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
   }
 
+  function loadStage(stageNum, { resetScore = false } = {}) {
+    stopClock();
+    clearHold();
+    skipClickIdx = -1;
+    const spec = getStageSpec(stageNum);
+    state.stageNum = spec.stage;
+    state.side = spec.side;
+    state.total = spec.side * spec.side;
+    state.mineCount = spec.mines;
+    state.mines = new Array(state.total).fill(false);
+    state.near = new Array(state.total).fill(0);
+    state.open = new Array(state.total).fill(false);
+    state.flag = new Array(state.total).fill(false);
+    state.boomIdx = -1;
+    state.placed = false;
+    state.startedAt = 0;
+    state.elapsedSec = 0;
+    state.lockedStage = false;
+    state.over = false;
+    if (resetScore) state.score = 0;
+    buildGridDOM(state.side, state.mineCount);
+    render();
+    pushHud();
+  }
+
   function seedMines(firstIdx) {
-    const blocked = new Set(getAdjacent(firstIdx));
+    const blocked = new Set(getAdjacent(firstIdx, state.side));
     blocked.add(firstIdx);
     const pool = [];
-    for (let i = 0; i < TOTAL; i++) if (!blocked.has(i)) pool.push(i);
+    for (let i = 0; i < state.total; i++) if (!blocked.has(i)) pool.push(i);
     shuffle(pool);
 
     state.mines.fill(false);
-    for (let i = 0; i < MINES; i++) state.mines[pool[i]] = true;
+    const count = Math.min(state.mineCount, pool.length);
+    for (let i = 0; i < count; i++) state.mines[pool[i]] = true;
 
-    for (let i = 0; i < TOTAL; i++) {
+    for (let i = 0; i < state.total; i++) {
       if (state.mines[i]) {
         state.near[i] = 0;
         continue;
       }
-      state.near[i] = getAdjacent(i).reduce((sum, nb) => sum + (state.mines[nb] ? 1 : 0), 0);
+      state.near[i] = getAdjacent(i, state.side).reduce((sum, nb) => sum + (state.mines[nb] ? 1 : 0), 0);
     }
     state.placed = true;
     startClock();
   }
 
-  function finish(won) {
+  function handleLose() {
     state.over = true;
     stopClock();
-    if (state.startedAt) {
-      state.elapsedSec = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
-    }
-    if (!won) {
-      for (let i = 0; i < TOTAL; i++) {
-        if (state.mines[i]) state.open[i] = true;
-      }
-    } else {
-      for (let i = 0; i < TOTAL; i++) {
-        if (state.mines[i]) state.flag[i] = true;
-      }
+    for (let i = 0; i < state.total; i++) {
+      if (state.mines[i]) state.open[i] = true;
     }
     render();
     pushHud();
-    onGameOver(state.elapsedSec, { won });
+    onGameOver(state.score, { won: false });
+  }
+
+  function handleStageCleared() {
+    state.lockedStage = true;
+    stopClock();
+    const sec = state.startedAt ? Math.max(1, Math.round((Date.now() - state.startedAt) / 1000)) : 1;
+    state.elapsedSec = sec;
+    const speedBonus = Math.max(0, 60 - sec) * state.stageNum;
+    state.score += 100 * state.stageNum + speedBonus;
+    for (let i = 0; i < state.total; i++) {
+      if (state.mines[i]) state.flag[i] = true;
+    }
+    render();
+    pushHud();
+
+    const nextSpec = getStageSpec(state.stageNum + 1);
+    onStageClear({
+      stage: state.stageNum,
+      nextStage: nextSpec.stage,
+      score: state.score,
+      summary: `Hoàn thành trong ${sec}s · Màn ${nextSpec.stage}: lưới ${nextSpec.side}×${nextSpec.side} (${nextSpec.mines} mìn)`,
+      onContinue: () => loadStage(nextSpec.stage, { resetScore: false }),
+    });
   }
 
   function openFlood(startIdx) {
     const queue = [startIdx];
     let head = 0;
+    let newlyOpened = 0;
     while (head < queue.length) {
       const cur = queue[head++];
       if (state.open[cur] || state.flag[cur]) continue;
       state.open[cur] = true;
       if (state.mines[cur]) {
         state.boomIdx = cur;
-        finish(false);
+        handleLose();
         return;
       }
+      newlyOpened += 1;
       if (state.near[cur] === 0) {
-        for (const nb of getAdjacent(cur)) {
+        for (const nb of getAdjacent(cur, state.side)) {
           if (!state.open[nb] && !state.flag[nb]) queue.push(nb);
         }
       }
     }
 
-    if (countSafeOpen() === TOTAL - MINES) {
-      finish(true);
+    state.score += newlyOpened * (5 * state.stageNum);
+    if (countSafeOpen() === state.total - state.mineCount) {
+      handleStageCleared();
       return;
     }
     render();
     pushHud();
   }
 
-  // Mở nhanh (chord) khi bấm vào ô số đã cắm đủ số cờ tương ứng xung quanh
   function chord(idx) {
     if (!state.open[idx] || state.near[idx] <= 0) return;
-    const adj = getAdjacent(idx);
+    const adj = getAdjacent(idx, state.side);
     const flaggedCount = adj.filter((nb) => state.flag[nb]).length;
     if (flaggedCount !== state.near[idx]) return;
     for (const nb of adj) {
-      if (!state.open[nb] && !state.flag[nb] && !state.over) {
+      if (!state.open[nb] && !state.flag[nb] && !state.over && !state.lockedStage) {
         openFlood(nb);
       }
     }
   }
 
   function reveal(idx) {
-    if (state.over || state.flag[idx]) return;
+    if (state.over || state.lockedStage || state.flag[idx]) return;
     if (state.open[idx]) {
       chord(idx);
       return;
@@ -279,7 +372,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function toggleFlag(idx) {
-    if (state.over || state.open[idx]) return;
+    if (state.over || state.lockedStage || state.open[idx]) return;
     state.flag[idx] = !state.flag[idx];
     render();
     pushHud();
@@ -335,6 +428,16 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     syncModeBtn();
   }
 
+  function onPillClick(e) {
+    const btn = e.target.closest('[data-stage]');
+    if (!btn) return;
+    const picked = Number.parseInt(btn.dataset.stage, 10);
+    if (picked >= 1) {
+      blurActiveControl();
+      loadStage(picked, { resetScore: true });
+    }
+  }
+
   gridEl.addEventListener('click', onClick);
   gridEl.addEventListener('contextmenu', onContextMenu);
   gridEl.addEventListener('pointerdown', onPointerDown);
@@ -342,22 +445,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   gridEl.addEventListener('pointerup', clearHold);
   gridEl.addEventListener('pointercancel', clearHold);
   modeBtn.addEventListener('click', onToggleMode);
+  stagePills.addEventListener('click', onPillClick);
 
   function restart() {
-    stopClock();
-    clearHold();
-    skipClickIdx = -1;
-    state.mines.fill(false);
-    state.near.fill(0);
-    state.open.fill(false);
-    state.flag.fill(false);
-    state.boomIdx = -1;
-    state.placed = false;
-    state.startedAt = 0;
-    state.elapsedSec = 0;
-    state.over = false;
-    render();
-    pushHud();
+    loadStage(1, { resetScore: true });
   }
 
   function destroy() {
@@ -370,6 +461,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     gridEl.removeEventListener('pointerup', clearHold);
     gridEl.removeEventListener('pointercancel', clearHold);
     modeBtn.removeEventListener('click', onToggleMode);
+    stagePills.removeEventListener('click', onPillClick);
     stageEl.textContent = '';
   }
 

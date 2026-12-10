@@ -1,6 +1,6 @@
 // Xếp khối 10×20 — 7-bag công bằng, bóng dự đoán (ghost), xem khối kế tiếp, đen trắng tự viết cho myPortfolio.
 
-import { createCanvasStage, createLoop, isControlBlocked, shuffle, roundedRectPath } from './kit.js';
+import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, shuffle, roundedRectPath } from './kit.js';
 
 const COLS = 10;
 const ROWS = 20;
@@ -434,7 +434,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    canvas.focus({ preventScroll: true });
+    blurActiveControl();
     activePtr = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
@@ -536,7 +536,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.paused = false;
       loop.resetClock();
       pushHud();
-      canvas.focus({ preventScroll: true });
+      blurActiveControl();
     }
   }
 
