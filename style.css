@@ -159,8 +159,9 @@ body { background-color: var(--bg-color); color: var(--text-color); line-height:
 
 @media (max-width: 480px) {
     .logo { font-size: 0; gap: 0; }           /* chỉ giữ logo tròn, nhường chỗ cho thanh điều hướng */
-    .nav-pill { flex: 1; }
-    .nav-links { width: 100%; justify-content: space-around; }
+    .nav-pill { flex: 1; min-width: 0; }
+    .nav-links { width: 100%; justify-content: space-around; gap: 2px; }
+    .nav-item { padding: 0 7px; font-size: 12.5px; }
 }
 
 /* Khi bấm liên kết neo, tiêu đề không bị thanh trên che mất */

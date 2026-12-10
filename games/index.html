@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Trò chơi | Phan Đức</title>
+    <meta name="description" content="8 mini-game HTML5 thuần chạy trực tiếp trên trình duyệt: 2048, Flappy, Snake, Dino, Blocks, Bricks, Miner và Pairs.">
+    <link rel="icon" type="image/webp" href="/assets/logo.webp">
+    <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/app/app.css">
+    <link rel="stylesheet" href="/app/games.css">
+</head>
+<body class="app page-games">
+    <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+
+    <header class="app-header">
+        <div class="inner games-header-inner">
+            <a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ">
+                <img src="/assets/logo.webp" alt="" width="400" height="360">
+                <span class="brand-name">PHAN ĐỨC.</span>
+            </a>
+            <span class="page-name">Trò chơi</span>
+            <nav class="app-tabs games-top-nav" aria-label="Điều hướng">
+                <a href="/"><span class="ico mi mi-arrow-back" aria-hidden="true"></span><span>Trang chủ</span></a>
+                <a href="/games/" class="active" aria-current="page"><span class="ico mi mi-games" aria-hidden="true"></span><span>Trò chơi</span></a>
+            </nav>
+            <div class="games-header-spacer" aria-hidden="true"></div>
+        </div>
+    </header>
+
+    <main class="app-main games-main" id="main" tabindex="-1">
+        <div class="games-intro">
+            <h1 class="app-title">Mini-<span>games</span></h1>
+            <p class="app-lead">8 trò chơi nhỏ viết bằng HTML5 Canvas và JavaScript thuần. Kỷ lục được lưu ngay trên trình duyệt của bạn.</p>
+        </div>
+
+        <section class="glass-panel games-picker-panel" aria-label="Danh sách trò chơi">
+            <div class="game-tablist" id="game-tablist" role="tablist" aria-label="Chọn trò chơi">
+                <button type="button" class="game-tab" role="tab" id="tab-2048" data-game-id="2048" aria-selected="true" tabindex="0">
+                    <span class="game-tab-icon"><span class="mi mi-grid-4x4" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">2048</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-flappy" data-game-id="flappy" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-air" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Flappy</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-snake" data-game-id="snake" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-gesture" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Snake</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-dino" data-game-id="dino" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-directions-run" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Dino</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-blocks" data-game-id="blocks" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-dashboard" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Blocks</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-bricks" data-game-id="bricks" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-sports-tennis" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Bricks</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-miner" data-game-id="miner" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-flag" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Miner</span>
+                </button>
+                <button type="button" class="game-tab" role="tab" id="tab-pairs" data-game-id="pairs" aria-selected="false" tabindex="-1">
+                    <span class="game-tab-icon"><span class="mi mi-style" aria-hidden="true"></span></span>
+                    <span class="game-tab-label">Pairs</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="glass-panel game-arena-panel" id="game-panel" role="tabpanel" aria-labelledby="tab-2048" data-game="2048">
+            <div class="game-head">
+                <div class="game-head-text">
+                    <h2 class="panel-title" id="game-title">2048</h2>
+                    <p class="panel-sub game-subtitle" id="game-subtitle">Trượt và ghép các ô số giống nhau để đạt 2048</p>
+                </div>
+                <div class="game-actions">
+                    <button type="button" class="btn secondary small" id="btn-pause" hidden disabled>
+                        <span class="ico mi mi-pause" aria-hidden="true"></span>
+                        <span>Tạm dừng</span>
+                    </button>
+                    <button type="button" class="btn primary small" id="btn-restart">
+                        <span class="ico mi mi-refresh" aria-hidden="true"></span>
+                        <span>Chơi lại</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="game-hud" id="game-hud" aria-label="Thông số trò chơi">
+                <div class="hud-tile">
+                    <span class="hud-label">Điểm</span>
+                    <span class="hud-value" id="hud-score">0</span>
+                </div>
+                <div class="hud-tile" id="hud-best-tile">
+                    <span class="hud-label">
+                        <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                        <span>Kỷ lục</span>
+                    </span>
+                    <span class="hud-value" id="hud-best">0</span>
+                </div>
+                <div class="hud-extras" id="hud-extras"></div>
+            </div>
+
+            <div class="game-stage-shell">
+                <div class="game-stage-frame" id="game-stage-frame" data-game="2048">
+                    <div id="game-stage" class="game-stage" aria-label="Khu vực chơi game"></div>
+
+                    <div id="game-overlay" class="game-overlay" role="dialog" aria-labelledby="game-overlay-title" hidden>
+                        <div class="game-overlay-card">
+                            <h3 id="game-overlay-title" class="game-overlay-title">Tạm dừng</h3>
+                            <p id="game-overlay-score" class="game-overlay-score" hidden></p>
+                            <p id="game-overlay-record" class="game-overlay-record" hidden></p>
+                            <button type="button" class="btn primary" id="game-overlay-action">
+                                <span class="ico mi mi-play" id="game-overlay-icon" aria-hidden="true"></span>
+                                <span id="game-overlay-action-label">Tiếp tục</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="game-controls-hint" id="game-controls-hint">
+                Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình cảm ứng
+            </p>
+        </section>
+
+        <p class="games-credit note">
+            Chuyển thể từ bộ mini-game của
+            <a href="https://github.com/MorpheApp/morphe-manager" target="_blank" rel="noopener noreferrer">Morphe Manager</a>
+            (giấy phép <a href="/app/games/NOTICE.md">GPL-3.0</a>).
+        </p>
+
+        <div id="game-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </main>
+
+    <script type="module" src="/app/games/main.js"></script>
+</body>
+</html>
