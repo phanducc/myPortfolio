@@ -22,9 +22,9 @@
             </a>
             <div class="nav-pill gsap-nav">
                 <nav class="nav-links" aria-label="Điều hướng chính">
-                    <a href="#about" class="nav-item">Giới thiệu</a>
-                    <a href="#projects" class="nav-item">Dự án</a>
-                    <a href="#skills" class="nav-item">Kỹ năng</a>
+                    <a href="#about" class="nav-item active" data-section="about">Giới thiệu</a>
+                    <a href="#projects" class="nav-item" data-section="projects">Dự án</a>
+                    <a href="#skills" class="nav-item" data-section="skills">Kỹ năng</a>
                     <a href="/games/" class="nav-item">Trò chơi</a>
                 </nav>
             </div>
@@ -32,32 +32,45 @@
                 <a href="#contact" class="btn primary">Liên hệ</a>
             </div>
         </div>
+        <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     </header>
 
     <main id="main" tabindex="-1">
         <section id="about" class="hero">
             <div class="hero-content">
-                <h1 class="gsap-hero">Phan Văn Đức</h1>
-                <p class="hero-role gsap-hero">Sinh viên Điện tử – Viễn thông, làm cả phần cứng lẫn phần mềm</p>
-                <p class="hero-lead gsap-hero">Tôi thiết kế mạch, viết firmware cho vi điều khiển và dựng ứng dụng web. Gần đây tôi làm một khoá cửa ESP32 mở bằng mã TOTP, một bộ xử lý 16-bit mô phỏng trên Logisim và ứng dụng ghi sổ thu chi cho chính mình.</p>
-                <div class="hero-buttons gsap-hero">
+                <h1 class="gsap-hero-left">Phan Văn Đức</h1>
+                <p class="hero-role gsap-hero-left">Sinh viên Điện tử – Viễn thông, làm cả phần cứng lẫn phần mềm</p>
+                <p class="hero-lead gsap-hero-left">Tôi thiết kế mạch, viết firmware cho vi điều khiển và dựng ứng dụng web. Gần đây tôi làm một khoá cửa ESP32 mở bằng mã TOTP, một bộ xử lý 16-bit mô phỏng trên Logisim và ứng dụng ghi sổ thu chi cho chính mình.</p>
+                <div class="hero-buttons gsap-hero-left">
                     <a href="#projects" class="btn primary">Xem dự án<span class="mi nudge-down" style="--i:url(assets/icons/arrow_downward.svg)" aria-hidden="true"></span></a>
                     <a href="https://github.com/phanducc" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi" style="--i:url(assets/icons/github.svg)" aria-hidden="true"></span>GitHub</a>
                 </div>
+                <div class="hero-pillars gsap-hero-left">
+                    <div class="pillar">
+                        <span class="pillar-title">Phần cứng và nhúng</span>
+                        <span class="pillar-desc">ESP32, Arduino, STM32, sơ đồ &amp; mạch in PCB EasyEDA, mạch số Logisim.</span>
+                    </div>
+                    <div class="pillar">
+                        <span class="pillar-title">Phần mềm và web</span>
+                        <span class="pillar-desc">C/C++, JavaScript, Cloudflare Workers, Firebase và ứng dụng thực tế.</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="hero-image-wrapper gsap-img">
-                <img src="assets/avatar.webp" alt="Chân dung Phan Văn Đức" width="560" height="747">
+            <div class="hero-media gsap-hero-right">
+                <div class="hero-image-wrapper">
+                    <img src="assets/avatar.webp" alt="Chân dung Phan Văn Đức" width="560" height="747">
+                </div>
             </div>
         </section>
 
         <section id="projects" class="projects-section">
-            <div class="section-head gsap-scroll">
-                <div>
+            <div class="section-head">
+                <div class="slide-left">
                     <h2 class="section-title">Dự án tiêu biểu</h2>
-                    <p class="section-sub">Các hệ thống phần cứng nhúng, mạch số và ứng dụng web đã hoàn thiện.</p>
+                    <p class="section-sub">Từ mạch in ESP32, bộ xử lý 16-bit trên Logisim đến game C++ và ứng dụng web.</p>
                 </div>
-                <div class="filter-bar" role="group" aria-label="Lọc dự án theo lĩnh vực">
+                <div class="filter-bar slide-right" role="group" aria-label="Lọc dự án theo lĩnh vực">
                     <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">Tất cả</button>
                     <button type="button" class="filter-btn" data-filter="hardware" aria-pressed="false">Phần cứng</button>
                     <button type="button" class="filter-btn" data-filter="software" aria-pressed="false">Phần mềm &amp; Web</button>
@@ -65,24 +78,46 @@
             </div>
 
             <div class="projects-grid" id="projects-grid">
-                <article class="project-card glass-panel gsap-scroll" data-cat="hardware">
-                    <div class="card-head">
-                        <span class="badge lg"><span class="mi" style="--i:url(assets/icons/lock.svg)" aria-hidden="true"></span></span>
-                        <h3>Khoá cửa thông minh ESP32 dùng TOTP</h3>
-                    </div>
-                    <p>Khoá cửa mở bằng mã 6 số đổi mỗi 30 giây, dùng được với Google Authenticator và nhận diện nhiều người dùng. Mỗi lần mở khoá được ghi lên Google Sheets qua HTTPS. Sơ đồ nguyên lý và mạch in 2 lớp do tôi tự thiết kế trên EasyEDA.</p>
-                    <div class="tags">
-                        <span>ESP32</span><span>C++</span><span>TOTP (RFC 6238)</span><span>Google Apps Script</span><span>EasyEDA</span>
-                    </div>
-                    <div class="project-foot">
-                        <span class="card-cat">Phần cứng &amp; IoT</span>
-                        <div class="project-links">
-                            <a href="https://github.com/phanducc/TOTP-Lock" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Khoá cửa thông minh ESP32 dùng TOTP"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                <article class="project-card flagship glass-panel slide-up" data-cat="hardware">
+                    <div class="flagship-main">
+                        <div class="card-head">
+                            <span class="badge lg"><span class="mi" style="--i:url(assets/icons/lock.svg)" aria-hidden="true"></span></span>
+                            <h3>Khoá cửa thông minh ESP32 dùng TOTP</h3>
                         </div>
+                        <p>Khoá cửa mở bằng mã 6 số đổi mỗi 30 giây, dùng được với Google Authenticator và nhận diện nhiều người dùng. Mỗi lần mở khoá được ghi lên Google Sheets qua HTTPS. Sơ đồ nguyên lý và mạch in 2 lớp do tôi tự thiết kế trên EasyEDA.</p>
+                        <div class="tags">
+                            <span>ESP32</span><span>C++</span><span>TOTP (RFC 6238)</span><span>Google Apps Script</span><span>EasyEDA</span>
+                        </div>
+                        <div class="project-foot">
+                            <span class="card-cat">Dự án nổi bật</span>
+                            <div class="project-links">
+                                <a href="https://github.com/phanducc/TOTP-Lock" target="_blank" rel="noopener noreferrer" class="btn primary" aria-label="Mã nguồn: Khoá cửa thông minh ESP32 dùng TOTP"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flagship-specs">
+                        <dl class="spec-grid">
+                            <div class="spec-item">
+                                <dt>Vi điều khiển</dt>
+                                <dd>ESP32 (C++)</dd>
+                            </div>
+                            <div class="spec-item">
+                                <dt>Xác thực</dt>
+                                <dd>TOTP 6 số (RFC 6238)</dd>
+                            </div>
+                            <div class="spec-item">
+                                <dt>Nhật ký mở khoá</dt>
+                                <dd>Google Sheets qua HTTPS</dd>
+                            </div>
+                            <div class="spec-item">
+                                <dt>Thiết kế mạch</dt>
+                                <dd>Sơ đồ &amp; PCB 2 lớp (EasyEDA)</dd>
+                            </div>
+                        </dl>
                     </div>
                 </article>
 
-                <article class="project-card glass-panel gsap-scroll" data-cat="hardware">
+                <article class="project-card wide glass-panel slide-left" data-cat="hardware">
                     <div class="card-head">
                         <span class="badge lg"><span class="mi" style="--i:url(assets/icons/developer_board.svg)" aria-hidden="true"></span></span>
                         <h3>CPU 16-bit và khoá số 4 chữ số</h3>
@@ -99,7 +134,7 @@
                     </div>
                 </article>
 
-                <article class="project-card glass-panel gsap-scroll" data-cat="hardware">
+                <article class="project-card medium glass-panel slide-right" data-cat="hardware">
                     <div class="card-head">
                         <span class="badge lg"><span class="mi" style="--i:url(assets/icons/calculate.svg)" aria-hidden="true"></span></span>
                         <h3>Máy tính bỏ túi dùng Arduino</h3>
@@ -116,7 +151,7 @@
                     </div>
                 </article>
 
-                <article class="project-card glass-panel gsap-scroll" data-cat="software">
+                <article class="project-card compact glass-panel slide-up" data-cat="software">
                     <div class="card-head">
                         <span class="badge lg"><span class="mi" style="--i:url(assets/icons/sports_esports.svg)" aria-hidden="true"></span></span>
                         <h3>Game 2D Circle Fight</h3>
@@ -133,7 +168,7 @@
                     </div>
                 </article>
 
-                <article class="project-card glass-panel gsap-scroll" data-cat="software">
+                <article class="project-card compact glass-panel slide-up" data-cat="software">
                     <div class="card-head">
                         <span class="badge lg"><span class="mi" style="--i:url(assets/icons/movie.svg)" aria-hidden="true"></span></span>
                         <h3>Freefilm</h3>
@@ -150,7 +185,7 @@
                     </div>
                 </article>
 
-                <article class="project-card glass-panel gsap-scroll" data-cat="software">
+                <article class="project-card compact glass-panel slide-up" data-cat="software">
                     <div class="card-head">
                         <span class="badge lg"><span class="mi" style="--i:url(assets/icons/insights.svg)" aria-hidden="true"></span></span>
                         <h3>Web cá nhân và sổ chi tiêu</h3>
@@ -170,37 +205,50 @@
         </section>
 
         <section id="skills" class="skills-section">
-            <div class="section-head gsap-scroll">
-                <div>
+            <div class="skills-layout">
+                <div class="skills-intro slide-left">
                     <h2 class="section-title">Kỹ năng và công nghệ</h2>
-                    <p class="section-sub">Công cụ và nền tảng sử dụng thường xuyên trong học tập và dự án cá nhân.</p>
+                    <p class="section-sub">Tập trung kết nối từ lớp mạch điện, firmware vi điều khiển cho tới hạ tầng web và dữ liệu đám mây.</p>
                 </div>
-            </div>
 
-            <div class="skills-list">
-                <div class="skill-row glass-panel gsap-scroll">
-                    <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/memory.svg)" aria-hidden="true"></span></span>Phần cứng và nhúng</h3>
-                    <div class="tags">
-                        <span>ESP32</span><span>Arduino (ATmega328P)</span><span>STM32</span><span>Thiết kế sơ đồ và PCB (EasyEDA)</span><span>I2C, PWM, quét ma trận phím</span><span>Mạch số và CPU (Logisim)</span>
+                <div class="skills-list">
+                    <div class="skill-row glass-panel slide-right">
+                        <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/memory.svg)" aria-hidden="true"></span></span>Phần cứng và nhúng</h3>
+                        <div class="tags">
+                            <span>ESP32</span><span>Arduino (ATmega328P)</span><span>STM32</span><span>Thiết kế sơ đồ và PCB (EasyEDA)</span><span>I2C, PWM, quét ma trận phím</span><span>Mạch số và CPU (Logisim)</span>
+                        </div>
                     </div>
-                </div>
-                <div class="skill-row glass-panel gsap-scroll">
-                    <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span></span>Lập trình</h3>
-                    <div class="tags">
-                        <span>C/C++</span><span>Python</span><span>JavaScript</span><span>MATLAB</span><span>Google Apps Script</span>
+                    <div class="skill-row glass-panel slide-right">
+                        <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span></span>Lập trình</h3>
+                        <div class="tags">
+                            <span>C/C++</span><span>Python</span><span>JavaScript</span><span>MATLAB</span><span>Google Apps Script</span>
+                        </div>
                     </div>
-                </div>
-                <div class="skill-row glass-panel gsap-scroll">
-                    <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/cloud.svg)" aria-hidden="true"></span></span>Web và đám mây</h3>
-                    <div class="tags">
-                        <span>HTML/CSS</span><span>Cloudflare Workers</span><span>Firebase (Auth, Firestore)</span><span>Chart.js</span><span>REST API</span>
+                    <div class="skill-row glass-panel slide-right">
+                        <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/cloud.svg)" aria-hidden="true"></span></span>Web và đám mây</h3>
+                        <div class="tags">
+                            <span>HTML/CSS</span><span>Cloudflare Workers</span><span>Firebase (Auth, Firestore)</span><span>Chart.js</span><span>REST API</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
+        <section class="games-spotlight" aria-label="Góc trò chơi giải trí">
+            <div class="games-banner glass-panel slide-up">
+                <div class="games-banner-copy">
+                    <span class="badge lg"><span class="mi" style="--i:url(assets/icons/sports_esports.svg)" aria-hidden="true"></span></span>
+                    <div>
+                        <h2>8 trò chơi nhỏ viết bằng HTML5 Canvas</h2>
+                        <p>2048, Rắn săn mồi, Xếp khối, Dò mìn và nhiều trò chơi đen trắng chạy trực tiếp trên trình duyệt.</p>
+                    </div>
+                </div>
+                <a href="/games/" class="btn secondary">Mở góc trò chơi<span class="mi nudge-right" style="--i:url(assets/icons/arrow_forward.svg)" aria-hidden="true"></span></a>
+            </div>
+        </section>
+
         <section id="contact" class="contact-section">
-            <div class="contact-card glass-panel gsap-scroll">
+            <div class="contact-card glass-panel slide-up">
                 <div class="contact-intro">
                     <img class="mascot" src="assets/logo.webp" alt="" width="400" height="360">
                     <div>
@@ -232,13 +280,24 @@
 
     <script>
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isNarrow = window.matchMedia('(max-width: 720px)').matches;
         gsap.registerPlugin(ScrollTrigger);
-        // Người dùng chọn "giảm chuyển động" trong hệ điều hành: bỏ các hiệu ứng vào, nội dung hiện sẵn
-        if (reduceMotion) { gsap.from = function () {}; }
+        // Người dùng chọn "giảm chuyển động" trong hệ điều hành: bỏ mọi hiệu ứng trượt vào, nội dung hiện sẵn
+        if (reduceMotion) {
+            gsap.from = function () {};
+            gsap.fromTo = function () {};
+        }
 
+        // Thanh điều hướng tự ẩn khi cuộn xuống + vạch tiến độ cuộn + đánh dấu mục đang xem
         let lastScroll = 0;
         const header = document.querySelector('.glass-header');
-        window.addEventListener('scroll', () => {
+        const progressEl = document.getElementById('scroll-progress');
+        const navTargets = Array.from(document.querySelectorAll('.nav-item[data-section]'));
+        const observedSections = navTargets
+            .map(link => document.getElementById(link.dataset.section))
+            .filter(Boolean);
+
+        function updateScrollUI() {
             const currentScroll = window.scrollY;
             if (currentScroll > lastScroll && currentScroll > 90) {
                 header.classList.add('hide');
@@ -246,44 +305,98 @@
                 header.classList.remove('hide');
             }
             lastScroll = currentScroll;
-        }, { passive: true });
 
-        // Một nhịp xuất hiện gọn cho phần mở đầu
-        gsap.from('.gsap-nav', { y: -18, opacity: 0, duration: 0.6, stagger: 0.08, ease: 'power3.out' });
-        gsap.from('.gsap-hero', { y: 22, opacity: 0, duration: 0.65, stagger: 0.09, delay: 0.12, ease: 'power3.out' });
-        gsap.from('.gsap-img', { y: 22, opacity: 0, duration: 0.7, delay: 0.22, ease: 'power3.out' });
+            if (progressEl) {
+                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                const ratio = maxScroll > 0 ? Math.min(Math.max(currentScroll / maxScroll, 0), 1) : 0;
+                progressEl.style.transform = 'scaleX(' + ratio + ')';
+            }
 
+            const marker = currentScroll + window.innerHeight * 0.34;
+            let activeId = observedSections[0] ? observedSections[0].id : 'about';
+            for (const sec of observedSections) {
+                if (sec.offsetTop <= marker) activeId = sec.id;
+            }
+            navTargets.forEach(link => {
+                const isActive = link.dataset.section === activeId;
+                link.classList.toggle('active', isActive);
+                if (isActive) link.setAttribute('aria-current', 'location');
+                else link.removeAttribute('aria-current');
+            });
+        }
+        window.addEventListener('scroll', updateScrollUI, { passive: true });
+        updateScrollUI();
+
+        // Nhịp slide vào phần mở đầu (trái -> phải, đồng bộ)
+        const slideOffset = isNarrow ? 18 : 34;
+        gsap.from('.gsap-nav', { y: -22, opacity: 0, duration: 0.6, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity' });
+        gsap.from('.gsap-hero-left', { x: -slideOffset, opacity: 0, duration: 0.72, stagger: 0.09, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' });
+        gsap.from('.gsap-hero-right', { x: slideOffset, opacity: 0, duration: 0.78, delay: 0.2, ease: 'power3.out', clearProps: 'transform,opacity' });
+
+        // Hiệu ứng slide có hướng khi cuộn tới từng khu vực
         window.addEventListener('load', () => {
             if (reduceMotion) return;
-            gsap.utils.toArray('.gsap-scroll').forEach(element => {
-                gsap.from(element, {
-                    scrollTrigger: { trigger: element, start: 'top 92%' },
-                    y: 20, opacity: 0, duration: 0.55, ease: 'power2.out'
+
+            const skillRows = gsap.utils.toArray('.skill-row.slide-right');
+            const compactCards = gsap.utils.toArray('.project-card.compact.slide-up');
+
+            gsap.utils.toArray('.slide-left').forEach(el => {
+                gsap.from(el, {
+                    scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+                    x: -slideOffset, opacity: 0, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity'
                 });
             });
+
+            gsap.utils.toArray('.slide-right').forEach(el => {
+                const skillIdx = skillRows.indexOf(el);
+                gsap.from(el, {
+                    scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+                    x: slideOffset, opacity: 0, duration: 0.62,
+                    delay: skillIdx >= 0 ? skillIdx * 0.07 : 0,
+                    ease: 'power3.out', clearProps: 'transform,opacity'
+                });
+            });
+
+            gsap.utils.toArray('.slide-up').forEach(el => {
+                const compactIdx = compactCards.indexOf(el);
+                gsap.from(el, {
+                    scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+                    y: 28, opacity: 0, duration: 0.62,
+                    delay: compactIdx >= 0 ? compactIdx * 0.07 : 0,
+                    ease: 'power3.out', clearProps: 'transform,opacity'
+                });
+            });
+
             ScrollTrigger.refresh();
         });
 
-        // Lọc dự án theo lĩnh vực; khi còn 3 dự án, thẻ đầu kéo rộng 2 cột để lưới không bị lẻ hàng
+        // Lọc dự án theo lĩnh vực kèm hiệu ứng slide nhẹ khi chuyển bộ lọc
         const filterButtons = document.querySelectorAll('.filter-btn');
+        const projectsGrid = document.getElementById('projects-grid');
         const projectCards = document.querySelectorAll('#projects-grid .project-card');
         filterButtons.forEach(btn => {
             btn.addEventListener('click', () => {
                 const cat = btn.dataset.filter;
                 filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+                projectsGrid.classList.toggle('filter-hardware', cat === 'hardware');
                 const visible = [];
                 projectCards.forEach(card => {
                     const match = cat === 'all' || card.dataset.cat === cat;
                     card.hidden = !match;
-                    card.classList.remove('is-lead');
                     if (match) {
                         card.style.opacity = '1';
                         card.style.transform = 'none';
                         visible.push(card);
                     }
                 });
-                if (visible.length === 3) visible[0].classList.add('is-lead');
-                if (!reduceMotion) ScrollTrigger.refresh();
+                if (!reduceMotion) {
+                    gsap.fromTo(
+                        visible,
+                        { y: 18, opacity: 0 },
+                        { y: 0, opacity: 1, duration: 0.38, stagger: 0.055, ease: 'power2.out', clearProps: 'transform,opacity' }
+                    );
+                    ScrollTrigger.refresh();
+                }
             });
         });
 
