@@ -124,7 +124,14 @@
             <div class="panel-head">
                 <div>
                     <h2 class="panel-title" id="t-table">Bảng tổng hợp</h2>
-                    <p class="panel-sub" style="margin:0">Mới nhất ở trên cùng · đơn vị: đồng</p>
+                    <p class="panel-sub" style="margin:0" id="tx-sub">Mới nhất ở trên cùng · đơn vị: đồng</p>
+                </div>
+                <div class="picker" id="tx-picker" hidden>
+                    <div class="step">
+                        <button type="button" class="btn secondary icon" id="tx-older" aria-label="Tháng trước"><span class="ico mi" style="--i:url(/assets/icons/chevron_left.svg)" aria-hidden="true"></span></button>
+                        <div class="field"><label for="tx-month">Xem theo tháng</label><select id="tx-month"></select></div>
+                        <button type="button" class="btn secondary icon" id="tx-newer" aria-label="Tháng sau"><span class="ico mi" style="--i:url(/assets/icons/chevron_right.svg)" aria-hidden="true"></span></button>
+                    </div>
                 </div>
             </div>
             <div class="txlist" id="txlist"></div>

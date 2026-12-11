@@ -14,6 +14,7 @@
         form: $('form'), date: $('f-date'), cash: $('f-cash'), bank: $('f-bank'),
         total: $('f-total'), diff: $('f-diff'), submit: $('f-submit'), cancel: $('f-cancel'), msg: $('f-msg'),
         summary: $('summary'), tbody: $('tbody'), chartBox: $('chart-box'),
+        txPicker: $('tx-picker'), txMonth: $('tx-month'), txOlder: $('tx-older'), txNewer: $('tx-newer'), txSub: $('tx-sub'),
         tcYear: $('tc-year'), tcMonth: $('tc-month'), tcTiles: $('tc-tiles'), tcBox: $('tc-box'), tcSub: $('tc-sub'),
         chRange: $('ch-range'), chOlder: $('ch-older'), chNewer: $('ch-newer'), chTitle: $('t-chart'),
         svForm: $('sv-form'), svValue: $('sv-value'), svDate: $('sv-date'), svMsg: $('sv-msg'), svNow: $('sv-now'), svSub: $('sv-sub'),
@@ -22,6 +23,7 @@
     var chart = null, tcChart = null;
     var nowYM = PD.today().slice(0, 7);
     var tc = { year: nowYM.slice(0, 4), month: String(+nowYM.slice(5, 7)) };   // thu/chi: năm + tháng ('all' = cả năm)
+    var txMonth = '';                    // bảng tổng hợp: 'YYYY-MM' (mặc định tháng mới nhất có dữ liệu) hoặc 'all'
     var chRange = 'last30';              // biểu đồ đường: 'last30' hoặc 'YYYY-MM'
     var editing = null;                  // ngày đang sửa
     var cache = [];                      // dữ liệu mới nhất từ Firestore
@@ -115,6 +117,7 @@
 
         var existed = rows().some(function (r) { return r.date === date; });
         var row = { date: date, cash: cash, bank: bank };
+        if (txMonth !== 'all') txMonth = date.slice(0, 7);          // chuyển sang tháng vừa lưu để thấy ngay dòng mới
         PDCloud.put(COL, date, toItem(row).data).catch(saveFail);
         if (editing && editing !== date) PDCloud.remove(COL, editing).catch(saveFail);   // đổi ngày khi sửa
         var done = (existed || editing ? 'Đã cập nhật ' : 'Đã lưu ') + 'ngày ' + PD.fmtDay(date) + '.';
@@ -155,16 +158,42 @@
         onRowAction(e);
     });
 
-    function renderTable(list) {
+    function renderTable(list, resetScroll) {
         if (!list.length) {
+            el.txPicker.hidden = true;
+            el.txSub.textContent = 'Mới nhất ở trên cùng · đơn vị: đồng';
             el.tbody.innerHTML = '<tr><td colspan="7" class="none">' + PD.emptyHtml('Chưa có dữ liệu. Nhập số liệu đầu tiên ở phía trên.') + '</td></tr>';
             $('txlist').innerHTML = PD.emptyHtml('Chưa có dữ liệu. Chạm nút + để nhập số liệu đầu tiên.');
             return;
         }
-        var fm = flows(list).byMonth, curMonth = '', html = '', cards = '';
-        list.slice().reverse().forEach(function (r) {
+        // Các tháng có dữ liệu (mới nhất trước); mặc định hiển thị tháng gần nhất để bảng gọn
+        var months = {};
+        list.forEach(function (r) { months[r.date.slice(0, 7)] = 1; });
+        var ms = Object.keys(months).sort().reverse();
+        if (txMonth === 'all' && ms.length <= 1) txMonth = ms[0];
+        else if (txMonth !== 'all' && ms.indexOf(txMonth) < 0) txMonth = ms[0];
+
+        var opts = ms.map(function (m) { return [m, PD.monthLabel(m)]; });
+        if (ms.length > 1) opts.push(['all', 'Tất cả (' + ms.length + ' tháng)']);
+        el.txPicker.hidden = false;
+        fillSelect(el.txMonth, opts, txMonth);
+        var idx = ms.indexOf(txMonth);
+        el.txOlder.disabled = txMonth === 'all' || idx >= ms.length - 1;
+        el.txNewer.disabled = txMonth === 'all' || idx <= 0;
+
+        var fm = flows(list).byMonth;
+        var view = txMonth === 'all' ? list : list.filter(function (r) { return r.date.slice(0, 7) === txMonth; });
+        if (txMonth === 'all') {
+            el.txSub.textContent = list.length + ' ngày trong ' + ms.length + ' tháng · mới nhất ở trên cùng · đơn vị: đồng';
+        } else {
+            var mo = fm[txMonth] || { thu: 0, chi: 0 };
+            el.txSub.textContent = PD.monthLabel(txMonth) + ' · ' + view.length + ' ngày · Thu ' + PD.vnd(mo.thu) + ' · Chi ' + PD.vnd(mo.chi) + ' (đ)';
+        }
+
+        var showGroup = txMonth === 'all', curMonth = '', html = '', cards = '';
+        view.slice().reverse().forEach(function (r) {
             var m = r.date.slice(0, 7);
-            if (m !== curMonth) {                                   // dòng tiêu đề nhóm theo tháng, kèm tổng thu chi của tháng
+            if (showGroup && m !== curMonth) {                      // chỉ hiện dòng nhóm tháng khi xem tất cả các tháng
                 curMonth = m; var o = fm[m] || { thu: 0, chi: 0 };
                 html += '<tr class="grp"><td colspan="7"><div class="gw"><span>' + PD.monthLabel(m) + '</span><span class="gs">Thu ' + PD.vnd(o.thu) + ' · Chi ' + PD.vnd(o.chi) + '</span></div></td></tr>';
                 cards += '<div class="gh"><span>' + PD.monthLabel(m) + '</span><span class="gs">Thu ' + PD.vnd(o.thu) + ' · Chi ' + PD.vnd(o.chi) + '</span></div>';
@@ -184,7 +213,22 @@
         PD.fxFirst(el.tbody, 'tbody'); PD.fxFirst($('txlist'), 'txlist');
         el.tbody.innerHTML = html;
         $('txlist').innerHTML = cards;
+        if (resetScroll) {
+            var wrap = el.tbody.closest('.tbl-wrap');
+            if (wrap) wrap.scrollTop = 0;
+            $('txlist').scrollTop = 0;
+        }
     }
+    el.txMonth.addEventListener('change', function () { txMonth = el.txMonth.value; renderTable(enrich(rows()), true); });
+    function stepTxMonth(dir) {
+        var list = enrich(rows());
+        var months = {}; list.forEach(function (r) { months[r.date.slice(0, 7)] = 1; });
+        var ms = Object.keys(months).sort().reverse();
+        var i = ms.indexOf(txMonth) + dir;
+        if (i >= 0 && i < ms.length) { txMonth = ms[i]; renderTable(list, true); }
+    }
+    el.txOlder.addEventListener('click', function () { stepTxMonth(1); });
+    el.txNewer.addEventListener('click', function () { stepTxMonth(-1); });
 
     /* ---------- Ô tóm tắt ---------- */
     function renderSummary(list) {
@@ -437,7 +481,7 @@
     }, function () {
         if (unwatch) { unwatch(); unwatch = null; }
         if (unwatchSv) { unwatchSv(); unwatchSv = null; }
-        cache = []; svCache = [];
+        cache = []; svCache = []; txMonth = '';
         if (chart) { chart.destroy(); chart = null; }
         if (tcChart) { tcChart.destroy(); tcChart = null; }
     });
