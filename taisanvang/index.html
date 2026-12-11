@@ -70,9 +70,20 @@
 
         <section id="summary" class="tiles three" aria-label="Tóm tắt tài khoản vàng"></section>
 
-        <section class="glass-panel" aria-labelledby="t-table">
-            <h2 class="panel-title" id="t-table">Bảng tổng hợp các lần mua</h2>
-            <p class="panel-sub">Mới nhất ở trên cùng</p>
+        <section class="glass-panel" id="lots-panel" aria-labelledby="t-table">
+            <div class="panel-head">
+                <div>
+                    <h2 class="panel-title" id="t-table">Bảng tổng hợp các lần mua</h2>
+                    <p class="panel-sub" style="margin:0" id="lots-sub">Mới nhất ở trên cùng</p>
+                </div>
+                <div class="picker" id="lots-picker" hidden>
+                    <div class="step">
+                        <button type="button" class="btn secondary icon" id="lots-older" aria-label="Tháng trước"><span class="ico mi" style="--i:url(/assets/icons/chevron_left.svg)" aria-hidden="true"></span></button>
+                        <div class="field"><label for="lots-month">Xem theo tháng</label><select id="lots-month"></select></div>
+                        <button type="button" class="btn secondary icon" id="lots-newer" aria-label="Tháng sau"><span class="ico mi" style="--i:url(/assets/icons/chevron_right.svg)" aria-hidden="true"></span></button>
+                    </div>
+                </div>
+            </div>
             <div class="txlist" id="lots-list"></div>
             <div class="tbl-wrap desk-only">
                 <table class="data">
@@ -130,6 +141,16 @@
                 </div>
             </div>
             <div class="tiles" id="pl-tiles"></div>
+            <div class="panel-head sub-head" id="pl-filter-head" hidden>
+                <p class="panel-sub" style="margin:0" id="pl-range-sub"></p>
+                <div class="picker">
+                    <div class="step">
+                        <button type="button" class="btn secondary icon" id="pl-older" aria-label="Tháng trước"><span class="ico mi" style="--i:url(/assets/icons/chevron_left.svg)" aria-hidden="true"></span></button>
+                        <div class="field"><label for="pl-month">Chi tiết theo tháng</label><select id="pl-month"></select></div>
+                        <button type="button" class="btn secondary icon" id="pl-newer" aria-label="Tháng sau"><span class="ico mi" style="--i:url(/assets/icons/chevron_right.svg)" aria-hidden="true"></span></button>
+                    </div>
+                </div>
+            </div>
             <div class="txlist" id="pl-list"></div>
             <div class="tbl-wrap desk-only">
                 <table class="data" style="min-width:720px">
