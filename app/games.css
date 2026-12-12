@@ -1,9 +1,11 @@
-/* Giao diện /games/ — thuần đen trắng bán trong suốt, đồng bộ hoàn toàn với style.css và app/app.css.
+/* Giao diện /games/ — nền đen sâu, thẻ chọn trò chơi không viền tương phản cao và cửa sổ popup khi chơi.
    Không sử dụng style inline để tuân thủ CSP chặt. */
 
 /* ===== Biểu tượng Material Symbols Outlined (FILL 1, Weight 700, Grade 200, Optical 24) ===== */
 .mi-games { --i: url(/assets/icons/sports_esports.svg); }
 .mi-arrow-back { --i: url(/assets/icons/arrow_back.svg); }
+.mi-arrow-forward { --i: url(/assets/icons/arrow_forward.svg); }
+.mi-close { --i: url(/assets/icons/close.svg); }
 .mi-refresh { --i: url(/assets/icons/refresh.svg); }
 .mi-pause { --i: url(/assets/icons/pause.svg); }
 .mi-play { --i: url(/assets/icons/play_arrow.svg); }
@@ -47,103 +49,228 @@
     min-width: 1px;
 }
 .games-main {
-    max-width: 980px;
-    padding-bottom: 48px;
+    max-width: 1080px;
+    padding-bottom: 56px;
 }
 .games-intro {
-    margin-bottom: 16px;
+    margin-bottom: 24px;
 }
 .games-intro .app-title {
     text-wrap: balance;
 }
 .games-intro .app-lead {
     margin-bottom: 0;
+    max-width: 68ch;
     text-wrap: pretty;
 }
 
-/* ===== Thanh chọn 8 trò chơi (một hàng cuộn ngang) ===== */
-.games-picker-panel {
-    padding: 10px 12px !important;
-    margin-bottom: 16px !important;
+/* ===== Bảng màu nhấn riêng cho từng trò chơi ===== */
+[data-tone="accent"] { --card-accent: var(--accent); --card-tint: rgba(252, 203, 224, 0.14); }
+[data-tone="sky"]    { --card-accent: var(--sky);    --card-tint: rgba(196, 215, 255, 0.14); }
+[data-tone="mint"]   { --card-accent: var(--mint);   --card-tint: rgba(185, 242, 218, 0.14); }
+[data-tone="gold"]   { --card-accent: var(--gold);   --card-tint: rgba(253, 224, 166, 0.16); }
+[data-tone="rose"]   { --card-accent: var(--rose);   --card-tint: rgba(255, 158, 181, 0.15); }
+
+/* ===== Bảng chọn 8 trò chơi ===== */
+.games-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
 }
-.game-tablist {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: inline proximity;
-    scrollbar-width: thin;
-    scrollbar-color: var(--stroke-2) transparent;
-    padding-bottom: 2px;
-}
-.game-tab {
+.game-card {
     position: relative;
-    flex: none;
-    scroll-snap-align: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 14px;
-    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 214px;
+    padding: 20px;
+    border-radius: 22px;
     border: 0;
-    background: var(--surface-2);
-    color: var(--ink-2);
+    background: var(--surface-1);
+    color: var(--ink);
     font: inherit;
-    font-size: 14px;
-    font-weight: 800;
+    text-align: left;
     cursor: pointer;
-    white-space: nowrap;
-    transition: background .18s, color .18s, scale .15s;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+    transition: background .22s, translate .22s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow .22s, scale .14s;
 }
-.game-tab:hover {
-    background: var(--surface-3);
-    color: var(--text-color);
+.game-card:hover {
+    background: var(--surface-2);
+    translate: 0 -4px;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
 }
-.game-tab:active {
-    scale: 0.96;
+.game-card:active {
+    translate: 0 -1px;
+    scale: 0.985;
 }
-.game-tab-icon {
+.game-card:focus-visible {
+    outline: 2px solid var(--card-accent, var(--accent));
+    outline-offset: 3px;
+    background: var(--surface-2);
+}
+.game-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.game-card-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--card-tint, rgba(252, 203, 224, 0.14));
+    color: var(--card-accent, var(--accent));
+    flex: none;
+    transition: background .2s, color .2s, scale .2s;
+}
+.game-card-icon .mi {
     width: 24px;
     height: 24px;
-    border-radius: 7px;
-    background: rgba(252, 203, 224, 0.14);
-    color: var(--accent);
-    flex: none;
-}
-.game-tab-icon .mi {
-    width: 16px;
-    height: 16px;
     vertical-align: 0;
 }
-.game-tab[aria-selected="true"] {
-    background: var(--accent);
+.game-card:hover .game-card-icon,
+.game-card:focus-visible .game-card-icon {
+    background: var(--card-accent, var(--accent));
+    color: var(--accent-ink);
+    scale: 1.05;
+}
+.game-card-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.game-card:hover .game-card-tag {
+    background: var(--surface-3);
+    color: var(--ink);
+}
+.game-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+.game-card-title {
+    font-size: 1.18rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--ink);
+}
+.game-card-desc {
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: var(--ink-2);
+    text-wrap: pretty;
+}
+.game-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+}
+.game-card-best {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+}
+.game-card-best .ico {
+    width: 14px;
+    height: 14px;
+    color: var(--ink-3);
+}
+.game-card-best.has-record,
+.game-card-best.has-record .ico {
+    color: var(--gold);
+}
+.game-card-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    flex: none;
+    white-space: nowrap;
+    transition: background .18s, color .18s;
+}
+.game-card-cta .ico {
+    width: 15px;
+    height: 15px;
+    transition: translate .18s;
+}
+.game-card:hover .game-card-cta,
+.game-card:focus-visible .game-card-cta {
+    background: var(--card-accent, var(--accent));
     color: var(--accent-ink);
 }
-.game-tab[aria-selected="true"] .game-tab-icon {
-    background: rgba(9, 7, 12, 0.14);
-    color: var(--accent-ink);
-}
-.game-tab[aria-selected="true"]::after {
-    content: '';
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 2px;
-    border-bottom: 3px solid currentColor;
-    border-radius: 2px;
+.game-card:hover .game-card-cta .ico {
+    translate: 2px 0;
 }
 
-/* ===== Khu vực trò chơi ===== */
+/* ===== Cửa sổ trò chơi bật lên trên màn hình ===== */
+.game-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    background: rgba(3, 3, 6, 0.82);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    animation: overlay-fade 180ms ease both;
+}
+.game-modal {
+    position: relative;
+    width: min(100%, 620px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-bottom: 0 !important;
+    padding: 22px 24px !important;
+    border-radius: 24px;
+    background: #100e17 !important;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(252, 203, 224, 0.10);
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+}
+.game-modal:hover {
+    background: #100e17 !important;
+}
+.game-modal[data-game="dino"] {
+    width: min(100%, 760px);
+}
+.game-modal.is-opening {
+    animation: modal-pop 240ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+/* ===== Khu vực trò chơi bên trong cửa sổ ===== */
 .game-arena-panel {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    scroll-margin-top: 74px;
 }
 .game-arena-panel:focus,
 .game-arena-panel:focus-visible {
@@ -155,6 +282,29 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+}
+.game-head-lead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1 1 240px;
+}
+.game-modal-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--card-tint, rgba(252, 203, 224, 0.14));
+    color: var(--card-accent, var(--accent));
+    flex: none;
+}
+.game-modal-icon .mi {
+    width: 22px;
+    height: 22px;
+    vertical-align: 0;
 }
 .game-head-text {
     min-width: 0;
@@ -175,6 +325,19 @@
     opacity: 0.4;
     cursor: not-allowed;
     pointer-events: none;
+}
+.game-close-btn {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    color: var(--ink);
+    flex: none;
+}
+.game-close-btn:hover {
+    background: var(--rose);
+    color: var(--accent-ink);
 }
 
 /* ===== Thanh thông số HUD ===== */
@@ -380,8 +543,15 @@
     padding: 4px 14px;
     border-radius: 999px;
 }
+.game-overlay-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+}
 .game-overlay-card .btn {
-    margin-top: 6px;
+    margin-top: 0;
     min-height: 44px;
 }
 
@@ -839,6 +1009,10 @@
     from { opacity: 0; translate: 0 12px; scale: 0.96; }
     to   { opacity: 1; translate: none; scale: 1; }
 }
+@keyframes modal-pop {
+    from { opacity: 0; translate: 0 18px; scale: 0.96; }
+    to   { opacity: 1; translate: none; scale: 1; }
+}
 @keyframes tile-spawn {
     0%   { scale: 0.55; opacity: 0.3; }
     100% { scale: 1; opacity: 1; }
@@ -890,6 +1064,12 @@
 }
 
 /* ===== Phản hồi di động & màn hình hẹp ===== */
+@media (max-width: 960px) {
+    .games-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 720px) {
     .page-games .app-header .inner {
         display: flex;
@@ -910,22 +1090,47 @@
         display: none;
     }
     .games-main {
-        padding: 14px 14px calc(32px + var(--safe-b));
+        padding: 16px 14px calc(36px + var(--safe-b));
     }
     .games-intro {
-        margin-bottom: 12px;
+        margin-bottom: 16px;
     }
-    .game-arena-panel {
-        scroll-margin-top: 64px;
+    .games-grid {
+        gap: 12px;
+    }
+    .game-card {
+        min-height: 190px;
+        padding: 16px;
+        border-radius: 18px;
+        gap: 12px;
+    }
+    .game-modal-backdrop {
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    }
+    .game-modal {
+        max-height: calc(100dvh - 20px);
+        padding: 16px !important;
+        border-radius: 20px;
     }
     .game-head {
         align-items: flex-start;
+    }
+    .game-modal-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
     }
     .game-actions {
         width: 100%;
     }
     .game-actions .btn {
         flex: 1;
+        min-height: 44px;
+    }
+    .game-actions .game-close-btn {
+        flex: none;
+        width: 44px;
+        height: 44px;
         min-height: 44px;
     }
     .hud-tile {
@@ -935,7 +1140,16 @@
         font-size: 1.25rem;
     }
     .game-board-box.is-blocks {
-        max-height: min(54dvh, 420px);
+        max-height: min(50dvh, 400px);
+    }
+}
+
+@media (max-width: 500px) {
+    .games-grid {
+        grid-template-columns: 1fr;
+    }
+    .game-card {
+        min-height: 0;
     }
 }
 
@@ -943,9 +1157,8 @@
     .hud-tile {
         flex: 1 1 calc(50% - 6px);
     }
-    .game-tab {
-        padding: 8px 11px;
-        font-size: 13px;
+    .game-modal {
+        padding: 14px !important;
     }
     .blocks-touch-pad {
         gap: 6px;
@@ -960,6 +1173,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .game-card,
+    .game-card-icon,
+    .game-card-cta,
+    .game-card-cta .ico,
+    .game-modal-backdrop,
+    .game-modal,
     .mem-card,
     .mem-inner,
     .m2048-cell,

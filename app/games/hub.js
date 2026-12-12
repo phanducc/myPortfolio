@@ -1,8 +1,9 @@
-// Bộ điều phối trang /games/: quản lý vòng đời module, hash URL, tự cuộn tới sân chơi, HUD và kỷ lục localStorage.
+// Bộ điều phối trang /games/: hiển thị bảng chọn 8 trò chơi, bật cửa sổ popup khi chọn game, quản lý vòng đời module, HUD và kỷ lục localStorage.
 
-import { CATALOG, resolveGameFromHash, isBetterMetric } from './catalog.js';
+import { CATALOG, findGameByHash, isBetterMetric } from './catalog.js';
 
 const STORAGE_PREFIX = 'pd_game_best_';
+const DEFAULT_TITLE = 'Trò chơi | Phan Đức';
 
 const MODULES = {
   '2048': () => import('./g2048.js'),
@@ -38,10 +39,10 @@ function getPalette() {
   const cs = getComputedStyle(document.documentElement);
   const pick = (k, fb) => cs.getPropertyValue(k).trim() || fb;
   return {
-    bg: pick('--bg-color', '#000000'),
-    ink: pick('--ink', '#ffffff'),
-    ink2: pick('--ink-2', 'rgba(255, 255, 255, 0.66)'),
-    ink3: pick('--ink-3', 'rgba(255, 255, 255, 0.5)'),
+    bg: pick('--bg-color', '#050507'),
+    ink: pick('--ink', '#f7f4f9'),
+    ink2: pick('--ink-2', 'rgba(247, 244, 249, 0.72)'),
+    ink3: pick('--ink-3', 'rgba(247, 244, 249, 0.56)'),
     stroke: pick('--stroke', 'rgba(255, 255, 255, 0.16)'),
     stroke2: pick('--stroke-2', 'rgba(255, 255, 255, 0.32)'),
   };
@@ -51,8 +52,10 @@ function prefersReducedMotion() {
   return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-const tablistEl = document.getElementById('game-tablist');
+const gridEl = document.getElementById('games-grid');
+const backdropEl = document.getElementById('game-modal-backdrop');
 const panelEl = document.getElementById('game-panel');
+const modalIconEl = document.getElementById('game-modal-icon');
 const titleEl = document.getElementById('game-title');
 const subtitleEl = document.getElementById('game-subtitle');
 const metricLabelEl = document.getElementById('hud-metric-label');
@@ -65,20 +68,23 @@ const stageEl = document.getElementById('game-stage');
 const controlsHintEl = document.getElementById('game-controls-hint');
 const btnPause = document.getElementById('btn-pause');
 const btnRestart = document.getElementById('btn-restart');
+const btnClose = document.getElementById('btn-close-game');
 const overlayEl = document.getElementById('game-overlay');
 const overlayTitleEl = document.getElementById('game-overlay-title');
 const overlayScoreEl = document.getElementById('game-overlay-score');
 const overlayRecordEl = document.getElementById('game-overlay-record');
 const overlayActionBtn = document.getElementById('game-overlay-action');
+const overlayCloseBtn = document.getElementById('game-overlay-close');
 const overlayIconEl = document.getElementById('game-overlay-icon');
 const overlayActionLabelEl = document.getElementById('game-overlay-action-label');
 const liveEl = document.getElementById('game-live');
-
-const tabButtons = Array.from(tablistEl.querySelectorAll('[role="tab"]'));
+const gamesNavLink = document.querySelector('.games-top-nav a.active');
 
 let activeMeta = null;
 let activeHandle = null;
 let mountToken = 0;
+let lastTriggerEl = null;
+let backdropPointerDown = false;
 
 let savedBest = 0;
 let roundStartBest = 0;
@@ -86,6 +92,10 @@ let metricValue = 0;
 let hasNewRecord = false;
 let stageContinueCb = null;
 let hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
+
+function isModalOpen() {
+  return Boolean(backdropEl && !backdropEl.hidden);
+}
 
 function announce(text) {
   if (!liveEl) return;
@@ -99,16 +109,28 @@ function focusArena() {
   panelEl.focus({ preventScroll: true });
 }
 
-function scrollToArena() {
-  requestAnimationFrame(() => {
-    const header = document.querySelector('.app-header');
-    const offset = (header ? header.getBoundingClientRect().height : 64) + 10;
-    const top = Math.max(0, Math.round(panelEl.getBoundingClientRect().top + window.scrollY - offset));
-    window.scrollTo({
-      top,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
-  });
+function getFocusableInModal() {
+  const nodes = panelEl.querySelectorAll(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  );
+  return Array.from(nodes).filter((el) => el.offsetParent !== null && !el.closest('[hidden]'));
+}
+
+function refreshLauncherRecords() {
+  if (!gridEl) return;
+  for (const meta of CATALOG) {
+    const slot = gridEl.querySelector(`[data-best-for="${meta.id}"]`);
+    if (!slot) continue;
+    const valEl = slot.querySelector('.game-card-best-val');
+    const best = readBest(meta.id);
+    if (best > 0) {
+      if (valEl) valEl.textContent = meta.formatMetric(best);
+      slot.classList.add('has-record');
+    } else {
+      if (valEl) valEl.textContent = 'Chưa chơi';
+      slot.classList.remove('has-record');
+    }
+  }
 }
 
 function renderExtras(stats) {
@@ -261,24 +283,6 @@ function syncHud(update = {}) {
   }
 }
 
-function updateTabSelection(id) {
-  for (const btn of tabButtons) {
-    const selected = btn.dataset.gameId === id;
-    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
-    btn.tabIndex = selected ? 0 : -1;
-    if (selected) {
-      const targetLeft = btn.offsetLeft - (tablistEl.clientWidth - btn.offsetWidth) / 2;
-      tablistEl.scrollTo({
-        left: Math.max(0, targetLeft),
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      });
-    }
-  }
-  panelEl.setAttribute('aria-labelledby', `tab-${id}`);
-  panelEl.dataset.game = id;
-  stageFrameEl.dataset.game = id;
-}
-
 function unmountActive() {
   if (activeMeta && activeMeta.recordMode === 'higher-is-better') {
     commitRecord(metricValue);
@@ -292,11 +296,40 @@ function unmountActive() {
   overlayEl.hidden = true;
 }
 
-async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
+function closeGame({ clearHash = true, restoreFocus = true } = {}) {
+  if (!isModalOpen() && !activeMeta) return;
+
+  ++mountToken;
+  unmountActive();
+  activeMeta = null;
+  hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
+
+  backdropEl.hidden = true;
+  document.body.classList.remove('no-scroll');
+  document.title = DEFAULT_TITLE;
+
+  if (clearHash && window.location.hash) {
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      window.location.hash = '';
+    }
+  }
+
+  refreshLauncherRecords();
+
+  if (restoreFocus && lastTriggerEl && document.contains(lastTriggerEl)) {
+    lastTriggerEl.focus({ preventScroll: true });
+  }
+  announce('Đã đóng cửa sổ trò chơi.');
+}
+
+async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
   if (!meta) return;
-  if (activeMeta && activeMeta.id === meta.id && activeHandle) {
+  lastTriggerEl = triggerEl || document.getElementById(`card-${meta.id}`) || lastTriggerEl;
+
+  if (isModalOpen() && activeMeta && activeMeta.id === meta.id && activeHandle) {
     focusArena();
-    if (scrollToStage) scrollToArena();
     return;
   }
 
@@ -310,12 +343,27 @@ async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
   hasNewRecord = false;
   hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
 
-  updateTabSelection(meta.id);
+  panelEl.dataset.game = meta.id;
+  panelEl.dataset.tone = meta.tone || 'accent';
+  stageFrameEl.dataset.game = meta.id;
+  if (modalIconEl) {
+    modalIconEl.className = `mi ${meta.icon || 'mi-games'}`;
+  }
   titleEl.textContent = meta.title;
   subtitleEl.textContent = meta.subtitle;
   metricLabelEl.textContent = meta.metricLabel;
   controlsHintEl.textContent = meta.controlsHint;
-  document.title = `${meta.title} | Trò chơi | Phan Đức`;
+  document.title = `${meta.title} | ${DEFAULT_TITLE}`;
+
+  backdropEl.hidden = false;
+  document.body.classList.add('no-scroll');
+  panelEl.scrollTop = 0;
+
+  if (!prefersReducedMotion()) {
+    panelEl.classList.remove('is-opening');
+    void panelEl.offsetWidth;
+    panelEl.classList.add('is-opening');
+  }
 
   if (pushHash && window.location.hash.toLowerCase() !== meta.hash) {
     try {
@@ -327,6 +375,7 @@ async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
 
   renderExtras([]);
   syncHud({ score: 0, stats: [], isPlaying: false, isPaused: false, isGameOver: false, won: false });
+  focusArena();
 
   const loader = MODULES[meta.id];
   if (!loader) return;
@@ -369,8 +418,8 @@ async function openGame(meta, { pushHash = true, scrollToStage = false } = {}) {
       stageEl.classList.add('is-entering');
     }
 
+    announce(`Đã mở trò chơi ${meta.title}.`);
     focusArena();
-    if (scrollToStage) scrollToArena();
   } catch (err) {
     if (token !== mountToken) return;
     const p = document.createElement('p');
@@ -412,29 +461,36 @@ function restartActive() {
   focusArena();
 }
 
-tablistEl.addEventListener('click', (e) => {
-  const tab = e.target.closest('[role="tab"]');
-  if (!tab) return;
-  const meta = CATALOG.find((item) => item.id === tab.dataset.gameId);
-  if (meta) openGame(meta, { pushHash: true, scrollToStage: true });
-});
-
-tablistEl.addEventListener('keydown', (e) => {
-  const idx = tabButtons.indexOf(document.activeElement);
-  if (idx === -1) return;
-  let target = -1;
-  if (e.key === 'ArrowRight') target = (idx + 1) % tabButtons.length;
-  else if (e.key === 'ArrowLeft') target = (idx - 1 + tabButtons.length) % tabButtons.length;
-  else if (e.key === 'Home') target = 0;
-  else if (e.key === 'End') target = tabButtons.length - 1;
-  if (target !== -1) {
-    e.preventDefault();
-    tabButtons[target].focus();
-  }
+gridEl.addEventListener('click', (e) => {
+  const card = e.target.closest('.game-card');
+  if (!card) return;
+  const meta = CATALOG.find((item) => item.id === card.dataset.gameId);
+  if (meta) openGame(meta, { pushHash: true, triggerEl: card });
 });
 
 btnPause.addEventListener('click', pauseActive);
 btnRestart.addEventListener('click', restartActive);
+btnClose.addEventListener('click', () => closeGame());
+overlayCloseBtn.addEventListener('click', () => closeGame());
+
+backdropEl.addEventListener('pointerdown', (e) => {
+  backdropPointerDown = e.target === backdropEl;
+});
+backdropEl.addEventListener('click', (e) => {
+  if (backdropPointerDown && e.target === backdropEl) {
+    closeGame();
+  }
+  backdropPointerDown = false;
+});
+
+if (gamesNavLink) {
+  gamesNavLink.addEventListener('click', (e) => {
+    if (isModalOpen()) {
+      e.preventDefault();
+      closeGame();
+    }
+  });
+}
 
 overlayActionBtn.addEventListener('click', () => {
   const mode = overlayActionBtn.dataset.mode;
@@ -453,10 +509,43 @@ overlayActionBtn.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (!isModalOpen()) return;
+
+  if (e.key === 'Tab') {
+    const list = getFocusableInModal();
+    if (!list.length) {
+      e.preventDefault();
+      return;
+    }
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || document.activeElement === panelEl || !panelEl.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !panelEl.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
+    return;
+  }
+
   if (e.defaultPrevented) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (activeMeta && activeMeta.realTime && hudState.isPlaying) {
+      pauseActive();
+    } else {
+      closeGame();
+    }
+    return;
+  }
+
+  if (e.key === 'p' || e.key === 'P') {
     if (!activeMeta || !activeMeta.realTime) return;
     if (hudState.isPlaying) {
       e.preventDefault();
@@ -469,7 +558,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('hashchange', () => {
-  openGame(resolveGameFromHash(window.location.hash), { pushHash: false, scrollToStage: true });
+  const meta = findGameByHash(window.location.hash);
+  if (meta) {
+    openGame(meta, { pushHash: false });
+  } else {
+    closeGame({ clearHash: false });
+  }
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -483,5 +577,9 @@ window.addEventListener('pagehide', () => {
   if (activeMeta && activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
 });
 
-const hasInitialHash = Boolean(window.location.hash);
-openGame(resolveGameFromHash(window.location.hash), { pushHash: hasInitialHash, scrollToStage: hasInitialHash });
+refreshLauncherRecords();
+
+const initialMeta = findGameByHash(window.location.hash);
+if (initialMeta) {
+  openGame(initialMeta, { pushHash: false });
+}
