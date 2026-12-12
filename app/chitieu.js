@@ -42,14 +42,14 @@
     /* ---------- Tài khoản tiết kiệm: các mốc (từ ngày, số dư), không cần nhập lại mỗi ngày ---------- */
     var svValid = function (s) { return s && PD.isDay(s.date) && isFinite(s.value) && s.value >= 0; };
     var svList = function () { return svCache.filter(svValid).sort(function (a, b) { return a.date < b.date ? -1 : 1; }); };
-    /** Số dư tiết kiệm tại một ngày: mốc gần nhất không muộn hơn ngày đó; trước mốc đầu tiên thì lấy luôn giá trị của mốc đầu tiên */
+    /** Số dư tiết kiệm tại một ngày: lấy mốc gần nhất có ngày áp dụng <= ngày đó; trước mốc đầu tiên thì là 0 */
     function savingsAt(date) {
-        var l = svList(), v = l.length ? l[0].value : 0;
+        var l = svList(), v = 0;
         for (var i = 0; i < l.length; i++) { if (l[i].date <= date) v = l[i].value; else break; }
         return v;
     }
 
-    /** Thêm tổng (đã gồm tiết kiệm) và chênh lệch so với hôm qua (nếu thiếu hôm qua thì so với ngày gần nhất trước đó) */
+    /** Thêm tổng tài sản (đã gồm tiết kiệm từ ngày áp dụng) và chênh lệch so với lần nhập liền trước */
     function enrich(list) {
         return list.map(function (r, i) {
             var sav = savingsAt(r.date), total = r.cash + r.bank + sav;
@@ -70,14 +70,14 @@
         var d = el.date.value, sav = PD.isDay(d) ? savingsAt(d) : 0;
         var total = cash + bank + sav;
         el.total.textContent = PD.vnd(total) + ' đ';
-        // Chênh lệch so với ngày liền trước ngày đang chọn
+        // Chênh lệch so với lần nhập liền trước ngày đang chọn
         if (isNaN(PD.parseMoney(el.cash.value)) && isNaN(PD.parseMoney(el.bank.value))) { el.diff.textContent = ''; return; }
         var prev = null;
         rows().forEach(function (r) { if (PD.isDay(d) && r.date < d) prev = r; });
         var note = sav > 0 ? 'Đã gồm tiết kiệm ' + PD.vnd(sav) + ' đ. ' : '';
         if (!prev) { el.diff.textContent = note.trim(); return; }
         var diff = total - (prev.cash + prev.bank + savingsAt(prev.date));
-        el.diff.innerHTML = note + 'So với ' + (prev.date === PD.addDays(d, -1) ? 'hôm qua' : PD.fmtDay(prev.date)) + ': ' + PD.delta(diff, ' đ');
+        el.diff.innerHTML = note + 'Chênh lệch so với ' + PD.fmtDay(prev.date) + ': ' + PD.delta(diff, ' đ');
     }
 
     function say(text, err) { el.msg.textContent = text; el.msg.className = 'form-msg' + (err ? ' err' : ''); }
@@ -234,8 +234,11 @@
     function renderSummary(list) {
         if (!list.length) { el.summary.innerHTML = ''; return; }
         var last = list[list.length - 1];
-        var diffLabel = last.prevDate === null ? 'Chênh lệch' : 'Chênh lệch so với ' + (last.gap ? PD.fmtDay(last.prevDate).slice(0, 5) : 'hôm qua');
+        var diffSub = last.prevDate === null ? 'chưa có lần nhập trước' : 'so với ' + PD.fmtDay(last.prevDate);
         // Hàng trên: tiền mặt · tiền tài khoản · chênh lệch · tiền tiết kiệm. Hàng dưới: một ô rộng cả trang là tổng tài sản
+        // Mục phụ trong tổng tài sản: Tiền sẵn dùng = tiền mặt + tiền tài khoản
+        var avail = '<div class="avail-row"><span class="avail-lb"><b>Tiền sẵn dùng</b> <small>(Tiền mặt + tiền tài khoản)</small></span>' +
+            '<b class="avail-val">' + PD.vnd(last.cash + last.bank) + '<span class="cur">đ</span></b></div>';
         // Thanh cơ cấu: tổng tài sản gồm tiền mặt / tài khoản / tiết kiệm bao nhiêu %
         var parts = [['Tiền mặt', last.cash, '--s1', ''], ['Tiền tài khoản', last.bank, '--s2', ''], ['Tiết kiệm', last.sav, '--s3', '']];
         var comp = '';
@@ -248,9 +251,9 @@
         }
         PD.setTiles(el.summary, PD.tile({ label: 'Tiền mặt', value: PD.vnd(last.cash), icon: 'wallet' }) +
             PD.tile({ label: 'Tiền tài khoản', value: PD.vnd(last.bank), icon: 'card' }) +
-            PD.tile({ label: diffLabel, value: PD.delta(last.diff), icon: 'trend', sub: last.diff === null ? 'chưa có ngày trước để so sánh' : '', cur: last.diff !== null }) +
+            PD.tile({ label: 'Chênh lệch', value: PD.delta(last.diff), icon: 'trend', sub: diffSub, cur: last.diff !== null }) +
             PD.tile({ label: 'Tiền tiết kiệm', value: PD.vnd(last.sav), icon: 'coins' }) +
-            PD.tile({ label: 'Tổng tài sản', value: PD.vnd(last.total), icon: 'pie', cls: 'wide', sub: 'Tiền mặt + tiền tài khoản + tiền tiết kiệm · ngày ' + PD.fmtDay(last.date), extra: comp }), 'summary');
+            PD.tile({ label: 'Tổng tài sản', value: PD.vnd(last.total), icon: 'pie', cls: 'wide', sub: 'Tiền mặt + tiền tài khoản + tiền tiết kiệm · ngày ' + PD.fmtDay(last.date), extra: avail + comp }), 'summary');
     }
 
     /* ---------- Khung tài khoản tiết kiệm ---------- */

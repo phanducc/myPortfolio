@@ -117,6 +117,16 @@ button.btn { font-family: inherit; cursor: pointer; }
 .tile .u { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
 .tiles.four .tile.wide { grid-column: 1 / -1; padding: 20px 24px; }
 .tiles.four .tile.wide .v { font-size: 2.4rem; }
+.avail-row {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 14px;
+    margin-top: 14px; padding: 11px 14px;
+    border-radius: 12px; border: 1px solid var(--stroke); background: var(--fill-2);
+}
+.avail-lb { font-size: 13px; color: var(--ink-2); }
+.avail-lb b { color: var(--ink); font-weight: 800; }
+.avail-lb small { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.avail-val { font-size: 1.18rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.avail-val .cur { font-size: 0.65em; font-weight: 700; color: var(--ink-2); margin-left: 4px; }
 .up { color: var(--up); font-weight: 700; } .down { color: var(--down); } .flat { color: var(--ink-2); }
 
 /* Nhãn tăng/giảm dạng viên thuốc */

@@ -18,7 +18,7 @@
 
     <main class="app-main" id="main" tabindex="-1">
         <h1 class="app-title">Quản lý <span>chi tiêu</span></h1>
-        <p class="app-lead">Mỗi ngày ghi lại tiền mặt và tiền trong tài khoản. Ứng dụng tự tính tổng và chênh lệch so với hôm qua. Dữ liệu lưu trên tài khoản Google của bạn.</p>
+        <p class="app-lead">Mỗi ngày ghi lại tiền mặt và tiền trong tài khoản. Ứng dụng tự tính tổng tài sản và chênh lệch so với lần nhập liền trước. Dữ liệu lưu trên tài khoản Google của bạn.</p>
 
         <section id="login" class="glass-panel" aria-labelledby="t-login" hidden>
             <img class="mascot" src="/assets/logo.webp" alt="" width="400" height="360">
@@ -88,7 +88,7 @@
                 <div class="form-actions"><button type="submit" class="btn primary" id="sv-submit">Cập nhật</button></div>
             </form>
             <p class="form-msg" id="sv-msg" aria-live="polite" style="margin-top:10px"></p>
-            <p class="note" style="margin-top:6px">Chỉ cần cập nhật khi số dư tiết kiệm thay đổi, không cần nhập lại mỗi ngày. Số dư này được cộng vào tổng tài sản. Lần đầu thiết lập sẽ áp dụng cho cả các ngày trước đó để không tạo ra khoản thu giả.</p>
+            <p class="note" style="margin-top:6px">Chỉ cần cập nhật khi số dư tiết kiệm thay đổi, không cần nhập lại mỗi ngày. Số dư này chỉ được cộng vào tổng tài sản từ ngày áp dụng trở về sau, không cộng vào các ngày trước đó.</p>
             <details class="sv-history" id="sv-history" hidden>
                 <summary>Lịch sử thay đổi số dư tiết kiệm</summary>
                 <div class="tbl-wrap" style="max-height:240px">
@@ -137,7 +137,7 @@
             <div class="txlist" id="txlist"></div>
             <div class="tbl-wrap desk-only">
                 <table class="data">
-                    <thead><tr><th>Ngày</th><th>Tiền mặt</th><th>Tiền tài khoản</th><th>Tiết kiệm</th><th>Tổng</th><th>Chênh lệch so với hôm qua</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
+                    <thead><tr><th>Ngày</th><th>Tiền mặt</th><th>Tiền tài khoản</th><th>Tiết kiệm</th><th>Tổng</th><th>Chênh lệch</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
                     <tbody id="tbody"></tbody>
                 </table>
             </div>
