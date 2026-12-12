@@ -1,22 +1,32 @@
 :root {
-    /* Đen trắng thuần, nền trời sao mờ và các bề mặt bán trong suốt phẳng.
-       Chỉ thanh điều hướng/thanh đáy và khung nhập trượt dùng backdrop-filter. */
-    --bg-color: #000;
-    --text-color: #fff;
-    --primary-color: #fff;
-    --ink-2: rgba(255, 255, 255, 0.72);
-    --ink-3: rgba(255, 255, 255, 0.56);
-    --fill-1: rgba(255, 255, 255, 0.045);    /* khối */
-    --fill-2: rgba(255, 255, 255, 0.085);    /* ô trong khối, hover */
-    --fill-3: rgba(255, 255, 255, 0.14);     /* nhấn */
-    --stroke: rgba(255, 255, 255, 0.15);
-    --stroke-2: rgba(255, 255, 255, 0.30);
-    --bar-bg: rgba(0, 0, 0, 0.68);           /* thanh trên / thanh đáy */
-    --line: var(--stroke);
+    /* Đen sâu + hồng phấn #fccbe0 làm điểm nhấn chủ đạo, phối cùng xanh bạc hà, xanh trời, vàng kem và hồng san hô.
+       Bỏ bớt viền bao quanh, tách lớp bằng sắc độ nền tối và các nút màu tương phản mạnh. */
+    --bg-color: #050507;
+    --surface-1: rgba(18, 17, 24, 0.82);     /* khối chính */
+    --surface-2: rgba(29, 26, 39, 0.90);     /* ô con, bề mặt nổi */
+    --surface-3: rgba(43, 39, 58, 0.95);     /* nút phụ, trạng thái nhấn */
+    --text-color: #f7f4f9;
+    --primary-color: #fccbe0;                /* hồng phấn chủ đạo */
+    --accent: #fccbe0;
+    --accent-hover: #ffdbe9;
+    --accent-ink: #09070c;                   /* chữ đen sâu trên nền màu sáng */
+    --mint: #b9f2da;                         /* xanh bạc hà */
+    --sky: #c4d7ff;                          /* xanh trời nhạt */
+    --gold: #fde0a6;                         /* vàng kem nhạt */
+    --rose: #ff9eb5;                         /* hồng san hô */
+    --ink-2: rgba(247, 244, 249, 0.74);
+    --ink-3: rgba(247, 244, 249, 0.58);
+    --fill-1: var(--surface-1);
+    --fill-2: var(--surface-2);
+    --fill-3: var(--surface-3);
+    --stroke: rgba(252, 203, 224, 0.12);
+    --stroke-2: rgba(252, 203, 224, 0.28);
+    --bar-bg: rgba(7, 6, 11, 0.78);          /* thanh trên / thanh đáy */
+    --line: rgba(255, 255, 255, 0.08);
     --glass-bg: var(--fill-1);
     --glass-bg-hover: var(--fill-2);
-    --glass-border: var(--stroke);
-    --glass-badge-bg: var(--fill-1);
+    --glass-border: transparent;
+    --glass-badge-bg: var(--fill-2);
     --container-max: 1140px;
 }
 
@@ -45,9 +55,8 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* ===================== Nền bầu trời sao mờ (áp dụng cho mọi trang) =====================
-   Dùng 2 lớp cố định với kích thước ô lặp là các số nguyên tố khác nhau nên các chấm sao
-   phân bố tự nhiên, không tạo lưới lặp lộ rõ ở bất kỳ kích thước màn hình nào. */
+/* ===================== Nền bầu trời sao mờ trên nền đen sâu (áp dụng toàn bộ các trang) =====================
+   Dùng 2 lớp cố định với kích thước ô lặp là số nguyên tố khác nhau, pha điểm nhẹ ánh sao trắng, hồng #fccbe0 và xanh trời. */
 body::before,
 body::after {
     content: '';
@@ -58,24 +67,24 @@ body::after {
     background-repeat: repeat;
 }
 
-/* Lớp sao xa: nhiều chấm nhỏ 1px–1.5px mờ dịu trải đều */
+/* Lớp sao xa: chấm nhỏ 1px–1.4px mờ dịu */
 body::before {
     background-image:
         radial-gradient(1.1px 1.1px at 24px 38px, rgba(255, 255, 255, 0.42) 0% 35%, transparent 100%),
-        radial-gradient(1.2px 1.2px at 142px 84px, rgba(255, 255, 255, 0.34) 0% 35%, transparent 100%),
-        radial-gradient(1px 1px at 218px 196px, rgba(255, 255, 255, 0.38) 0% 35%, transparent 100%),
-        radial-gradient(1.3px 1.3px at 78px 224px, rgba(255, 255, 255, 0.30) 0% 35%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 142px 84px, rgba(252, 203, 224, 0.38) 0% 35%, transparent 100%),
+        radial-gradient(1px 1px at 218px 196px, rgba(255, 255, 255, 0.36) 0% 35%, transparent 100%),
+        radial-gradient(1.3px 1.3px at 78px 224px, rgba(196, 215, 255, 0.34) 0% 35%, transparent 100%),
         radial-gradient(1px 1px at 184px 26px, rgba(255, 255, 255, 0.32) 0% 35%, transparent 100%),
         radial-gradient(1.1px 1.1px at 66px 118px, rgba(255, 255, 255, 0.36) 0% 35%, transparent 100%),
-        radial-gradient(1.4px 1.4px at 264px 48px, rgba(255, 255, 255, 0.44) 0% 35%, transparent 100%),
+        radial-gradient(1.4px 1.4px at 264px 48px, rgba(252, 203, 224, 0.42) 0% 35%, transparent 100%),
         radial-gradient(1px 1px at 312px 286px, rgba(255, 255, 255, 0.28) 0% 35%, transparent 100%),
-        radial-gradient(1.2px 1.2px at 188px 342px, rgba(255, 255, 255, 0.38) 0% 35%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 188px 342px, rgba(185, 242, 218, 0.34) 0% 35%, transparent 100%),
         radial-gradient(1.1px 1.1px at 342px 172px, rgba(255, 255, 255, 0.30) 0% 35%, transparent 100%),
         radial-gradient(1.1px 1.1px at 94px 412px, rgba(255, 255, 255, 0.34) 0% 35%, transparent 100%),
-        radial-gradient(1.4px 1.4px at 428px 146px, rgba(255, 255, 255, 0.40) 0% 35%, transparent 100%),
+        radial-gradient(1.4px 1.4px at 428px 146px, rgba(253, 224, 166, 0.36) 0% 35%, transparent 100%),
         radial-gradient(1px 1px at 356px 472px, rgba(255, 255, 255, 0.30) 0% 35%, transparent 100%),
-        radial-gradient(1.2px 1.2px at 482px 328px, rgba(255, 255, 255, 0.36) 0% 35%, transparent 100%),
-        radial-gradient(1.1px 1.1px at 228px 468px, rgba(255, 255, 255, 0.28) 0% 35%, transparent 100%);
+        radial-gradient(1.2px 1.2px at 482px 328px, rgba(252, 203, 224, 0.36) 0% 35%, transparent 100%),
+        radial-gradient(1.1px 1.1px at 228px 468px, rgba(196, 215, 255, 0.30) 0% 35%, transparent 100%);
     background-size:
         251px 251px, 251px 251px, 251px 251px, 251px 251px, 251px 251px,
         379px 379px, 379px 379px, 379px 379px, 379px 379px, 379px 379px,
@@ -85,15 +94,15 @@ body::before {
 /* Lớp sao gần hơn: kích thước đa dạng 1.6px–3.2px, quầng sáng mờ mềm và nhấp nháy khẽ */
 body::after {
     background-image:
-        radial-gradient(1.9px 1.9px at 58px 92px, rgba(255, 255, 255, 0.62) 0% 25%, rgba(255, 255, 255, 0.20) 55%, transparent 100%),
+        radial-gradient(1.9px 1.9px at 58px 92px, rgba(252, 203, 224, 0.66) 0% 25%, rgba(252, 203, 224, 0.20) 55%, transparent 100%),
         radial-gradient(1.6px 1.6px at 248px 184px, rgba(255, 255, 255, 0.48) 0% 25%, rgba(255, 255, 255, 0.14) 55%, transparent 100%),
-        radial-gradient(2.4px 2.4px at 172px 274px, rgba(255, 255, 255, 0.58) 0% 22%, rgba(255, 255, 255, 0.18) 52%, transparent 100%),
+        radial-gradient(2.4px 2.4px at 172px 274px, rgba(196, 215, 255, 0.56) 0% 22%, rgba(196, 215, 255, 0.16) 52%, transparent 100%),
         radial-gradient(1.7px 1.7px at 112px 64px, rgba(255, 255, 255, 0.50) 0% 25%, rgba(255, 255, 255, 0.15) 55%, transparent 100%),
-        radial-gradient(2.8px 2.8px at 392px 218px, rgba(255, 255, 255, 0.64) 0% 20%, rgba(255, 255, 255, 0.20) 48%, transparent 100%),
-        radial-gradient(1.8px 1.8px at 286px 404px, rgba(255, 255, 255, 0.46) 0% 25%, rgba(255, 255, 255, 0.14) 55%, transparent 100%),
-        radial-gradient(3.2px 3.2px at 136px 518px, rgba(255, 255, 255, 0.62) 0% 18%, rgba(255, 255, 255, 0.18) 46%, transparent 100%),
+        radial-gradient(2.8px 2.8px at 392px 218px, rgba(252, 203, 224, 0.62) 0% 20%, rgba(252, 203, 224, 0.18) 48%, transparent 100%),
+        radial-gradient(1.8px 1.8px at 286px 404px, rgba(185, 242, 218, 0.46) 0% 25%, rgba(185, 242, 218, 0.14) 55%, transparent 100%),
+        radial-gradient(3.2px 3.2px at 136px 518px, rgba(253, 224, 166, 0.58) 0% 18%, rgba(253, 224, 166, 0.16) 46%, transparent 100%),
         radial-gradient(2.1px 2.1px at 548px 132px, rgba(255, 255, 255, 0.54) 0% 22%, rgba(255, 255, 255, 0.16) 52%, transparent 100%),
-        radial-gradient(1.6px 1.6px at 462px 568px, rgba(255, 255, 255, 0.44) 0% 25%, rgba(255, 255, 255, 0.12) 55%, transparent 100%);
+        radial-gradient(1.6px 1.6px at 462px 568px, rgba(252, 203, 224, 0.48) 0% 25%, rgba(252, 203, 224, 0.14) 55%, transparent 100%);
     background-size:
         313px 313px, 313px 313px, 313px 313px,
         467px 467px, 467px 467px, 467px 467px,
@@ -106,14 +115,14 @@ body::after {
     50% { opacity: 1; }
 }
 
-::selection { background-color: var(--primary-color); color: var(--bg-color); }
-:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+::selection { background-color: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Liên kết "Bỏ qua tới nội dung" cho người dùng bàn phím: chỉ hiện khi được focus */
 .skip-link {
     position: absolute; left: 12px; top: -80px; z-index: 2000;
     padding: 10px 16px; border-radius: 10px;
-    background: #fff; color: #000; font-weight: 800; text-decoration: none;
+    background: var(--accent); color: var(--accent-ink); font-weight: 800; text-decoration: none;
     transition: top .15s;
 }
 .skip-link:focus { top: 12px; }
@@ -126,18 +135,17 @@ main:focus { outline: none; }
     display: flex; align-items: center;
     z-index: 1000;
     background: var(--bar-bg);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
     transition: transform 0.28s ease-in-out;
-    border-bottom: 1px solid var(--stroke);
 }
 .glass-header.hide:not(:focus-within) { transform: translateY(-100%); }
 
-/* Vạch tiến độ cuộn mảnh ở mép dưới thanh điều hướng */
+/* Vạch tiến độ cuộn mảnh màu #fccbe0 ở mép dưới thanh điều hướng */
 .scroll-progress {
-    position: absolute; left: 0; bottom: -1px;
-    width: 100%; height: 1.5px;
-    background: rgba(255, 255, 255, 0.85);
+    position: absolute; left: 0; bottom: 0;
+    width: 100%; height: 2px;
+    background: var(--accent);
     transform-origin: left center;
     transform: scaleX(0);
     pointer-events: none;
@@ -158,9 +166,8 @@ main:focus { outline: none; }
 
 .nav-pill {
     justify-self: center;
-    background: var(--fill-1);
-    border: 1px solid var(--stroke);
-    border-radius: 12px;
+    background: var(--surface-1);
+    border-radius: 14px;
     display: flex; align-items: center; justify-content: center;
     padding: 4px;
 }
@@ -169,38 +176,52 @@ main:focus { outline: none; }
 .nav-item {
     position: relative;
     display: inline-flex; align-items: center; justify-content: center;
-    min-height: 36px; padding: 0 16px; border-radius: 8px;
+    min-height: 36px; padding: 0 16px; border-radius: 10px;
     font-size: 14px; font-weight: 800;
     color: var(--ink-2);
     cursor: pointer; transition: background .2s, color .2s;
     text-decoration: none; white-space: nowrap;
 }
-.nav-item:hover { background: var(--fill-2); color: var(--text-color); }
-.nav-item.active { background: var(--primary-color); color: var(--bg-color); }
+.nav-item:hover { background: var(--surface-3); color: var(--text-color); }
+.nav-item.active { background: var(--accent); color: var(--accent-ink); }
 
 .header-right { justify-self: end; }
 
-/* ===================== Nút và bề mặt bán trong suốt (dùng chung toàn site) ===================== */
+/* ===================== Nút tương phản mạnh không viền & bề mặt khối (dùng chung toàn site) ===================== */
 .btn {
     padding: 10px 22px; text-decoration: none; border-radius: 12px;
+    border: 0;
     font-weight: 800; font-size: 15px; line-height: 1.25;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    transition: background .2s, color .2s, border-color .2s, scale .15s;
+    transition: background .2s, color .2s, box-shadow .2s, scale .15s;
 }
-.btn.primary { background: #fff; color: #000; border: 1px solid #fff; }
-.btn.primary:hover { background: rgba(255, 255, 255, 0.86); border-color: rgba(255, 255, 255, 0.86); }
-.btn.secondary { background: var(--fill-1); border: 1px solid var(--stroke-2); color: var(--text-color); }
-.btn.secondary:hover { background: var(--fill-3); border-color: #fff; }
+.btn.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+.btn.primary:hover {
+    background: var(--accent-hover);
+    box-shadow: 0 6px 22px rgba(252, 203, 224, 0.24);
+}
+.btn.secondary {
+    background: var(--surface-3);
+    color: var(--text-color);
+}
+.btn.secondary:hover {
+    background: var(--sky);
+    color: var(--accent-ink);
+}
 .btn:active { scale: 0.97; }
 
 .glass-panel {
-    background: var(--fill-1);
-    border: 1px solid var(--stroke);
-    border-radius: 18px;
+    background: var(--surface-1);
+    border: 0;
+    border-radius: 20px;
     padding: 28px;
-    transition: border-color .25s ease, background .25s ease;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+    transition: background .25s ease, box-shadow .25s ease;
 }
-.glass-panel:hover { background: var(--fill-2); border-color: var(--stroke-2); }
+.glass-panel:hover { background: var(--surface-2); }
 
 /* ===================== Biểu tượng SVG mask (.mi) ===================== */
 .mi {
@@ -214,15 +235,16 @@ main:focus { outline: none; }
 .btn:hover .mi.nudge-out { translate: 2px -2px; }
 .btn:hover .mi.nudge-right { translate: 3px 0; }
 
-/* Huy hiệu biểu tượng */
+/* Huy hiệu biểu tượng không viền, tô nền sắc độ mềm */
 .badge {
     display: inline-flex; align-items: center; justify-content: center;
     width: 36px; height: 36px; flex: none;
-    border-radius: 10px; border: 1px solid var(--stroke-2);
-    background: var(--fill-2); color: #fff;
+    border-radius: 11px;
+    background: rgba(252, 203, 224, 0.14);
+    color: var(--accent);
 }
 .badge .mi { width: 19px; height: 19px; vertical-align: 0; }
-.badge.lg { width: 40px; height: 40px; border-radius: 11px; }
+.badge.lg { width: 42px; height: 42px; border-radius: 12px; }
 .badge.lg .mi { width: 21px; height: 21px; }
 
 /* Linh vật (nhãn dán mèo) — khai báo aspect-ratio để không gây nhảy bố cục */
@@ -260,12 +282,13 @@ main:focus { outline: none; }
     letter-spacing: -0.032em;
     margin-bottom: 16px;
     text-wrap: balance;
+    color: var(--text-color);
 }
 
 .hero-role {
     font-size: clamp(1.12rem, 1.9vw, 1.35rem);
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.92);
+    color: var(--accent);
     line-height: 1.42;
     margin-bottom: 16px;
     max-width: 44ch;
@@ -286,28 +309,32 @@ main:focus { outline: none; }
     margin-bottom: 36px;
 }
 
-/* Dải tóm lược 2 trụ cột kỹ thuật nằm gọn dưới nút hành động */
+/* Dải tóm lược 2 trụ cột kỹ thuật (không viền khung, tách bằng 2 khối nền mịn) */
 .hero-pillars {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-    padding-top: 22px;
-    border-top: 1px solid var(--stroke);
+    gap: 14px;
     max-width: 560px;
 }
 .pillar {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface-1);
 }
 .pillar-title {
     font-size: 0.92rem;
     font-weight: 800;
-    color: var(--primary-color);
+    color: var(--mint);
+}
+.pillar:nth-child(2) .pillar-title {
+    color: var(--sky);
 }
 .pillar-desc {
     font-size: 0.86rem;
-    color: var(--ink-3);
+    color: var(--ink-2);
     line-height: 1.5;
 }
 
@@ -323,10 +350,10 @@ main:focus { outline: none; }
     position: relative;
     width: 100%;
     aspect-ratio: 560 / 747;
-    border-radius: 20px;
+    border-radius: 22px;
     overflow: hidden;
-    border: 1px solid var(--stroke-2);
-    background: var(--fill-1);
+    background: var(--surface-2);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(252, 203, 224, 0.14);
 }
 .hero-image-wrapper img {
     width: 100%; height: 100%;
@@ -359,22 +386,21 @@ main:focus { outline: none; }
     text-wrap: pretty;
 }
 
-/* Bộ lọc dự án (đồng bộ phong cách với .nav-pill / .app-tabs) */
+/* Bộ lọc dự án không viền */
 .filter-bar {
     display: inline-flex;
     gap: 4px;
     padding: 4px;
-    border-radius: 12px;
-    border: 1px solid var(--stroke);
-    background: var(--fill-1);
+    border-radius: 14px;
+    background: var(--surface-1);
     flex-wrap: wrap;
 }
 .filter-btn {
     font: inherit;
     font-size: 13.5px;
     font-weight: 800;
-    padding: 7px 14px;
-    border-radius: 8px;
+    padding: 8px 15px;
+    border-radius: 10px;
     border: 0;
     background: transparent;
     color: var(--ink-2);
@@ -382,11 +408,10 @@ main:focus { outline: none; }
     white-space: nowrap;
     transition: background .18s, color .18s;
 }
-.filter-btn:hover { background: var(--fill-2); color: var(--text-color); }
-.filter-btn[aria-pressed="true"] { background: #fff; color: #000; }
+.filter-btn:hover { background: var(--surface-3); color: var(--text-color); }
+.filter-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
-/* ===================== 2. Dự án tiêu biểu (Bento 12 cột có phân cấp rõ ràng) =====================
-   Mặc định: Hàng 1 = 12 cột (Flagship ESP32) | Hàng 2 = 7 + 5 cột (CPU 16-bit + Arduino) | Hàng 3 = 4 + 4 + 4 cột (3 dự án phần mềm & web) */
+/* ===================== 2. Dự án tiêu biểu (Bento 12 cột không viền) ===================== */
 .projects-section {
     max-width: var(--container-max);
     margin: 0 auto;
@@ -408,13 +433,30 @@ main:focus { outline: none; }
 }
 .project-card[hidden] { display: none; }
 
+/* Phân màu sắc độ nhẹ cho huy hiệu theo nhóm dự án */
+.project-card[data-cat="hardware"] .badge {
+    background: rgba(185, 242, 218, 0.14);
+    color: var(--mint);
+}
+.project-card[data-cat="software"] .badge {
+    background: rgba(196, 215, 255, 0.14);
+    color: var(--sky);
+}
+.project-card.flagship .badge {
+    background: rgba(252, 203, 224, 0.18);
+    color: var(--accent);
+}
+
 .project-card.flagship {
     grid-column: span 12;
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.85fr);
     gap: 28px;
     padding: 30px 32px;
-    border-color: var(--stroke-2);
+    background: linear-gradient(135deg, rgba(252, 203, 224, 0.09) 0%, var(--surface-1) 46%);
+}
+.project-card.flagship:hover {
+    background: linear-gradient(135deg, rgba(252, 203, 224, 0.12) 0%, var(--surface-2) 52%);
 }
 .flagship-main {
     display: flex;
@@ -428,9 +470,8 @@ main:focus { outline: none; }
     justify-content: space-between;
     gap: 14px;
     padding: 20px 22px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--stroke);
+    border-radius: 16px;
+    background: rgba(8, 7, 13, 0.56);
 }
 .spec-grid {
     display: grid;
@@ -443,12 +484,12 @@ main:focus { outline: none; }
     align-items: baseline;
     gap: 12px;
     padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     font-size: 13.5px;
 }
 .spec-item:last-child { padding-bottom: 0; border-bottom: 0; }
 .spec-item dt { color: var(--ink-3); font-weight: 700; flex: none; }
-.spec-item dd { color: var(--primary-color); font-weight: 700; text-align: right; }
+.spec-item dd { color: var(--text-color); font-weight: 700; text-align: right; }
 
 .project-card.wide { grid-column: span 7; }
 .project-card.medium { grid-column: span 5; }
@@ -467,16 +508,19 @@ main:focus { outline: none; }
 }
 .card-cat {
     font-size: 12.5px;
-    font-weight: 700;
+    font-weight: 800;
     color: var(--ink-3);
 }
+.project-card.flagship .card-cat { color: var(--accent); }
+.project-card[data-cat="hardware"]:not(.flagship) .card-cat { color: var(--mint); }
+.project-card[data-cat="software"] .card-cat { color: var(--sky); }
 
 .project-card h3 {
     font-size: 1.22rem;
     font-weight: 800;
     line-height: 1.3;
     letter-spacing: -0.015em;
-    color: var(--primary-color);
+    color: var(--text-color);
 }
 .project-card.flagship h3 {
     font-size: clamp(1.38rem, 2.2vw, 1.62rem);
@@ -498,10 +542,9 @@ main:focus { outline: none; }
     padding-top: 2px;
 }
 .tags span {
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--stroke);
-    color: rgba(255, 255, 255, 0.86);
-    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.065);
+    color: rgba(247, 244, 249, 0.88);
+    padding: 5px 11px;
     border-radius: 9px;
     font-size: 12.5px;
     font-weight: 700;
@@ -510,7 +553,7 @@ main:focus { outline: none; }
 
 .project-foot {
     padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -561,13 +604,16 @@ main:focus { outline: none; }
     gap: 14px;
     padding: 22px 24px;
 }
+.skill-row:nth-child(1) .badge { background: rgba(185, 242, 218, 0.14); color: var(--mint); }
+.skill-row:nth-child(2) .badge { background: rgba(252, 203, 224, 0.16); color: var(--accent); }
+.skill-row:nth-child(3) .badge { background: rgba(196, 215, 255, 0.15); color: var(--sky); }
 .skill-row h3 {
     display: flex;
     align-items: center;
     gap: 12px;
     font-size: 1.06rem;
     font-weight: 800;
-    color: var(--primary-color);
+    color: var(--text-color);
     line-height: 1.3;
 }
 
@@ -583,6 +629,21 @@ main:focus { outline: none; }
     justify-content: space-between;
     gap: 24px;
     padding: 24px 30px;
+    background: linear-gradient(120deg, rgba(253, 224, 166, 0.08) 0%, var(--surface-1) 52%);
+}
+.games-banner:hover {
+    background: linear-gradient(120deg, rgba(253, 224, 166, 0.12) 0%, var(--surface-2) 56%);
+}
+.games-banner .badge {
+    background: rgba(253, 224, 166, 0.16);
+    color: var(--gold);
+}
+.games-banner .btn.secondary {
+    background: var(--gold);
+    color: var(--accent-ink);
+}
+.games-banner .btn.secondary:hover {
+    background: #ffeac2;
 }
 .games-banner-copy {
     display: flex;
@@ -615,6 +676,7 @@ main:focus { outline: none; }
     justify-content: space-between;
     gap: 32px;
     padding: 34px 36px;
+    background: linear-gradient(135deg, rgba(252, 203, 224, 0.08) 0%, var(--surface-1) 50%, rgba(196, 215, 255, 0.07) 100%);
 }
 .contact-intro {
     display: flex;
@@ -651,8 +713,7 @@ main:focus { outline: none; }
 
 /* ===================== Chân trang tối giản ===================== */
 .main-footer {
-    border-top: 1px solid var(--stroke);
-    padding: 24px 0;
+    padding: 26px 0 32px;
 }
 .footer-content {
     max-width: var(--container-max);
@@ -678,31 +739,29 @@ main:focus { outline: none; }
     font-weight: 700;
     transition: color .2s;
 }
-.footer-link:hover { color: var(--primary-color); }
+.footer-link:hover { color: var(--accent); }
 
 /* Nút nhỏ ở cuối trang chủ để sang trang quản lý chi tiêu */
 .budget-link {
     position: relative;
     display: inline-flex; align-items: center; justify-content: center;
-    width: 32px; height: 32px; border-radius: 50%;
+    width: 34px; height: 34px; border-radius: 50%;
     font-weight: 800; font-size: 14px; line-height: 1;
     text-decoration: none;
-    color: var(--ink-2);
-    background: var(--fill-1);
-    border: 1px solid var(--stroke-2);
-    transition: background .2s, color .2s, border-color .2s;
+    color: var(--gold);
+    background: var(--surface-2);
+    transition: background .2s, color .2s, scale .15s;
 }
 .budget-link:hover, .budget-link:focus-visible {
-    background: var(--fill-3);
-    color: #fff;
-    border-color: #fff;
+    background: var(--gold);
+    color: var(--accent-ink);
 }
 
 /* Thanh cuộn */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-color); }
-::-webkit-scrollbar-thumb { background: var(--stroke); border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: var(--stroke-2); }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* Khi bấm liên kết neo, tiêu đề không bị thanh trên che mất */
 section[id] { scroll-margin-top: 88px; }
@@ -725,7 +784,7 @@ section[id] { scroll-margin-top: 88px; }
 /* Vùng bấm tối thiểu 44px cho liên kết lẻ (phần tử ảo không đổi bố cục) */
 .nav-item::after { content: ''; position: absolute; inset: -6px 0; }
 .footer-link::after { content: ''; position: absolute; inset: -10px -4px; }
-.budget-link::after { content: ''; position: absolute; inset: -6px; }
+.budget-link::after { content: ''; position: absolute; inset: -5px; }
 
 /* ===================== Responsive ===================== */
 @media (max-width: 980px) {
@@ -782,8 +841,8 @@ section[id] { scroll-margin-top: 88px; }
     }
     .hero-content h1 { margin-bottom: 12px; }
     .hero-lead { font-size: 0.98rem; margin-bottom: 24px; }
-    .hero-buttons { margin-bottom: 28px; }
-    .hero-pillars { grid-template-columns: 1fr; gap: 14px; padding-top: 18px; }
+    .hero-buttons { margin-bottom: 24px; }
+    .hero-pillars { grid-template-columns: 1fr; gap: 10px; }
 
     .projects-section,
     .skills-section,

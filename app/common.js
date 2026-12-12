@@ -331,8 +331,8 @@
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: '#000', titleColor: PD.cssVar('--ink'), bodyColor: ink2, footerColor: ink2,
-                        borderColor: 'rgba(255,255,255,.6)', borderWidth: 1, padding: 10, boxPadding: 4, usePointStyle: true,
+                        backgroundColor: '#12111a', titleColor: PD.cssVar('--ink'), bodyColor: ink2, footerColor: ink2,
+                        borderColor: 'rgba(252,203,224,.35)', borderWidth: 1, padding: 10, boxPadding: 4, usePointStyle: true,
                         callbacks: {
                             title: function (items) { return opt.tipTitle(items[0].parsed.x); },
                             label: function (it) { return ' ' + it.dataset.label + ': ' + PD.vnd(it.parsed.y) + ' đ'; },
@@ -390,8 +390,8 @@
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: '#000', titleColor: PD.cssVar('--ink'), bodyColor: ink2,
-                        borderColor: 'rgba(255,255,255,.6)', borderWidth: 1, padding: 10, boxPadding: 4,
+                        backgroundColor: '#12111a', titleColor: PD.cssVar('--ink'), bodyColor: ink2,
+                        borderColor: 'rgba(252,203,224,.35)', borderWidth: 1, padding: 10, boxPadding: 4,
                         callbacks: {
                             title: function (items) { return opt.tipTitle ? opt.tipTitle(items[0].dataIndex) : items[0].label; },
                             label: function (it) { return ' ' + it.dataset.label + ': ' + PD.vnd(it.parsed.y) + ' đ'; }
