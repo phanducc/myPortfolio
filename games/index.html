@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Trò chơi | Phan Đức</title>
-    <meta name="description" content="8 trò chơi nhỏ viết bằng HTML5 Canvas và JavaScript thuần theo phong cách tối giản đen trắng: 2048, Chim bay, Rắn săn mồi, Khủng long, Xếp khối, Phá gạch, Dò mìn và Lật thẻ.">
+    <meta name="description" content="8 trò chơi cổ điển tự viết bằng HTML5 Canvas và JavaScript thuần: 2048, Chim bay, Rắn săn mồi, Khủng long, Xếp khối, Phá gạch, Dò mìn và Lật thẻ.">
     <link rel="icon" type="image/webp" href="/assets/logo.webp">
     <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -34,101 +34,252 @@
     <main class="app-main games-main" id="main" tabindex="-1">
         <div class="games-intro">
             <h1 class="app-title">Trò chơi <span>giải trí</span></h1>
-            <p class="app-lead">8 trò chơi cổ điển tự viết bằng HTML5 Canvas và JavaScript thuần theo giao diện tối giản đen trắng. Kỷ lục lưu trực tiếp trên trình duyệt.</p>
+            <p class="app-lead">8 trò chơi cổ điển tự viết bằng HTML5 Canvas và JavaScript thuần. Chọn một trò chơi bên dưới để mở cửa sổ chơi ngay; kỷ lục lưu trực tiếp trên trình duyệt.</p>
         </div>
 
-        <section class="glass-panel games-picker-panel" aria-label="Danh sách trò chơi">
-            <div class="game-tablist" id="game-tablist" role="tablist" aria-label="Chọn trò chơi">
-                <button type="button" class="game-tab" role="tab" id="tab-2048" data-game-id="2048" aria-selected="true" tabindex="0">
-                    <span class="game-tab-icon"><span class="mi mi-grid-4x4" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">2048</span>
+        <section class="games-launcher" aria-label="Bảng chọn trò chơi">
+            <div class="games-grid" id="games-grid">
+                <button type="button" class="game-card" id="card-2048" data-game-id="2048" data-tone="accent">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-grid-4x4" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Giải đố</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">2048</span>
+                        <span class="game-card-desc">Trượt và gộp các ô cùng giá trị để đạt mốc 2048.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="2048">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-flappy" data-game-id="flappy" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-air" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Chim bay</span>
+
+                <button type="button" class="game-card" id="card-flappy" data-game-id="flappy" data-tone="sky">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-air" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Phản xạ</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Chim bay</span>
+                        <span class="game-card-desc">Giữ nhịp vỗ cánh vượt qua từng cặp cột hẹp.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="flappy">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-snake" data-game-id="snake" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-gesture" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Rắn săn mồi</span>
+
+                <button type="button" class="game-card" id="card-snake" data-game-id="snake" data-tone="mint">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-gesture" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Kinh điển</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Rắn săn mồi</span>
+                        <span class="game-card-desc">Ăn mồi tăng độ dài, tránh va tường và tự cắn đuôi.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="snake">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-dino" data-game-id="dino" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-directions-run" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Khủng long</span>
+
+                <button type="button" class="game-card" id="card-dino" data-game-id="dino" data-tone="gold">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-directions-run" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Tốc độ</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Khủng long</span>
+                        <span class="game-card-desc">Nhảy qua xương rồng và cúi né chim bay trên sa mạc.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="dino">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-blocks" data-game-id="blocks" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-dashboard" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Xếp khối</span>
+
+                <button type="button" class="game-card" id="card-blocks" data-game-id="blocks" data-tone="accent">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-dashboard" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Chiến thuật</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Xếp khối</span>
+                        <span class="game-card-desc">Lưới 10×20 có bóng dự đoán và xem trước khối kế tiếp.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="blocks">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-bricks" data-game-id="bricks" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-sports-tennis" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Phá gạch</span>
+
+                <button type="button" class="game-card" id="card-bricks" data-game-id="bricks" data-tone="rose">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-sports-tennis" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Arcade</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Phá gạch</span>
+                        <span class="game-card-desc">6 màn riêng với gạch giáp 2–3 lớp và tốc độ tăng dần.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="bricks">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-miner" data-game-id="miner" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-flag" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Dò mìn</span>
+
+                <button type="button" class="game-card" id="card-miner" data-game-id="miner" data-tone="gold">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-flag" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Tư duy</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Dò mìn</span>
+                        <span class="game-card-desc">Vượt màn từ lưới 7×7 đến 12×12 với mật độ mìn tăng dần.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="miner">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
-                <button type="button" class="game-tab" role="tab" id="tab-pairs" data-game-id="pairs" aria-selected="false" tabindex="-1">
-                    <span class="game-tab-icon"><span class="mi mi-style" aria-hidden="true"></span></span>
-                    <span class="game-tab-label">Lật thẻ</span>
+
+                <button type="button" class="game-card" id="card-pairs" data-game-id="pairs" data-tone="sky">
+                    <span class="game-card-top">
+                        <span class="game-card-icon"><span class="mi mi-style" aria-hidden="true"></span></span>
+                        <span class="game-card-tag">Trí nhớ</span>
+                    </span>
+                    <span class="game-card-body">
+                        <span class="game-card-title">Lật thẻ</span>
+                        <span class="game-card-desc">Vượt màn từ 6 đến 18 cặp thẻ, ghép liên tiếp cộng thưởng.</span>
+                    </span>
+                    <span class="game-card-foot">
+                        <span class="game-card-best" data-best-for="pairs">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span class="game-card-best-val">Chưa chơi</span>
+                        </span>
+                        <span class="game-card-cta" aria-hidden="true">
+                            <span>Chơi</span>
+                            <span class="ico mi mi-arrow-forward"></span>
+                        </span>
+                    </span>
                 </button>
             </div>
         </section>
 
-        <section class="glass-panel game-arena-panel" id="game-panel" role="tabpanel" aria-labelledby="tab-2048" data-game="2048" tabindex="-1">
-            <div class="game-head">
-                <div class="game-head-text">
-                    <h2 class="panel-title" id="game-title">2048</h2>
-                    <p class="panel-sub game-subtitle" id="game-subtitle">Trượt và gộp các ô cùng giá trị để tạo thành ô 2048</p>
+        <div class="game-modal-backdrop" id="game-modal-backdrop" hidden>
+            <section class="glass-panel game-modal game-arena-panel" id="game-panel" role="dialog" aria-modal="true" aria-labelledby="game-title" data-game="2048" data-tone="accent" tabindex="-1">
+                <div class="game-head">
+                    <div class="game-head-lead">
+                        <span class="game-modal-icon" id="game-modal-icon-wrap" aria-hidden="true">
+                            <span class="mi mi-grid-4x4" id="game-modal-icon"></span>
+                        </span>
+                        <div class="game-head-text">
+                            <h2 class="panel-title" id="game-title">2048</h2>
+                            <p class="panel-sub game-subtitle" id="game-subtitle">Trượt và gộp các ô cùng giá trị để tạo thành ô 2048</p>
+                        </div>
+                    </div>
+                    <div class="game-actions">
+                        <button type="button" class="btn secondary small" id="btn-pause" hidden disabled>
+                            <span class="ico mi mi-pause" aria-hidden="true"></span>
+                            <span>Tạm dừng</span>
+                        </button>
+                        <button type="button" class="btn primary small" id="btn-restart">
+                            <span class="ico mi mi-refresh" aria-hidden="true"></span>
+                            <span>Chơi lại</span>
+                        </button>
+                        <button type="button" class="btn secondary icon game-close-btn" id="btn-close-game" aria-label="Đóng cửa sổ trò chơi">
+                            <span class="ico mi mi-close" aria-hidden="true"></span>
+                        </button>
+                    </div>
                 </div>
-                <div class="game-actions">
-                    <button type="button" class="btn secondary small" id="btn-pause" hidden disabled>
-                        <span class="ico mi mi-pause" aria-hidden="true"></span>
-                        <span>Tạm dừng</span>
-                    </button>
-                    <button type="button" class="btn primary small" id="btn-restart">
-                        <span class="ico mi mi-refresh" aria-hidden="true"></span>
-                        <span>Chơi lại</span>
-                    </button>
-                </div>
-            </div>
 
-            <div class="game-hud" id="game-hud" aria-label="Thông số trò chơi">
-                <div class="hud-tile">
-                    <span class="hud-label" id="hud-metric-label">Điểm</span>
-                    <span class="hud-value" id="hud-metric">0</span>
+                <div class="game-hud" id="game-hud" aria-label="Thông số trò chơi">
+                    <div class="hud-tile">
+                        <span class="hud-label" id="hud-metric-label">Điểm</span>
+                        <span class="hud-value" id="hud-metric">0</span>
+                    </div>
+                    <div class="hud-tile" id="hud-best-tile">
+                        <span class="hud-label">
+                            <span class="ico mi mi-trophy" aria-hidden="true"></span>
+                            <span>Kỷ lục</span>
+                        </span>
+                        <span class="hud-value" id="hud-best">—</span>
+                    </div>
+                    <div class="hud-extras" id="hud-extras"></div>
                 </div>
-                <div class="hud-tile" id="hud-best-tile">
-                    <span class="hud-label">
-                        <span class="ico mi mi-trophy" aria-hidden="true"></span>
-                        <span>Kỷ lục</span>
-                    </span>
-                    <span class="hud-value" id="hud-best">—</span>
-                </div>
-                <div class="hud-extras" id="hud-extras"></div>
-            </div>
 
-            <div class="game-stage-shell">
-                <div class="game-stage-frame" id="game-stage-frame" data-game="2048">
-                    <div id="game-stage" class="game-stage" aria-label="Khu vực chơi game"></div>
+                <div class="game-stage-shell">
+                    <div class="game-stage-frame" id="game-stage-frame" data-game="2048">
+                        <div id="game-stage" class="game-stage" aria-label="Khu vực chơi game"></div>
 
-                    <div id="game-overlay" class="game-overlay" role="dialog" aria-labelledby="game-overlay-title" hidden>
-                        <div class="game-overlay-card">
-                            <h3 id="game-overlay-title" class="game-overlay-title">Tạm dừng</h3>
-                            <p id="game-overlay-score" class="game-overlay-score" hidden></p>
-                            <p id="game-overlay-record" class="game-overlay-record" hidden></p>
-                            <button type="button" class="btn primary" id="game-overlay-action">
-                                <span class="ico mi mi-play" id="game-overlay-icon" aria-hidden="true"></span>
-                                <span id="game-overlay-action-label">Tiếp tục</span>
-                            </button>
+                        <div id="game-overlay" class="game-overlay" role="region" aria-labelledby="game-overlay-title" hidden>
+                            <div class="game-overlay-card">
+                                <h3 id="game-overlay-title" class="game-overlay-title">Tạm dừng</h3>
+                                <p id="game-overlay-score" class="game-overlay-score" hidden></p>
+                                <p id="game-overlay-record" class="game-overlay-record" hidden></p>
+                                <div class="game-overlay-actions">
+                                    <button type="button" class="btn primary" id="game-overlay-action">
+                                        <span class="ico mi mi-play" id="game-overlay-icon" aria-hidden="true"></span>
+                                        <span id="game-overlay-action-label">Tiếp tục</span>
+                                    </button>
+                                    <button type="button" class="btn secondary" id="game-overlay-close">
+                                        <span class="ico mi mi-games" aria-hidden="true"></span>
+                                        <span>Chọn game khác</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <p class="game-controls-hint" id="game-controls-hint">
-                Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình cảm ứng
-            </p>
-        </section>
+                <p class="game-controls-hint" id="game-controls-hint">
+                    Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình cảm ứng
+                </p>
+            </section>
+        </div>
 
         <div id="game-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     </main>
