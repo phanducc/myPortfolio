@@ -63,6 +63,7 @@ html {
     scrollbar-gutter: stable;
     background-color: var(--bg-color);
     scroll-behavior: smooth;
+    scroll-padding-top: 88px;
 }
 
 body {
@@ -158,9 +159,7 @@ main:focus { outline: none; }
     background: var(--bar-bg);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
     backdrop-filter: blur(16px) saturate(140%);
-    transition: transform 0.28s ease-in-out;
 }
-.glass-header.hide:not(:focus-within) { transform: translateY(-100%); }
 
 /* Vạch tiến độ cuộn mảnh màu #fccbe0 ở mép dưới thanh điều hướng */
 .scroll-progress {
@@ -406,11 +405,11 @@ main:focus { outline: none; }
 /* ===================== Tiêu đề mục ===================== */
 .section-head {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 28px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    margin-bottom: 30px;
 }
 .section-title {
     font-size: clamp(1.7rem, 2.8vw, 2.2rem);
@@ -421,7 +420,7 @@ main:focus { outline: none; }
 .section-sub {
     color: var(--ink-2);
     font-size: 0.98rem;
-    margin-top: 6px;
+    margin: 6px auto 0;
     max-width: 60ch;
     text-wrap: pretty;
 }
@@ -491,7 +490,7 @@ main:focus { outline: none; }
     grid-column: span 12;
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.95fr);
-    align-items: start;
+    align-items: stretch;
     gap: 28px;
     padding: 30px 32px;
     background: linear-gradient(135deg, rgba(252, 203, 224, 0.09) 0%, var(--surface-1) 46%);
@@ -503,6 +502,7 @@ main:focus { outline: none; }
     display: flex;
     flex-direction: column;
     gap: 14px;
+    height: 100%;
     min-width: 0;
 }
 .flagship-side {
@@ -520,7 +520,7 @@ main:focus { outline: none; }
     background: rgba(8, 7, 13, 0.78);
 }
 .project-card:not(.flagship) .project-thumb {
-    max-height: 196px;
+    max-height: 220px;
 }
 .project-thumb img {
     width: 100%;
@@ -559,15 +559,9 @@ main:focus { outline: none; }
 .spec-item dt { color: var(--ink-3); font-weight: 700; flex: none; }
 .spec-item dd { color: var(--text-color); font-weight: 700; text-align: right; }
 
-.project-card.wide { grid-column: span 7; }
-.project-card.medium { grid-column: span 5; }
+.project-card.wide,
+.project-card.medium { grid-column: span 6; }
 .project-card.compact { grid-column: span 4; }
-
-/* Khi lọc riêng Phần cứng (3 dự án): Flagship 12 cột + 2 dự án dưới chia đều 6 + 6 */
-.projects-grid.filter-hardware .project-card.wide,
-.projects-grid.filter-hardware .project-card.medium {
-    grid-column: span 6;
-}
 
 .card-head {
     display: flex;
@@ -645,7 +639,7 @@ main:focus { outline: none; }
     font-family: inherit;
 }
 
-/* ===================== 3. Kỹ năng & công nghệ (Cột trái dính + 3 khối bên phải) ===================== */
+/* ===================== 3. Kỹ năng & công nghệ (Tiêu đề căn giữa + 3 khối đều nhau) ===================== */
 .skills-section {
     max-width: var(--container-max);
     margin: 0 auto;
@@ -653,23 +647,27 @@ main:focus { outline: none; }
 }
 
 .skills-layout {
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 44px;
-    align-items: start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
 }
 .skills-intro {
-    position: sticky;
-    top: 104px;
+    position: static;
+    text-align: center;
+    max-width: 60ch;
+    margin: 0 auto;
 }
 .skills-intro .section-sub {
-    margin-top: 10px;
+    margin: 8px auto 0;
 }
 
 .skills-list {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
 }
 
 .skill-row {
@@ -1047,9 +1045,11 @@ section[id] { scroll-margin-top: 88px; }
     transition: translate .52s cubic-bezier(.22, 1, .36, 1);
     will-change: translate;
 }
-.reveal-ready.slide-left { translate: -24px 0; }
-.reveal-ready.slide-right { translate: 24px 0; }
-.reveal-ready.slide-up { translate: 0 20px; }
+.reveal-ready.slide-left,
+.reveal-ready.slide-right,
+.reveal-ready.slide-up {
+    translate: 0 14px;
+}
 .reveal-ready.is-revealed {
     translate: 0 0;
     will-change: auto;
@@ -1087,13 +1087,11 @@ section[id] { scroll-margin-top: 88px; }
         grid-column: span 6;
     }
     .projects-grid:not(.filter-hardware) .project-card.compact:last-child {
-        grid-column: span 12;
+        grid-column: 4 / span 6;
     }
-    .skills-layout {
+    .skills-list {
         grid-template-columns: 1fr;
-        gap: 24px;
     }
-    .skills-intro { position: static; }
     .contact-card,
     .games-banner {
         flex-direction: column;
@@ -1147,8 +1145,7 @@ section[id] { scroll-margin-top: 88px; }
     .project-card.wide,
     .project-card.medium,
     .project-card.compact,
-    .projects-grid.filter-hardware .project-card.wide,
-    .projects-grid.filter-hardware .project-card.medium {
+    .projects-grid:not(.filter-hardware) .project-card.compact:last-child {
         grid-column: span 12;
         padding: 20px;
     }
@@ -1175,8 +1172,6 @@ section[id] { scroll-margin-top: 88px; }
     .btn { min-height: 44px; }
     .filter-btn { min-height: 44px; padding: 8px 13px; }
     .logo { min-width: 44px; min-height: 44px; justify-content: center; }
-    .reveal-ready.slide-left { translate: -16px 0; }
-    .reveal-ready.slide-right { translate: 16px 0; }
 }
 
 @media (max-width: 480px) {

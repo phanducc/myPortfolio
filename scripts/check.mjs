@@ -131,6 +131,7 @@ async function checkHttp(baseUrl) {
 
     const csp = res.headers.get('content-security-policy') || '';
     assert.ok(csp.includes("style-src 'self'"), `${pagePath} thiếu style-src 'self'`);
+    assert.ok(csp.includes('https://*.googleusercontent.com'), `${pagePath} CSP thiếu wildcard googleusercontent.com cho avatar Google`);
     assert.ok(!csp.includes("'unsafe-inline'"), `${pagePath} CSP không được chứa 'unsafe-inline'`);
     assert.ok((res.headers.get('strict-transport-security') || '').includes('preload'), `${pagePath} thiếu HSTS preload`);
     assert.equal(res.headers.get('cross-origin-opener-policy'), 'same-origin-allow-popups', `${pagePath} sai COOP`);
@@ -312,6 +313,23 @@ async function checkBrowser(baseUrl) {
         assert.equal(pageErrors.length, 0, `Lỗi JS chưa bắt tại ${route.path} (${vp.width}): ${pageErrors.join('; ')}`);
         assert.equal(consoleErrors.length, 0, `Lỗi console tại ${route.path} (${vp.width}): ${consoleErrors.join('; ')}`);
 
+        if (route.path === '/' && (vp.width === 1280 || vp.width === 390)) {
+          await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+          await page.waitForTimeout(150);
+          const headerCheck = await page.evaluate(() => {
+            const h = document.querySelector('.glass-header');
+            const r = h ? h.getBoundingClientRect() : { top: -999, bottom: -999 };
+            return {
+              hasHide: Boolean(h && h.classList.contains('hide')),
+              top: r.top,
+              bottom: r.bottom,
+            };
+          });
+          assert.ok(!headerCheck.hasHide, `Header không được gắn .hide khi cuộn (${vp.width})`);
+          assert.ok(headerCheck.top >= -1 && headerCheck.bottom >= 40, `Header bị ẩn khỏi màn hình khi cuộn (${vp.width}): top=${headerCheck.top}, bottom=${headerCheck.bottom}`);
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        }
+
         if (route.path === '/' && vp.width === 1280) {
           const imgsOk = await page.evaluate(() => {
             const imgs = Array.from(document.querySelectorAll('.project-thumb img'));
@@ -321,9 +339,34 @@ async function checkBrowser(baseUrl) {
             });
           });
           assert.ok(imgsOk, 'Trang chủ phải có đủ 6 ảnh thu nhỏ dự án hợp lệ');
-          await page.waitForTimeout(300);
-          const loadedCount = await page.evaluate(() => Array.from(document.querySelectorAll('.project-thumb img')).filter((i) => i.naturalWidth > 0).length);
-          assert.equal(loadedCount, 6, 'Cả 6 ảnh dự án phải tải thành công');
+          await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+          await page.waitForTimeout(650);
+          const layoutCheck = await page.evaluate(() => {
+            const loaded = Array.from(document.querySelectorAll('.project-thumb img')).filter((i) => i.naturalWidth > 0).length;
+            const wide = document.querySelector('.project-card.wide').getBoundingClientRect();
+            const med = document.querySelector('.project-card.medium').getBoundingClientRect();
+            const skillRects = Array.from(document.querySelectorAll('.skills-list .skill-row')).map((el) => el.getBoundingClientRect());
+            const horizTransforms = Array.from(document.querySelectorAll('.project-card, .skill-row')).map((el) => {
+              const tf = getComputedStyle(el).transform;
+              if (!tf || tf === 'none') return 0;
+              const m = new DOMMatrixReadOnly(tf);
+              return Math.abs(m.m41);
+            });
+            return {
+              loaded,
+              wideW: wide.width,
+              medW: med.width,
+              skillTops: skillRects.map((r) => r.top),
+              skillWidths: skillRects.map((r) => r.width),
+              maxHorizOffset: Math.max(0, ...horizTransforms),
+            };
+          });
+          assert.equal(layoutCheck.loaded, 6, 'Cả 6 ảnh dự án phải tải thành công');
+          assert.ok(Math.abs(layoutCheck.wideW - layoutCheck.medW) <= 2, `2 thẻ dự án hàng 2 bị lệch độ rộng: ${layoutCheck.wideW} vs ${layoutCheck.medW}`);
+          assert.ok(Math.max(...layoutCheck.skillTops) - Math.min(...layoutCheck.skillTops) <= 2, `3 ô kỹ năng không thẳng hàng ngang: ${layoutCheck.skillTops.join(', ')}`);
+          assert.ok(Math.max(...layoutCheck.skillWidths) - Math.min(...layoutCheck.skillWidths) <= 2, `3 ô kỹ năng không đều độ rộng: ${layoutCheck.skillWidths.join(', ')}`);
+          assert.ok(layoutCheck.maxHorizOffset <= 1, `Thẻ dự án/kỹ năng bị dịch ngang bất thường: ${layoutCheck.maxHorizOffset}px`);
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
           await page.click('.btn-detail');
           await page.waitForSelector('#case-backdrop:not([hidden])');
@@ -355,59 +398,113 @@ async function checkBrowser(baseUrl) {
       await page.close();
     }
 
-    // Kiểm tra chi tiết /games/ trên điện thoại 390×844
-    const gPage = await strictCtx.newPage();
-    await gPage.setViewportSize({ width: 390, height: 844 });
-    await gPage.goto(baseUrl + '/games/', { waitUntil: 'networkidle' });
-    for (const id of ['blocks', 'miner', 'pairs', '2048']) {
-      await gPage.click(`#card-${id}`);
-      await gPage.waitForSelector(`#game-modal-backdrop:not([hidden])`);
-      await gPage.waitForSelector(`#game-panel[data-game="${id}"]`);
-      await gPage.waitForTimeout(320);
-      const metrics = await gPage.evaluate(() => {
-        const panel = document.getElementById('game-panel');
-        const utils = Array.from(document.querySelectorAll('.game-util-btn')).map((b) => {
-          const r = b.getBoundingClientRect();
-          return { id: b.id, left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+    // Kiểm tra chi tiết /games/ trên điện thoại 390×844 và 320×568
+    for (const gVp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+      const gPage = await strictCtx.newPage();
+      await gPage.setViewportSize(gVp);
+      await gPage.goto(baseUrl + '/games/', { waitUntil: 'networkidle' });
+      const gameIds = gVp.width === 390 ? ['blocks', 'miner', 'pairs', '2048', 'dino'] : ['dino'];
+      for (const id of gameIds) {
+        await gPage.click(`#card-${id}`);
+        await gPage.waitForSelector(`#game-modal-backdrop:not([hidden])`);
+        await gPage.waitForSelector(`#game-panel[data-game="${id}"]`);
+        await gPage.waitForTimeout(320);
+        const metrics = await gPage.evaluate(() => {
+          const panel = document.getElementById('game-panel');
+          const utils = Array.from(document.querySelectorAll('.game-util-btn')).map((b) => {
+            const r = b.getBoundingClientRect();
+            return { id: b.id, left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+          });
+          return {
+            scrollH: panel.scrollHeight,
+            clientH: panel.clientHeight,
+            scrollW: panel.scrollWidth,
+            clientW: panel.clientWidth,
+            utils,
+          };
         });
-        return {
-          scrollH: panel.scrollHeight,
-          clientH: panel.clientHeight,
-          scrollW: panel.scrollWidth,
-          clientW: panel.clientWidth,
-          utils,
-        };
-      });
-      assert.ok(metrics.scrollH <= metrics.clientH + 2, `Modal #${id} trên 390×844 bị tràn dọc: ${metrics.scrollH} > ${metrics.clientH}`);
-      assert.ok(metrics.scrollW <= metrics.clientW + 1, `Modal #${id} trên 390×844 bị tràn ngang: ${metrics.scrollW} > ${metrics.clientW}`);
-      assert.equal(metrics.utils.length, 4, 'Thiếu nút tiện ích trong game modal');
-      for (let i = 0; i < metrics.utils.length; i++) {
-        const u = metrics.utils[i];
-        assert.ok(u.width >= 44 && u.height >= 44, `Nút #${u.id} trên điện thoại nhỏ hơn 44px (${u.width}×${u.height})`);
-        for (let j = i + 1; j < metrics.utils.length; j++) {
-          assert.ok(!rectsOverlap(u, metrics.utils[j]), `Nút #${u.id} chồng lên #${metrics.utils[j].id}`);
+        assert.ok(metrics.scrollH <= metrics.clientH + 2, `Modal #${id} trên ${gVp.width}×${gVp.height} bị tràn dọc: ${metrics.scrollH} > ${metrics.clientH}`);
+        assert.ok(metrics.scrollW <= metrics.clientW + 1, `Modal #${id} trên ${gVp.width}×${gVp.height} bị tràn ngang: ${metrics.scrollW} > ${metrics.clientW}`);
+        assert.equal(metrics.utils.length, 4, 'Thiếu nút tiện ích trong game modal');
+        for (let i = 0; i < metrics.utils.length; i++) {
+          const u = metrics.utils[i];
+          assert.ok(u.width >= 44 && u.height >= 44, `Nút #${u.id} trên điện thoại nhỏ hơn 44px (${u.width}×${u.height})`);
+          for (let j = i + 1; j < metrics.utils.length; j++) {
+            assert.ok(!rectsOverlap(u, metrics.utils[j]), `Nút #${u.id} chồng lên #${metrics.utils[j].id}`);
+          }
         }
-      }
 
-      if (id === '2048') {
-        const beforeSound = await gPage.getAttribute('#btn-sound', 'aria-pressed');
-        await gPage.click('#btn-sound');
-        assert.notEqual(await gPage.getAttribute('#btn-sound', 'aria-pressed'), beforeSound, 'Nút âm thanh không đổi trạng thái');
-        await gPage.click('#btn-sound');
+        if (id === '2048') {
+          const beforeSound = await gPage.getAttribute('#btn-sound', 'aria-pressed');
+          await gPage.click('#btn-sound');
+          assert.notEqual(await gPage.getAttribute('#btn-sound', 'aria-pressed'), beforeSound, 'Nút âm thanh không đổi trạng thái');
+          await gPage.click('#btn-sound');
 
-        await gPage.keyboard.press('?');
-        await gPage.waitForSelector('#game-shortcuts-overlay:not([hidden])');
-        const rowsCount = await gPage.locator('#game-shortcuts-list .game-shortcut-row').count();
-        assert.ok(rowsCount >= 5, 'Bảng phím tắt phải liệt kê đầy đủ phím game + toàn cục');
+          await gPage.keyboard.press('?');
+          await gPage.waitForSelector('#game-shortcuts-overlay:not([hidden])');
+          const rowsCount = await gPage.locator('#game-shortcuts-list .game-shortcut-row').count();
+          assert.ok(rowsCount >= 5, 'Bảng phím tắt phải liệt kê đầy đủ phím game + toàn cục');
+          await gPage.keyboard.press('Escape');
+          await gPage.waitForSelector('#game-shortcuts-overlay', { state: 'hidden' });
+          assert.equal(await gPage.getAttribute('#game-modal-backdrop', 'hidden'), null, 'Escape đầu tiên chỉ được đóng bảng phím tắt');
+        }
+
+        if (id === 'dino') {
+          await gPage.keyboard.press('Space');
+          await gPage.waitForTimeout(140);
+          await gPage.click('#btn-pause');
+          await gPage.waitForSelector('#game-overlay:not([hidden])');
+          await gPage.waitForTimeout(260);
+          const pauseBounds = await gPage.evaluate(() => {
+            const panel = document.getElementById('game-panel');
+            const overlay = document.getElementById('game-overlay');
+            const card = overlay.querySelector('.game-overlay-card');
+            const pr = panel.getBoundingClientRect();
+            const cr = card.getBoundingClientRect();
+            return {
+              panelScrollH: panel.scrollHeight,
+              panelClientH: panel.clientHeight,
+              overlayScrollH: overlay.scrollHeight,
+              overlayClientH: overlay.clientHeight,
+              pTop: pr.top,
+              pBottom: pr.bottom,
+              cTop: cr.top,
+              cBottom: cr.bottom,
+            };
+          });
+          assert.ok(pauseBounds.cTop >= pauseBounds.pTop - 1 && pauseBounds.cBottom <= pauseBounds.pBottom + 1, `Overlay tạm dừng dino (${gVp.width}) bị cắt/lệch khỏi khung modal`);
+          assert.ok(pauseBounds.panelScrollH <= pauseBounds.panelClientH + 2, `Modal dino khi hiện overlay (${gVp.width}) bị tràn dọc`);
+          assert.ok(pauseBounds.overlayScrollH <= pauseBounds.overlayClientH + 2, `Overlay tạm dừng dino (${gVp.width}) bị cuộn`);
+
+          await gPage.keyboard.press('?');
+          await gPage.waitForSelector('#game-shortcuts-overlay:not([hidden])');
+          await gPage.waitForTimeout(260);
+          const scBounds = await gPage.evaluate(() => {
+            const panel = document.getElementById('game-panel');
+            const ov = document.getElementById('game-shortcuts-overlay');
+            const card = ov.querySelector('.game-shortcuts-card');
+            const pr = panel.getBoundingClientRect();
+            const cr = card.getBoundingClientRect();
+            return {
+              panelScrollH: panel.scrollHeight,
+              panelClientH: panel.clientHeight,
+              pTop: pr.top,
+              pBottom: pr.bottom,
+              cTop: cr.top,
+              cBottom: cr.bottom,
+            };
+          });
+          assert.ok(scBounds.cTop >= scBounds.pTop - 1 && scBounds.cBottom <= scBounds.pBottom + 1, `Bảng phím tắt dino (${gVp.width}) bị cắt khỏi modal`);
+          assert.ok(scBounds.panelScrollH <= scBounds.panelClientH + 2, `Modal dino khi mở phím tắt (${gVp.width}) bị tràn dọc`);
+          await gPage.keyboard.press('Escape');
+          await gPage.waitForSelector('#game-shortcuts-overlay', { state: 'hidden' });
+        }
+
         await gPage.keyboard.press('Escape');
-        await gPage.waitForSelector('#game-shortcuts-overlay', { state: 'hidden' });
-        assert.equal(await gPage.getAttribute('#game-modal-backdrop', 'hidden'), null, 'Escape đầu tiên chỉ được đóng bảng phím tắt');
+        await gPage.waitForSelector('#game-modal-backdrop', { state: 'hidden' });
       }
-
-      await gPage.keyboard.press('Escape');
-      await gPage.waitForSelector('#game-modal-backdrop', { state: 'hidden' });
+      await gPage.close();
     }
-    await gPage.close();
 
     // Kiểm tra PWA Service Worker hoạt động ngoại tuyến
     const swPage = await strictCtx.newPage();
@@ -448,6 +545,50 @@ async function checkBrowser(baseUrl) {
     await strictCtx.setOffline(false);
     await swPage.close();
     await strictCtx.close();
+
+    // Kiểm tra avatar tài khoản Google trên /chitieu/ (desktop) và /taisanvang/ (mobile) dưới CSP thật
+    const avatarBytes = fs.readFileSync(path.join(root, 'assets/avatar.webp'));
+    const avCtx = await browser.newContext({ bypassCSP: false });
+    await avCtx.route('https://lh3.googleusercontent.com/**', (route) => {
+      route.fulfill({ status: 200, contentType: 'image/webp', body: avatarBytes });
+    });
+    await avCtx.route('**/_a/app/firebase.*.js', (route) => {
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript; charset=utf-8',
+        body: `window.PDCloud = { onUser: (cb) => setTimeout(() => cb({ email: 'phanduc.2915@gmail.com', displayName: 'Phan Văn Đức', photoURL: 'https://lh3.googleusercontent.com/a/ci-avatar-test' }), 30), signIn: async () => {}, signOut: async () => {}, watch: () => () => {}, put: async () => {}, remove: async () => {}, putMany: async () => {}, replaceAll: async () => {} };`,
+      });
+    });
+    const avDesk = await avCtx.newPage();
+    await avDesk.setViewportSize({ width: 1280, height: 800 });
+    const avCsp = [];
+    await avDesk.addInitScript(() => {
+      window.__avCsp = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__avCsp.push(e.violatedDirective));
+    });
+    await avDesk.goto(baseUrl + '/chitieu/', { waitUntil: 'domcontentloaded' });
+    await avDesk.waitForFunction(() => {
+      const i = document.querySelector('.auth-photo img.avatar-img');
+      return Boolean(i && i.complete && i.naturalWidth > 0);
+    }, { timeout: 10000 });
+    avCsp.push(...await avDesk.evaluate(() => window.__avCsp || []));
+    assert.equal(avCsp.length, 0, `CSP chặn ảnh avatar Google: ${avCsp.join(', ')}`);
+    await avDesk.close();
+
+    const avMob = await avCtx.newPage();
+    await avMob.setViewportSize({ width: 390, height: 844 });
+    await avMob.goto(baseUrl + '/taisanvang/', { waitUntil: 'domcontentloaded' });
+    await avMob.waitForFunction(() => {
+      const i = document.querySelector('button.avatar img.avatar-img');
+      return Boolean(i && i.complete && i.naturalWidth > 0);
+    }, { timeout: 10000 });
+    await avMob.click('button.avatar');
+    await avMob.waitForSelector('#auth-bar.open');
+    assert.equal(await avMob.getAttribute('button.avatar', 'aria-expanded'), 'true');
+    await avMob.keyboard.press('Escape');
+    assert.equal(await avMob.getAttribute('button.avatar', 'aria-expanded'), 'false');
+    await avMob.close();
+    await avCtx.close();
 
     // 2. Ngữ cảnh audit axe-core WCAG 2.1 AA (bypassCSP để nạp axe.min.js sạch)
     const axeCtx = await browser.newContext({ bypassCSP: true });

@@ -283,6 +283,42 @@
         return chartPromise;
     };
 
+    function safeAvatarUrl(url) {
+        if (typeof url !== 'string' || !url) return '';
+        try {
+            var u = new URL(url.trim());
+            if (u.protocol !== 'https:') return '';
+            var host = u.hostname.toLowerCase();
+            var suffix = '.googleusercontent.com';
+            if (host === 'googleusercontent.com' || (host.length > suffix.length && host.slice(-suffix.length) === suffix)) {
+                return u.href;
+            }
+        } catch (e) { /* URL không hợp lệ */ }
+        return '';
+    }
+
+    function fillAvatar(container, photoUrl, initial) {
+        if (!container) return;
+        container.textContent = '';
+        var fb = document.createElement('span');
+        fb.className = 'avatar-fb';
+        fb.setAttribute('aria-hidden', 'true');
+        fb.textContent = initial;
+        container.appendChild(fb);
+        if (photoUrl) {
+            var img = document.createElement('img');
+            img.className = 'avatar-img';
+            img.alt = '';
+            img.width = 44;
+            img.height = 44;
+            img.decoding = 'async';
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', function () { img.remove(); });
+            img.src = photoUrl;
+            container.appendChild(img);
+        }
+    }
+
     /** Cổng đăng nhập: chưa đăng nhập thì chỉ hiện khung đăng nhập.
      *  onIn(user) chạy khi đã đăng nhập (và khi đổi tài khoản), onOut() khi đăng xuất. */
     PD.auth = function (onIn, onOut) {
@@ -317,13 +353,52 @@
             if (user) {
                 login.hidden = true; content.hidden = false;
                 var mail = user.email || 'Đã đăng nhập';
+                var name = (user.displayName || '').trim();
+                var initial = (name || mail).charAt(0).toUpperCase();
+                var photoUrl = safeAvatarUrl(user.photoURL);
                 bar.classList.remove('open');
-                bar.innerHTML = '<button type="button" class="avatar" aria-label="Tài khoản" aria-haspopup="true" aria-expanded="false">' + PD.esc(mail.charAt(0).toUpperCase()) + '</button>' +
-                    '<div class="auth-menu"><span class="who" title="' + PD.esc(mail) + '">' + PD.esc(mail) + '</span>' +
-                    '<button type="button" class="btn secondary small" data-a="out">' + PD.icon('logout') + 'Đăng xuất</button></div>';
-                bar.querySelector('[data-a=out]').addEventListener('click', function () { PDCloud.signOut(); });
-                var av = bar.querySelector('.avatar');
-                av.addEventListener('click', function (e) { e.stopPropagation(); var o = bar.classList.toggle('open'); av.setAttribute('aria-expanded', o); });
+                bar.textContent = '';
+
+                var av = document.createElement('button');
+                av.type = 'button';
+                av.className = 'avatar';
+                av.setAttribute('aria-label', 'Tài khoản');
+                av.setAttribute('aria-haspopup', 'true');
+                av.setAttribute('aria-expanded', 'false');
+                fillAvatar(av, photoUrl, initial);
+
+                var menu = document.createElement('div');
+                menu.className = 'auth-menu';
+                var uBox = document.createElement('div');
+                uBox.className = 'auth-user';
+                var uPhoto = document.createElement('span');
+                uPhoto.className = 'auth-photo';
+                uPhoto.setAttribute('aria-hidden', 'true');
+                fillAvatar(uPhoto, photoUrl, initial);
+                var who = document.createElement('span');
+                who.className = 'who';
+                who.title = mail;
+                who.textContent = mail;
+                uBox.appendChild(uPhoto);
+                uBox.appendChild(who);
+
+                var outBtn = document.createElement('button');
+                outBtn.type = 'button';
+                outBtn.className = 'btn secondary small';
+                outBtn.setAttribute('data-a', 'out');
+                outBtn.innerHTML = PD.icon('logout') + 'Đăng xuất';
+
+                menu.appendChild(uBox);
+                menu.appendChild(outBtn);
+                bar.appendChild(av);
+                bar.appendChild(menu);
+
+                outBtn.addEventListener('click', function () { PDCloud.signOut(); });
+                av.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var o = bar.classList.toggle('open');
+                    av.setAttribute('aria-expanded', String(o));
+                });
                 onIn(user);
             } else {
                 content.hidden = true; login.hidden = false; bar.innerHTML = '';
@@ -491,10 +566,24 @@
         nav.innerHTML = btab('chitieu') + '<button type="button" class="nav-add" aria-label="Thêm số liệu">' + PD.icon('add') + '</button>' + btab('taisanvang');
         document.body.appendChild(nav);
         nav.querySelector('.nav-add').addEventListener('click', function () { document.dispatchEvent(new CustomEvent('pd:add')); });
-        // Bấm ra ngoài thì đóng menu tài khoản
+        // Bấm ra ngoài hoặc nhấn Escape thì đóng menu tài khoản
+        function closeAuthMenu(restoreFocus) {
+            var bar = document.getElementById('auth-bar');
+            if (!bar || !bar.classList.contains('open')) return;
+            var inside = bar.contains(document.activeElement);
+            bar.classList.remove('open');
+            var av = bar.querySelector('.avatar');
+            if (av) {
+                av.setAttribute('aria-expanded', 'false');
+                if (restoreFocus && inside) av.focus({ preventScroll: true });
+            }
+        }
         document.addEventListener('click', function (e) {
             var bar = document.getElementById('auth-bar');
-            if (bar && bar.classList.contains('open') && !bar.contains(e.target)) bar.classList.remove('open');
+            if (bar && bar.classList.contains('open') && !bar.contains(e.target)) closeAuthMenu(false);
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeAuthMenu(true);
         });
     };
 

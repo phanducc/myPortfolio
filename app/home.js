@@ -4,9 +4,7 @@
 
   var reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  // 1. Thanh điều hướng tự ẩn khi cuộn xuống + vạch tiến độ cuộn + đánh dấu mục đang xem
-  var lastScroll = 0;
-  var header = document.querySelector('.glass-header');
+  // 1. Vạch tiến độ cuộn + đánh dấu mục đang xem (giữ thanh điều hướng luôn hiển thị)
   var progressEl = document.getElementById('scroll-progress');
   var navTargets = Array.from(document.querySelectorAll('.nav-item[data-section]'));
   var observedSections = navTargets
@@ -15,11 +13,6 @@
 
   function updateScrollUI() {
     var currentScroll = window.scrollY;
-    if (header) {
-      if (currentScroll > lastScroll && currentScroll > 90) header.classList.add('hide');
-      else header.classList.remove('hide');
-    }
-    lastScroll = currentScroll;
 
     if (progressEl) {
       var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -389,7 +382,7 @@
   if (!reduceMotion && 'IntersectionObserver' in window) {
     var vh = window.innerHeight || 800;
     var revealTargets = Array.from(document.querySelectorAll('.slide-left, .slide-right, .slide-up'))
-      .filter(function (el) { return el.getBoundingClientRect().top > vh * 0.92; });
+      .filter(function (el) { return el.getBoundingClientRect().top > vh; });
 
     if (revealTargets.length) {
       var observer = new IntersectionObserver(function (entries) {
@@ -398,12 +391,24 @@
           entry.target.classList.add('is-revealed');
           observer.unobserve(entry.target);
         });
-      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
+      }, { rootMargin: '0px', threshold: 0.01 });
 
       revealTargets.forEach(function (el) {
         el.classList.add('reveal-ready');
         observer.observe(el);
       });
+
+      var revealRemainingAtBottom = function () {
+        if (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 24) return;
+        revealTargets.forEach(function (el) {
+          if (!el.classList.contains('is-revealed')) {
+            el.classList.add('is-revealed');
+            observer.unobserve(el);
+          }
+        });
+        window.removeEventListener('scroll', revealRemainingAtBottom);
+      };
+      window.addEventListener('scroll', revealRemainingAtBottom, { passive: true });
     }
   }
 })();
