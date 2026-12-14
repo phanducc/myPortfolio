@@ -139,7 +139,9 @@ function focusArena() {
 }
 
 function getFocusableInModal() {
-  const scope = isShortcutsOpen() ? shortcutsOverlayEl : panelEl;
+  const scope = isShortcutsOpen()
+    ? shortcutsOverlayEl
+    : (overlayEl && !overlayEl.hidden ? overlayEl : panelEl);
   if (!scope) return [];
   const nodes = scope.querySelectorAll(
     'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -212,6 +214,7 @@ function showPauseOverlay() {
   overlayIconEl.className = 'ico mi mi-play';
   overlayActionLabelEl.textContent = 'Tiếp tục';
   overlayActionBtn.dataset.mode = 'resume';
+  panelEl.scrollTop = 0;
   overlayEl.hidden = false;
   overlayActionBtn.focus({ preventScroll: true });
 }
@@ -232,6 +235,7 @@ function showStageClearOverlay({ stage, nextStage, summary }) {
   overlayIconEl.className = 'ico mi mi-play';
   overlayActionLabelEl.textContent = `Sang Màn ${nextStage}`;
   overlayActionBtn.dataset.mode = 'next-stage';
+  panelEl.scrollTop = 0;
   overlayEl.hidden = false;
   announce(`Hoàn thành Màn ${stage}. ${overlayScoreEl.textContent}.`);
   overlayActionBtn.focus({ preventScroll: true });
@@ -261,6 +265,7 @@ function showEndOverlay(won) {
   overlayIconEl.className = 'ico mi mi-refresh';
   overlayActionLabelEl.textContent = 'Chơi lại';
   overlayActionBtn.dataset.mode = 'restart';
+  panelEl.scrollTop = 0;
   overlayEl.hidden = false;
   overlayActionBtn.focus({ preventScroll: true });
 }
@@ -353,6 +358,7 @@ function openShortcutsOverlay() {
   } else {
     pausedByShortcuts = false;
   }
+  panelEl.scrollTop = 0;
   shortcutsOverlayEl.hidden = false;
   syncUtilButtons();
   playClick();

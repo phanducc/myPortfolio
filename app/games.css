@@ -300,6 +300,7 @@ button.btn { font-family: inherit; cursor: pointer; }
     position: relative;
     width: min(100%, 620px);
     max-height: calc(100dvh - 32px);
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     margin-bottom: 0 !important;
@@ -555,24 +556,28 @@ button.btn { font-family: inherit; cursor: pointer; }
     inset: 0;
     z-index: 20;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
     padding: 20px;
-    border-radius: 14px;
-    background: rgba(8, 7, 13, 0.90);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    border-radius: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgba(8, 7, 13, 0.92);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     border: 0;
-    animation: overlay-fade 220ms ease both;
+    animation: overlay-fade 200ms ease both;
 }
 .game-overlay-card {
+    margin: auto 0;
+    width: min(100%, 340px);
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: 10px;
-    max-width: 300px;
-    animation: card-rise 260ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+    animation: card-rise 240ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
 .game-overlay-title {
     font-size: 1.55rem;
@@ -674,9 +679,14 @@ button.btn { font-family: inherit; cursor: pointer; }
     z-index: 25;
 }
 .game-shortcuts-card {
-    width: 100%;
-    max-width: min(360px, 100%);
+    width: min(100%, 380px);
+    max-width: 100%;
     max-height: 100%;
+    min-height: 0;
+}
+.game-shortcuts-card .game-overlay-title,
+.game-shortcuts-card .game-overlay-actions {
+    flex: none;
 }
 .game-shortcuts-list {
     list-style: none;
@@ -687,8 +697,11 @@ button.btn { font-family: inherit; cursor: pointer; }
     flex-direction: column;
     gap: 6px;
     text-align: left;
+    flex: 0 1 auto;
+    min-height: 0;
     max-height: min(260px, 48dvh);
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .game-shortcut-row {
     display: flex;
@@ -1471,6 +1484,14 @@ button.btn { font-family: inherit; cursor: pointer; }
     .game-modal:fullscreen .game-board-box.is-blocks {
         max-height: clamp(220px, calc(100dvh - 290px), 520px);
     }
+    .game-overlay { padding: 14px; }
+    .game-overlay-card { gap: 8px; }
+    .game-overlay-title { font-size: 1.35rem; }
+    .game-overlay-score { font-size: 1.08rem; }
+    .game-overlay-actions { gap: 8px; margin-top: 4px; }
+    .game-overlay-card .btn { padding: 8px 16px; font-size: 14px; }
+    .game-shortcuts-list { gap: 4px; }
+    .game-shortcut-row { padding: 4px 9px; font-size: 12px; }
 }
 
 @media (max-width: 500px) {

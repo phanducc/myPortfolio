@@ -265,34 +265,6 @@
                 <div class="game-stage-shell">
                     <div class="game-stage-frame" id="game-stage-frame" data-game="2048">
                         <div id="game-stage" class="game-stage" aria-label="Khu vực chơi game"></div>
-
-                        <div id="game-overlay" class="game-overlay" role="region" aria-labelledby="game-overlay-title" hidden>
-                            <div class="game-overlay-card">
-                                <h3 id="game-overlay-title" class="game-overlay-title">Tạm dừng</h3>
-                                <p id="game-overlay-score" class="game-overlay-score" hidden></p>
-                                <p id="game-overlay-record" class="game-overlay-record" hidden></p>
-                                <div class="game-overlay-actions">
-                                    <button type="button" class="btn primary" id="game-overlay-action">
-                                        <span class="ico mi mi-play" id="game-overlay-icon" aria-hidden="true"></span>
-                                        <span id="game-overlay-action-label">Tiếp tục</span>
-                                    </button>
-                                    <button type="button" class="btn secondary" id="game-overlay-close">
-                                        <span class="ico mi mi-games" aria-hidden="true"></span>
-                                        <span>Chọn game khác</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div id="game-shortcuts-overlay" class="game-overlay game-shortcuts-overlay" role="region" aria-labelledby="game-shortcuts-title" hidden>
-                            <div class="game-overlay-card game-shortcuts-card">
-                                <h3 id="game-shortcuts-title" class="game-overlay-title">Phím tắt &amp; điều khiển</h3>
-                                <ul class="game-shortcuts-list" id="game-shortcuts-list"></ul>
-                                <div class="game-overlay-actions">
-                                    <button type="button" class="btn primary" id="btn-shortcuts-close">Đã hiểu</button>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -313,6 +285,34 @@
                         <button type="button" class="game-util-btn" id="btn-shortcuts" aria-expanded="false" aria-controls="game-shortcuts-overlay" aria-label="Phím tắt trò chơi" title="Phím tắt (?)">
                             <span class="ico mi mi-keyboard" aria-hidden="true"></span>
                         </button>
+                    </div>
+                </div>
+
+                <div id="game-overlay" class="game-overlay" role="region" aria-labelledby="game-overlay-title" hidden>
+                    <div class="game-overlay-card">
+                        <h3 id="game-overlay-title" class="game-overlay-title">Tạm dừng</h3>
+                        <p id="game-overlay-score" class="game-overlay-score" hidden></p>
+                        <p id="game-overlay-record" class="game-overlay-record" hidden></p>
+                        <div class="game-overlay-actions">
+                            <button type="button" class="btn primary" id="game-overlay-action">
+                                <span class="ico mi mi-play" id="game-overlay-icon" aria-hidden="true"></span>
+                                <span id="game-overlay-action-label">Tiếp tục</span>
+                            </button>
+                            <button type="button" class="btn secondary" id="game-overlay-close">
+                                <span class="ico mi mi-games" aria-hidden="true"></span>
+                                <span>Chọn game khác</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="game-shortcuts-overlay" class="game-overlay game-shortcuts-overlay" role="region" aria-labelledby="game-shortcuts-title" hidden>
+                    <div class="game-overlay-card game-shortcuts-card">
+                        <h3 id="game-shortcuts-title" class="game-overlay-title">Phím tắt &amp; điều khiển</h3>
+                        <ul class="game-shortcuts-list" id="game-shortcuts-list"></ul>
+                        <div class="game-overlay-actions">
+                            <button type="button" class="btn primary" id="btn-shortcuts-close">Đã hiểu</button>
+                        </div>
                     </div>
                 </div>
             </section>
