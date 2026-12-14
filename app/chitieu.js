@@ -21,6 +21,7 @@
         svHist: $('sv-history'), svBody: $('sv-body')
     };
     var chart = null, tcChart = null;
+    var tcToken = 0, chToken = 0;
     var nowYM = PD.today().slice(0, 7);
     var tc = { year: nowYM.slice(0, 4), month: String(+nowYM.slice(5, 7)) };   // thu/chi: năm + tháng ('all' = cả năm)
     var txMonth = '';                    // bảng tổng hợp: 'YYYY-MM' (mặc định tháng mới nhất có dữ liệu) hoặc 'all'
@@ -37,7 +38,11 @@
         return cache.filter(valid).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     };
     var toItem = function (r) { return { id: r.date, data: { date: r.date, cash: r.cash, bank: r.bank } }; };
-    var saveFail = function (e) { say('Lưu thất bại: ' + (e && e.message || e), true); };
+    var saveFail = function (e) {
+        var msg = 'Lưu thất bại: ' + (e && e.message || e);
+        say(msg, true);
+        PD.toast(msg, 'err');
+    };
 
     /* ---------- Tài khoản tiết kiệm: các mốc (từ ngày, số dư), không cần nhập lại mỗi ngày ---------- */
     var svValid = function (s) { return s && PD.isDay(s.date) && isFinite(s.value) && s.value >= 0; };
@@ -123,7 +128,8 @@
         var done = (existed || editing ? 'Đã cập nhật ' : 'Đã lưu ') + 'ngày ' + PD.fmtDay(date) + '.';
         say(done);
         resetForm();
-        if (PD.isMobile()) { sheet.close(); PD.toast(done); }          // điện thoại: đóng khung nhập và báo bằng thông báo ngắn
+        if (PD.isMobile()) sheet.close();
+        PD.toast(done, 'ok');
     });
     el.cancel.addEventListener('click', function () { resetForm(); say(''); if (PD.isMobile()) sheet.close(); });
     var sheet = PD.sheet($('entry-panel'), '#f-cash');
@@ -136,7 +142,9 @@
         var date = b.getAttribute('data-d');
         if (b.getAttribute('data-a') === 'del') {
             if (!confirm('Xoá số liệu ngày ' + PD.fmtDay(date) + '?')) return;
-            PDCloud.remove(COL, date).catch(saveFail);
+            PDCloud.remove(COL, date)
+                .then(function () { PD.toast('Đã xoá ngày ' + PD.fmtDay(date) + '.', 'info'); })
+                .catch(saveFail);
             if (editing === date) resetForm();
         } else {
             var r = rows().filter(function (x) { return x.date === date; })[0];
@@ -157,13 +165,33 @@
         if (h) { var t = h.parentNode, o = t.classList.toggle('open'); h.setAttribute('aria-expanded', o); return; }
         onRowAction(e);
     });
+    $('tx-panel').addEventListener('click', function (e) {
+        if (!e.target.closest('[data-empty-cta="add"]')) return;
+        resetForm(); say('');
+        if (PD.isMobile()) sheet.open();
+        else { $('entry-panel').scrollIntoView({ behavior: PD.reduceMotion() ? 'auto' : 'smooth', block: 'center' }); el.cash.focus(); }
+    });
+
+    function showSkeleton() {
+        el.summary.innerHTML = PD.skeletonTiles(4, true);
+        el.tbody.innerHTML = PD.skeletonRows(7, 4);
+        $('txlist').innerHTML = PD.skeletonCards(4);
+    }
 
     function renderTable(list, resetScroll) {
         if (!list.length) {
             el.txPicker.hidden = true;
             el.txSub.textContent = 'Mới nhất ở trên cùng · đơn vị: đồng';
-            el.tbody.innerHTML = '<tr><td colspan="7" class="none">' + PD.emptyHtml('Chưa có dữ liệu. Nhập số liệu đầu tiên ở phía trên.') + '</td></tr>';
-            $('txlist').innerHTML = PD.emptyHtml('Chưa có dữ liệu. Chạm nút + để nhập số liệu đầu tiên.');
+            el.tbody.innerHTML = '<tr><td colspan="7" class="none">' + PD.emptyHtml('Chưa có dữ liệu thu chi.', {
+                sub: 'Nhập tiền mặt và tiền tài khoản mỗi ngày để xem bảng tổng hợp và biểu đồ.',
+                ctaLabel: 'Nhập số liệu đầu tiên',
+                ctaAction: 'add'
+            }) + '</td></tr>';
+            $('txlist').innerHTML = PD.emptyHtml('Chưa có dữ liệu thu chi.', {
+                sub: 'Chạm nút bên dưới hoặc dấu + để bắt đầu ghi sổ.',
+                ctaLabel: 'Nhập ngay',
+                ctaAction: 'add'
+            });
             return;
         }
         // Các tháng có dữ liệu (mới nhất trước); mặc định hiển thị tháng gần nhất để bảng gọn
@@ -240,13 +268,13 @@
         var avail = '<div class="avail-row"><span class="avail-lb"><b>Tiền sẵn dùng</b> <small>(Tiền mặt + tiền tài khoản)</small></span>' +
             '<b class="avail-val">' + PD.vnd(last.cash + last.bank) + '<span class="cur">đ</span></b></div>';
         // Thanh cơ cấu: tổng tài sản gồm tiền mặt / tài khoản / tiết kiệm bao nhiêu %
-        var parts = [['Tiền mặt', last.cash, '--s1', ''], ['Tiền tài khoản', last.bank, '--s2', ''], ['Tiết kiệm', last.sav, '--s3', '']];
+        var parts = [['Tiền mặt', last.cash, 'c-s1', ''], ['Tiền tài khoản', last.bank, 'c-s2', ''], ['Tiết kiệm', last.sav, 'c-s3', '']];
         var comp = '';
         if (last.total > 0) {
             comp = '<div class="comp"><div class="bar">' + parts.map(function (p) {
-                return p[1] > 0 ? '<i style="--c:var(' + p[2] + ');width:' + (p[1] / last.total * 100).toFixed(2) + '%" title="' + p[0] + '"></i>' : '';
+                return p[1] > 0 ? '<i class="' + p[2] + '" data-pct="' + (p[1] / last.total * 100).toFixed(2) + '" title="' + p[0] + '"></i>' : '';
             }).join('') + '</div><div class="keys">' + parts.map(function (p) {
-                return '<span><i style="--c:var(' + p[2] + ')"></i>' + p[0] + ' <b>' + PD.num(p[1] / last.total * 100, 1) + '%</b></span>';
+                return '<span><i class="' + p[2] + '"></i>' + p[0] + ' <b>' + PD.num(p[1] / last.total * 100, 1) + '%</b></span>';
             }).join('') + '</div></div>';
         }
         PD.setTiles(el.summary, PD.tile({ label: 'Tiền mặt', value: PD.vnd(last.cash), icon: 'wallet' }) +
@@ -279,16 +307,25 @@
         var say2 = function (t, err) { el.svMsg.textContent = t; el.svMsg.className = 'form-msg' + (err ? ' err' : ''); };
         if (isNaN(v)) return say2('Nhập số dư tiết kiệm (có thể là 0).', true);
         if (!PD.isDay(d) || d > PD.today()) return say2('Ngày áp dụng không hợp lệ.', true);
-        PDCloud.put(SV, d, { date: d, value: v }).catch(function (err) { say2('Lưu thất bại: ' + (err && err.message || err), true); });
+        PDCloud.put(SV, d, { date: d, value: v }).catch(function (err) {
+            var em = 'Lưu thất bại: ' + (err && err.message || err);
+            say2(em, true);
+            PD.toast(em, 'err');
+        });
         var msg2 = 'Đã cập nhật số dư tiết kiệm: ' + PD.vnd(v) + ' đ (từ ' + PD.fmtDay(d) + ').';
         say2(msg2);
         el.svValue.value = ''; el.svDate.value = '';
-        if (PD.isMobile()) { $('sv-more').classList.remove('open'); $('sv-toggle').setAttribute('aria-expanded', 'false'); PD.toast(msg2); }
+        if (PD.isMobile()) { $('sv-more').classList.remove('open'); $('sv-toggle').setAttribute('aria-expanded', 'false'); }
+        PD.toast(msg2, 'ok');
     });
     el.svBody.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-d]'); if (!b) return;
         var d = b.getAttribute('data-d');
-        if (confirm('Xoá mốc số dư tiết kiệm từ ngày ' + PD.fmtDay(d) + '?')) PDCloud.remove(SV, d);
+        if (confirm('Xoá mốc số dư tiết kiệm từ ngày ' + PD.fmtDay(d) + '?')) {
+            PDCloud.remove(SV, d)
+                .then(function () { PD.toast('Đã xoá mốc tiết kiệm ngày ' + PD.fmtDay(d) + '.', 'info'); })
+                .catch(function (err) { PD.toast('Xoá thất bại: ' + (err && err.message || err), 'err'); });
+        }
     });
 
     /* ---------- Tổng thu · tổng chi theo tháng ---------- */
@@ -317,6 +354,7 @@
     }
 
     function renderFlows(list) {
+        var token = ++tcToken;
         if (tcChart) { tcChart.destroy(); tcChart = null; }
         // Danh sách năm: các năm có dữ liệu + năm hiện tại
         var years = {}; years[nowYM.slice(0, 4)] = 1;
@@ -350,9 +388,10 @@
         if (T + C > 0) {
             var pt = T / (T + C) * 100, pc = 100 - pt;
             ratio.hidden = false;
-            ratio.innerHTML = '<div class="bar">' + (T > 0 ? '<i style="--c:var(--s1);width:' + pt.toFixed(2) + '%"></i>' : '') + (C > 0 ? '<i class="hatch" style="--c:var(--s2);width:' + pc.toFixed(2) + '%"></i>' : '') +
-                '</div><div class="keys"><span><i style="--c:var(--s1)"></i>Thu <b>' + PD.num(pt, 1) + '%</b></span><span><i class="hatch" style="--c:var(--s2)"></i>Chi <b>' + PD.num(pc, 1) + '%</b></span>' +
+            ratio.innerHTML = '<div class="bar">' + (T > 0 ? '<i class="c-s1" data-pct="' + pt.toFixed(2) + '"></i>' : '') + (C > 0 ? '<i class="hatch c-s2" data-pct="' + pc.toFixed(2) + '"></i>' : '') +
+                '</div><div class="keys"><span><i class="c-s1"></i>Thu <b>' + PD.num(pt, 1) + '%</b></span><span><i class="hatch c-s2"></i>Chi <b>' + PD.num(pc, 1) + '%</b></span>' +
                 (T > 0 ? '<span>Đã chi <b>' + PD.num(C / T * 100, 0) + '%</b> số thu</span>' : '') + '</div>';
+            PD.applyWidths(ratio);
         } else { ratio.hidden = true; ratio.innerHTML = ''; }
 
         if (T === 0 && C === 0) {
@@ -361,10 +400,16 @@
         }
         emptyBox(el.tcBox, $('tc-chart'), '');
         PD.chartWidth(el.tcBox, tc.month === 'all' ? labels.length * 50 + 70 : labels.length * 26 + 70);   // rộng hơn màn hình, trượt ngang để xem
-        tcChart = PD.barChart($('tc-chart'), {
-            labels: labels,
-            datasets: [{ label: 'Thu', color: PD.cssVar('--s1'), data: thu }, { label: 'Chi', color: PD.cssVar('--s2'), hatch: true, data: chi }],
-            tipTitle: function (i) { return tips[i]; }
+        PD.loadChart().then(function () {
+            if (token !== tcToken) return;
+            if (tcChart) { tcChart.destroy(); tcChart = null; }
+            tcChart = PD.barChart($('tc-chart'), {
+                labels: labels,
+                datasets: [{ label: 'Thu', color: PD.cssVar('--s1'), data: thu }, { label: 'Chi', color: PD.cssVar('--s2'), hatch: true, data: chi }],
+                tipTitle: function (i) { return tips[i]; }
+            });
+        }).catch(function () {
+            if (token === tcToken) emptyBox(el.tcBox, $('tc-chart'), 'Không tải được thư viện biểu đồ.');
         });
     }
     // ‹ › chuyển tháng (hoặc năm nếu đang xem cả năm)
@@ -383,6 +428,7 @@
 
     /* ---------- Biểu đồ đường: 30 ngày gần nhất hoặc theo từng tháng ---------- */
     function renderChart(list) {
+        var token = ++chToken;
         if (chart) { chart.destroy(); chart = null; }
         // Các tháng có dữ liệu (mới nhất trước) để chọn
         var months = {}; list.forEach(function (r) { months[r.date.slice(0, 7)] = 1; });
@@ -411,15 +457,21 @@
         }
         emptyBox(el.chartBox, canvas, '');
         PD.chartWidth(el.chartBox, ((PD.dayMs(to) - PD.dayMs(from)) / 86400000 + 1) * 26 + 80);
-        var series = function (label, cssName, key, dash) {
-            return { label: label, color: PD.cssVar(cssName), dash: dash, data: recent.map(function (r) { return { x: PD.dayMs(r.date), y: r[key] }; }) };
-        };
-        chart = PD.lineChart(canvas, {
-            datasets: [(function () { var s = series('Tổng', '--s1', 'total'); s.area = true; return s; })(), series('Tiền mặt', '--s2', 'cash', [8, 5]), series('Tiền tài khoản', '--s3', 'bank', [2, 5])],
-            points: true,
-            xMin: PD.dayMs(from), xMax: PD.dayMs(to), xStep: xStep,
-            xFmt: PD.fmtDM,
-            tipTitle: function (x) { return PD.fmtDay(PD.msToDay(x)); }
+        PD.loadChart().then(function () {
+            if (token !== chToken) return;
+            if (chart) { chart.destroy(); chart = null; }
+            var series = function (label, cssName, key, dash) {
+                return { label: label, color: PD.cssVar(cssName), dash: dash, data: recent.map(function (r) { return { x: PD.dayMs(r.date), y: r[key] }; }) };
+            };
+            chart = PD.lineChart(canvas, {
+                datasets: [(function () { var s = series('Tổng', '--s1', 'total'); s.area = true; return s; })(), series('Tiền mặt', '--s2', 'cash', [8, 5]), series('Tiền tài khoản', '--s3', 'bank', [2, 5])],
+                points: true,
+                xMin: PD.dayMs(from), xMax: PD.dayMs(to), xStep: xStep,
+                xFmt: PD.fmtDM,
+                tipTitle: function (x) { return PD.fmtDay(PD.msToDay(x)); }
+            });
+        }).catch(function () {
+            if (token === chToken) emptyBox(el.chartBox, canvas, 'Không tải được thư viện biểu đồ.');
         });
     }
     el.chRange.addEventListener('change', function () { chRange = el.chRange.value; renderChart(enrich(rows())); });
@@ -469,6 +521,8 @@
 
     PD.auth(function () {
         resetForm();
+        showSkeleton();
+        PD.loadChart().catch(function () { });
         if (unwatch) unwatch();
         unwatch = PDCloud.watch(COL, function (docs) {
             cache = docs;
@@ -485,6 +539,7 @@
         if (unwatch) { unwatch(); unwatch = null; }
         if (unwatchSv) { unwatchSv(); unwatchSv = null; }
         cache = []; svCache = []; txMonth = '';
+        tcToken++; chToken++;
         if (chart) { chart.destroy(); chart = null; }
         if (tcChart) { tcChart.destroy(); tcChart = null; }
     });

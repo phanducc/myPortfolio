@@ -3,13 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#050507">
     <title>Phan Văn Đức | Điện tử nhúng và phát triển web</title>
     <meta name="description" content="Phan Văn Đức, sinh viên Điện tử - Viễn thông. Dự án khoá cửa ESP32 dùng TOTP, CPU 16-bit trên Logisim, máy tính bỏ túi Arduino, game C++ và các ứng dụng web.">
-    <link rel="icon" type="image/webp" href="assets/logo.webp">
-    <link rel="preload" href="assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/fonts/fonts.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="canonical" href="https://phanduc.eu.org/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:site_name" content="PHAN ĐỨC.">
+    <meta property="og:title" content="Phan Văn Đức | Điện tử nhúng và phát triển web">
+    <meta property="og:description" content="Khoá cửa ESP32 dùng TOTP, CPU 16-bit trên Logisim, máy tính bỏ túi Arduino, game C++, góc 8 trò chơi Canvas và ứng dụng web.">
+    <meta property="og:url" content="https://phanduc.eu.org/">
+    <meta property="og:image" content="https://phanduc.eu.org/assets/og-cover.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Phan Văn Đức — Điện tử nhúng, phần cứng và phát triển web">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Phan Văn Đức | Điện tử nhúng và phát triển web">
+    <meta name="twitter:description" content="Dự án phần cứng ESP32, CPU 16-bit, Arduino và ứng dụng web hiện đại.">
+    <meta name="twitter:image" content="https://phanduc.eu.org/assets/og-cover.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/webp" href="/assets/logo-80.webp">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
     <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
@@ -17,7 +36,7 @@
     <header class="glass-header">
         <div class="header-container">
             <a href="#about" class="logo gsap-nav" aria-label="PHAN ĐỨC. — Về đầu trang">
-                <img src="assets/logo.webp" alt="" class="logo-img" width="400" height="360">
+                <img src="/assets/logo-80.webp" alt="" class="logo-img" width="90" height="81">
                 <span>PHAN ĐỨC.</span>
             </a>
             <div class="nav-pill gsap-nav">
@@ -42,8 +61,8 @@
                 <p class="hero-role gsap-hero-left">Sinh viên Điện tử – Viễn thông, làm cả phần cứng lẫn phần mềm</p>
                 <p class="hero-lead gsap-hero-left">Tôi thiết kế mạch, viết firmware cho vi điều khiển và dựng ứng dụng web. Gần đây tôi làm một khoá cửa ESP32 mở bằng mã TOTP, một bộ xử lý 16-bit mô phỏng trên Logisim và ứng dụng ghi sổ thu chi cho chính mình.</p>
                 <div class="hero-buttons gsap-hero-left">
-                    <a href="#projects" class="btn primary">Xem dự án<span class="mi nudge-down" style="--i:url(assets/icons/arrow_downward.svg)" aria-hidden="true"></span></a>
-                    <a href="https://github.com/phanducc" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi" style="--i:url(assets/icons/github.svg)" aria-hidden="true"></span>GitHub</a>
+                    <a href="#projects" class="btn primary">Xem dự án<span class="mi mi-arrow-downward nudge-down" aria-hidden="true"></span></a>
+                    <a href="https://github.com/phanducc" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi mi-github" aria-hidden="true"></span>GitHub</a>
                 </div>
                 <div class="hero-pillars gsap-hero-left">
                     <div class="pillar">
@@ -59,7 +78,7 @@
 
             <div class="hero-media gsap-hero-right">
                 <div class="hero-image-wrapper">
-                    <img src="assets/avatar.webp" alt="Chân dung Phan Văn Đức" width="560" height="747">
+                    <img src="/assets/avatar.webp" alt="Chân dung Phan Văn Đức" width="560" height="747" fetchpriority="high" decoding="async">
                 </div>
             </div>
         </section>
@@ -81,7 +100,7 @@
                 <article class="project-card flagship glass-panel slide-up" data-cat="hardware">
                     <div class="flagship-main">
                         <div class="card-head">
-                            <span class="badge lg"><span class="mi" style="--i:url(assets/icons/lock.svg)" aria-hidden="true"></span></span>
+                            <span class="badge lg"><span class="mi mi-lock" aria-hidden="true"></span></span>
                             <h3>Khoá cửa thông minh ESP32 dùng TOTP</h3>
                         </div>
                         <p>Khoá cửa mở bằng mã 6 số đổi mỗi 30 giây, dùng được với Google Authenticator và nhận diện nhiều người dùng. Mỗi lần mở khoá được ghi lên Google Sheets qua HTTPS. Sơ đồ nguyên lý và mạch in 2 lớp do tôi tự thiết kế trên EasyEDA.</p>
@@ -91,35 +110,44 @@
                         <div class="project-foot">
                             <span class="card-cat">Dự án nổi bật</span>
                             <div class="project-links">
-                                <a href="https://github.com/phanducc/TOTP-Lock" target="_blank" rel="noopener noreferrer" class="btn primary" aria-label="Mã nguồn: Khoá cửa thông minh ESP32 dùng TOTP"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                                <button type="button" class="btn secondary btn-detail" data-project="totp-lock" aria-label="Chi tiết dự án: Khoá cửa thông minh ESP32 dùng TOTP"><span class="mi mi-info" aria-hidden="true"></span>Chi tiết</button>
+                                <a href="https://github.com/phanducc/TOTP-Lock" target="_blank" rel="noopener noreferrer" class="btn primary" aria-label="Mã nguồn: Khoá cửa thông minh ESP32 dùng TOTP"><span class="mi mi-code" aria-hidden="true"></span>Mã nguồn</a>
                             </div>
                         </div>
                     </div>
-                    <div class="flagship-specs">
-                        <dl class="spec-grid">
-                            <div class="spec-item">
-                                <dt>Vi điều khiển</dt>
-                                <dd>ESP32 (C++)</dd>
-                            </div>
-                            <div class="spec-item">
-                                <dt>Xác thực</dt>
-                                <dd>TOTP 6 số (RFC 6238)</dd>
-                            </div>
-                            <div class="spec-item">
-                                <dt>Nhật ký mở khoá</dt>
-                                <dd>Google Sheets qua HTTPS</dd>
-                            </div>
-                            <div class="spec-item">
-                                <dt>Thiết kế mạch</dt>
-                                <dd>Sơ đồ &amp; PCB 2 lớp (EasyEDA)</dd>
-                            </div>
-                        </dl>
+                    <div class="flagship-side">
+                        <div class="project-thumb">
+                            <img src="/assets/projects/totp-lock.webp" alt="Minh hoạ mã TOTP 6 số và sơ đồ mạch PCB ESP32" width="640" height="360" loading="lazy" decoding="async">
+                        </div>
+                        <div class="flagship-specs">
+                            <dl class="spec-grid">
+                                <div class="spec-item">
+                                    <dt>Vi điều khiển</dt>
+                                    <dd>ESP32 (C++)</dd>
+                                </div>
+                                <div class="spec-item">
+                                    <dt>Xác thực</dt>
+                                    <dd>TOTP 6 số (RFC 6238)</dd>
+                                </div>
+                                <div class="spec-item">
+                                    <dt>Nhật ký mở khoá</dt>
+                                    <dd>Google Sheets qua HTTPS</dd>
+                                </div>
+                                <div class="spec-item">
+                                    <dt>Thiết kế mạch</dt>
+                                    <dd>Sơ đồ &amp; PCB 2 lớp (EasyEDA)</dd>
+                                </div>
+                            </dl>
+                        </div>
                     </div>
                 </article>
 
                 <article class="project-card wide glass-panel slide-left" data-cat="hardware">
+                    <div class="project-thumb">
+                        <img src="/assets/projects/cpu-16bit.webp" alt="Sơ đồ khối kiến trúc Harvard CPU 16-bit trên Logisim" width="640" height="360" loading="lazy" decoding="async">
+                    </div>
                     <div class="card-head">
-                        <span class="badge lg"><span class="mi" style="--i:url(assets/icons/developer_board.svg)" aria-hidden="true"></span></span>
+                        <span class="badge lg"><span class="mi mi-board" aria-hidden="true"></span></span>
                         <h3>CPU 16-bit và khoá số 4 chữ số</h3>
                     </div>
                     <p>Bộ xử lý 16-bit kiến trúc Harvard tự thiết kế trên Logisim-evolution: ALU làm được cộng, trừ, AND, OR, cùng ROM lệnh và bộ giải mã điều khiển với 7 lệnh. Chương trình chạy trên nó là một khoá số 4 chữ số BCD: đặt mật mã, so khớp rồi báo mở hoặc khoá bằng đèn LED.</p>
@@ -129,14 +157,18 @@
                     <div class="project-foot">
                         <span class="card-cat">Kiến trúc máy tính</span>
                         <div class="project-links">
-                            <a href="https://github.com/phanducc/16bit-digital-lock-logisim" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: CPU 16-bit và khoá số 4 chữ số"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                            <button type="button" class="btn secondary btn-detail" data-project="cpu-16bit" aria-label="Chi tiết dự án: CPU 16-bit và khoá số 4 chữ số"><span class="mi mi-info" aria-hidden="true"></span>Chi tiết</button>
+                            <a href="https://github.com/phanducc/16bit-digital-lock-logisim" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: CPU 16-bit và khoá số 4 chữ số"><span class="mi mi-code" aria-hidden="true"></span>Mã nguồn</a>
                         </div>
                     </div>
                 </article>
 
                 <article class="project-card medium glass-panel slide-right" data-cat="hardware">
+                    <div class="project-thumb">
+                        <img src="/assets/projects/arduino-calc.webp" alt="Minh hoạ máy tính bỏ túi Arduino Uno với LCD I2C và bàn phím 4x4" width="640" height="360" loading="lazy" decoding="async">
+                    </div>
                     <div class="card-head">
-                        <span class="badge lg"><span class="mi" style="--i:url(assets/icons/calculate.svg)" aria-hidden="true"></span></span>
+                        <span class="badge lg"><span class="mi mi-calculate" aria-hidden="true"></span></span>
                         <h3>Máy tính bỏ túi dùng Arduino</h3>
                     </div>
                     <p>Đồ án môn Thiết kế máy tính bỏ túi. Tính 4 phép tính trên số thực đúng thứ tự ưu tiên nhờ thuật toán Shunting-yard và ký pháp Ba Lan ngược (RPN). Lưu 5 kết quả gần nhất, chặn chia cho 0 và tràn số.</p>
@@ -146,14 +178,18 @@
                     <div class="project-foot">
                         <span class="card-cat">Vi điều khiển</span>
                         <div class="project-links">
-                            <a href="https://github.com/phanducc/mini-calc-atmega328p" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Máy tính bỏ túi dùng Arduino"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                            <button type="button" class="btn secondary btn-detail" data-project="arduino-calc" aria-label="Chi tiết dự án: Máy tính bỏ túi dùng Arduino"><span class="mi mi-info" aria-hidden="true"></span>Chi tiết</button>
+                            <a href="https://github.com/phanducc/mini-calc-atmega328p" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Máy tính bỏ túi dùng Arduino"><span class="mi mi-code" aria-hidden="true"></span>Mã nguồn</a>
                         </div>
                     </div>
                 </article>
 
                 <article class="project-card compact glass-panel slide-up" data-cat="software">
+                    <div class="project-thumb">
+                        <img src="/assets/projects/circle-fight.webp" alt="Minh hoạ màn chơi 2D Circle Fight với SFML và Tiled" width="640" height="360" loading="lazy" decoding="async">
+                    </div>
                     <div class="card-head">
-                        <span class="badge lg"><span class="mi" style="--i:url(assets/icons/sports_esports.svg)" aria-hidden="true"></span></span>
+                        <span class="badge lg"><span class="mi mi-games" aria-hidden="true"></span></span>
                         <h3>Game 2D Circle Fight</h3>
                     </div>
                     <p>Game 2D né chướng ngại vật qua 3 màn, có đồng hồ bấm giờ và bảng kỷ lục. Viết bằng C++ theo hướng đối tượng với SFML, đọc bản đồ thiết kế từ Tiled bằng thư viện tmxlite.</p>
@@ -163,14 +199,18 @@
                     <div class="project-foot">
                         <span class="card-cat">Trò chơi C++</span>
                         <div class="project-links">
-                            <a href="https://github.com/phanducc/circle_fight" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Game 2D Circle Fight"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                            <button type="button" class="btn secondary btn-detail" data-project="circle-fight" aria-label="Chi tiết dự án: Game 2D Circle Fight"><span class="mi mi-info" aria-hidden="true"></span>Chi tiết</button>
+                            <a href="https://github.com/phanducc/circle_fight" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Game 2D Circle Fight"><span class="mi mi-code" aria-hidden="true"></span>Mã nguồn</a>
                         </div>
                     </div>
                 </article>
 
                 <article class="project-card compact glass-panel slide-up" data-cat="software">
+                    <div class="project-thumb">
+                        <img src="/assets/projects/freefilm.webp" alt="Minh hoạ giao diện xem phim trực tuyến Freefilm" width="640" height="360" loading="lazy" decoding="async">
+                    </div>
                     <div class="card-head">
-                        <span class="badge lg"><span class="mi" style="--i:url(assets/icons/movie.svg)" aria-hidden="true"></span></span>
+                        <span class="badge lg"><span class="mi mi-movie" aria-hidden="true"></span></span>
                         <h3>Freefilm</h3>
                     </div>
                     <p>Website xem phim trực tuyến lấy dữ liệu từ API bên thứ ba, tối ưu tốc độ tải và chạy trên Cloudflare.</p>
@@ -180,14 +220,18 @@
                     <div class="project-foot">
                         <span class="card-cat">Ứng dụng web</span>
                         <div class="project-links">
-                            <a href="https://freefilm.pp.ua" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Xem web Freefilm">Xem web<span class="mi nudge-out" style="--i:url(assets/icons/arrow_outward.svg)" aria-hidden="true"></span></a>
+                            <button type="button" class="btn secondary btn-detail" data-project="freefilm" aria-label="Chi tiết dự án: Freefilm"><span class="mi mi-info" aria-hidden="true"></span>Chi tiết</button>
+                            <a href="https://freefilm.pp.ua" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Xem web Freefilm">Xem web<span class="mi mi-arrow-outward nudge-out" aria-hidden="true"></span></a>
                         </div>
                     </div>
                 </article>
 
                 <article class="project-card compact glass-panel slide-up" data-cat="software">
+                    <div class="project-thumb">
+                        <img src="/assets/projects/portfolio-app.webp" alt="Minh hoạ biểu đồ tài sản và theo dõi vàng SJC" width="640" height="360" loading="lazy" decoding="async">
+                    </div>
                     <div class="card-head">
-                        <span class="badge lg"><span class="mi" style="--i:url(assets/icons/insights.svg)" aria-hidden="true"></span></span>
+                        <span class="badge lg"><span class="mi mi-insights" aria-hidden="true"></span></span>
                         <h3>Web cá nhân và sổ chi tiêu</h3>
                     </div>
                     <p>Chính trang web này, kèm hai ứng dụng riêng: sổ thu chi theo ngày và theo dõi vàng SJC có tính lãi lỗ. Đăng nhập bằng Google, dữ liệu lưu trên Firestore, giá vàng lấy qua một Cloudflare Worker.</p>
@@ -197,7 +241,8 @@
                     <div class="project-foot">
                         <span class="card-cat">Web &amp; Đám mây</span>
                         <div class="project-links">
-                            <a href="https://github.com/phanducc/myPortfolio" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Web cá nhân và sổ chi tiêu"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span>Mã nguồn</a>
+                            <button type="button" class="btn secondary btn-detail" data-project="portfolio-app" aria-label="Chi tiết dự án: Web cá nhân và sổ chi tiêu"><span class="mi mi-info" aria-hidden="true"></span>Chi tiết</button>
+                            <a href="https://github.com/phanducc/myPortfolio" target="_blank" rel="noopener noreferrer" class="btn secondary" aria-label="Mã nguồn: Web cá nhân và sổ chi tiêu"><span class="mi mi-code" aria-hidden="true"></span>Mã nguồn</a>
                         </div>
                     </div>
                 </article>
@@ -213,19 +258,19 @@
 
                 <div class="skills-list">
                     <div class="skill-row glass-panel slide-right">
-                        <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/memory.svg)" aria-hidden="true"></span></span>Phần cứng và nhúng</h3>
+                        <h3><span class="badge"><span class="mi mi-memory" aria-hidden="true"></span></span>Phần cứng và nhúng</h3>
                         <div class="tags">
                             <span>ESP32</span><span>Arduino (ATmega328P)</span><span>STM32</span><span>Thiết kế sơ đồ và PCB (EasyEDA)</span><span>I2C, PWM, quét ma trận phím</span><span>Mạch số và CPU (Logisim)</span>
                         </div>
                     </div>
                     <div class="skill-row glass-panel slide-right">
-                        <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/code.svg)" aria-hidden="true"></span></span>Lập trình</h3>
+                        <h3><span class="badge"><span class="mi mi-code" aria-hidden="true"></span></span>Lập trình</h3>
                         <div class="tags">
                             <span>C/C++</span><span>Python</span><span>JavaScript</span><span>MATLAB</span><span>Google Apps Script</span>
                         </div>
                     </div>
                     <div class="skill-row glass-panel slide-right">
-                        <h3><span class="badge"><span class="mi" style="--i:url(assets/icons/cloud.svg)" aria-hidden="true"></span></span>Web và đám mây</h3>
+                        <h3><span class="badge"><span class="mi mi-cloud" aria-hidden="true"></span></span>Web và đám mây</h3>
                         <div class="tags">
                             <span>HTML/CSS</span><span>Cloudflare Workers</span><span>Firebase (Auth, Firestore)</span><span>Chart.js</span><span>REST API</span>
                         </div>
@@ -237,33 +282,76 @@
         <section class="games-spotlight" aria-label="Góc trò chơi giải trí">
             <div class="games-banner glass-panel slide-up">
                 <div class="games-banner-copy">
-                    <span class="badge lg"><span class="mi" style="--i:url(assets/icons/sports_esports.svg)" aria-hidden="true"></span></span>
+                    <span class="badge lg"><span class="mi mi-games" aria-hidden="true"></span></span>
                     <div>
                         <h2>8 trò chơi nhỏ viết bằng HTML5 Canvas</h2>
                         <p>2048, Rắn săn mồi, Xếp khối, Dò mìn và nhiều trò chơi đen trắng chạy trực tiếp trên trình duyệt.</p>
                     </div>
                 </div>
-                <a href="/games/" class="btn secondary">Mở góc trò chơi<span class="mi nudge-right" style="--i:url(assets/icons/arrow_forward.svg)" aria-hidden="true"></span></a>
+                <a href="/games/" class="btn secondary">Mở góc trò chơi<span class="mi mi-arrow-forward nudge-right" aria-hidden="true"></span></a>
             </div>
         </section>
 
         <section id="contact" class="contact-section">
             <div class="contact-card glass-panel slide-up">
                 <div class="contact-intro">
-                    <img class="mascot" src="assets/logo.webp" alt="" width="400" height="360">
+                    <img class="mascot" src="/assets/logo-176.webp" alt="" width="176" height="158" loading="lazy" decoding="async">
                     <div>
                         <h2>Có ý tưởng cần làm thành sản phẩm?</h2>
                         <p>Liên hệ trực tiếp để trao đổi về dự án nhúng, phát triển web hoặc cơ hội hợp tác.</p>
                     </div>
                 </div>
                 <div class="social-links">
-                    <a href="mailto:phanduc.2915@gmail.com" class="btn primary"><span class="mi" style="--i:url(assets/icons/mail.svg)" aria-hidden="true"></span>Email</a>
-                    <a href="https://github.com/phanducc" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi" style="--i:url(assets/icons/github.svg)" aria-hidden="true"></span>GitHub</a>
-                    <a href="https://www.facebook.com/phanduc2915/" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi" style="--i:url(assets/icons/facebook.svg)" aria-hidden="true"></span>Facebook</a>
+                    <a href="mailto:phanduc.2915@gmail.com" class="btn primary"><span class="mi mi-mail" aria-hidden="true"></span>Email</a>
+                    <a href="https://github.com/phanducc" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi mi-github" aria-hidden="true"></span>GitHub</a>
+                    <a href="https://www.facebook.com/phanduc2915/" target="_blank" rel="noopener noreferrer" class="btn secondary"><span class="mi mi-facebook" aria-hidden="true"></span>Facebook</a>
                 </div>
             </div>
         </section>
     </main>
+
+    <div class="case-backdrop" id="case-backdrop" hidden>
+        <section class="case-modal" id="case-modal" role="dialog" aria-modal="true" aria-labelledby="case-title" tabindex="-1">
+            <div class="case-head">
+                <div class="case-head-lead">
+                    <span class="badge lg" aria-hidden="true"><span class="mi mi-lock" id="case-icon"></span></span>
+                    <div class="case-head-text">
+                        <p class="case-cat" id="case-cat"></p>
+                        <h2 id="case-title">Chi tiết dự án</h2>
+                    </div>
+                </div>
+                <button type="button" class="case-close" data-case-close aria-label="Đóng chi tiết dự án" title="Đóng">
+                    <span class="mi mi-close" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="case-media">
+                <img id="case-img" src="/assets/projects/totp-lock.webp" alt="" width="640" height="360" decoding="async">
+            </div>
+            <p class="case-summary" id="case-summary"></p>
+            <div class="case-section">
+                <h3>Vấn đề &amp; mục tiêu</h3>
+                <p id="case-problem"></p>
+            </div>
+            <div class="case-section">
+                <h3>Giải pháp kỹ thuật</h3>
+                <ul class="case-list" id="case-highlights"></ul>
+            </div>
+            <div class="case-section">
+                <h3>Thông số chính</h3>
+                <div class="case-specs">
+                    <dl class="spec-grid" id="case-specs"></dl>
+                </div>
+            </div>
+            <div class="tags" id="case-tags"></div>
+            <div class="case-foot">
+                <button type="button" class="btn secondary" data-case-close>Đóng</button>
+                <a id="case-link" href="https://github.com/phanducc" target="_blank" rel="noopener noreferrer" class="btn primary">
+                    <span class="mi mi-code" id="case-link-icon" aria-hidden="true"></span>
+                    <span id="case-link-label">Xem mã nguồn</span>
+                </a>
+            </div>
+        </section>
+    </div>
 
     <footer class="main-footer">
         <div class="footer-content">
@@ -275,142 +363,7 @@
         </div>
     </footer>
 
-    <script src="app/vendor/gsap.min.js"></script>
-    <script src="app/vendor/ScrollTrigger.min.js"></script>
-
-    <script>
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const isNarrow = window.matchMedia('(max-width: 720px)').matches;
-        gsap.registerPlugin(ScrollTrigger);
-        // Người dùng chọn "giảm chuyển động" trong hệ điều hành: bỏ mọi hiệu ứng trượt vào, nội dung hiện sẵn
-        if (reduceMotion) {
-            gsap.from = function () {};
-            gsap.fromTo = function () {};
-        }
-
-        // Thanh điều hướng tự ẩn khi cuộn xuống + vạch tiến độ cuộn + đánh dấu mục đang xem
-        let lastScroll = 0;
-        const header = document.querySelector('.glass-header');
-        const progressEl = document.getElementById('scroll-progress');
-        const navTargets = Array.from(document.querySelectorAll('.nav-item[data-section]'));
-        const observedSections = navTargets
-            .map(link => document.getElementById(link.dataset.section))
-            .filter(Boolean);
-
-        function updateScrollUI() {
-            const currentScroll = window.scrollY;
-            if (currentScroll > lastScroll && currentScroll > 90) {
-                header.classList.add('hide');
-            } else {
-                header.classList.remove('hide');
-            }
-            lastScroll = currentScroll;
-
-            if (progressEl) {
-                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-                const ratio = maxScroll > 0 ? Math.min(Math.max(currentScroll / maxScroll, 0), 1) : 0;
-                progressEl.style.transform = 'scaleX(' + ratio + ')';
-            }
-
-            const marker = currentScroll + window.innerHeight * 0.34;
-            let activeId = observedSections[0] ? observedSections[0].id : 'about';
-            for (const sec of observedSections) {
-                if (sec.offsetTop <= marker) activeId = sec.id;
-            }
-            navTargets.forEach(link => {
-                const isActive = link.dataset.section === activeId;
-                link.classList.toggle('active', isActive);
-                if (isActive) link.setAttribute('aria-current', 'location');
-                else link.removeAttribute('aria-current');
-            });
-        }
-        window.addEventListener('scroll', updateScrollUI, { passive: true });
-        updateScrollUI();
-
-        // Nhịp slide vào phần mở đầu (trái -> phải, đồng bộ)
-        const slideOffset = isNarrow ? 18 : 34;
-        gsap.from('.gsap-nav', { y: -22, opacity: 0, duration: 0.6, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity' });
-        gsap.from('.gsap-hero-left', { x: -slideOffset, opacity: 0, duration: 0.72, stagger: 0.09, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' });
-        gsap.from('.gsap-hero-right', { x: slideOffset, opacity: 0, duration: 0.78, delay: 0.2, ease: 'power3.out', clearProps: 'transform,opacity' });
-
-        // Hiệu ứng slide có hướng khi cuộn tới từng khu vực
-        window.addEventListener('load', () => {
-            if (reduceMotion) return;
-
-            const skillRows = gsap.utils.toArray('.skill-row.slide-right');
-            const compactCards = gsap.utils.toArray('.project-card.compact.slide-up');
-
-            gsap.utils.toArray('.slide-left').forEach(el => {
-                gsap.from(el, {
-                    scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-                    x: -slideOffset, opacity: 0, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity'
-                });
-            });
-
-            gsap.utils.toArray('.slide-right').forEach(el => {
-                const skillIdx = skillRows.indexOf(el);
-                gsap.from(el, {
-                    scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-                    x: slideOffset, opacity: 0, duration: 0.62,
-                    delay: skillIdx >= 0 ? skillIdx * 0.07 : 0,
-                    ease: 'power3.out', clearProps: 'transform,opacity'
-                });
-            });
-
-            gsap.utils.toArray('.slide-up').forEach(el => {
-                const compactIdx = compactCards.indexOf(el);
-                gsap.from(el, {
-                    scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-                    y: 28, opacity: 0, duration: 0.62,
-                    delay: compactIdx >= 0 ? compactIdx * 0.07 : 0,
-                    ease: 'power3.out', clearProps: 'transform,opacity'
-                });
-            });
-
-            ScrollTrigger.refresh();
-        });
-
-        // Lọc dự án theo lĩnh vực kèm hiệu ứng slide nhẹ khi chuyển bộ lọc
-        const filterButtons = document.querySelectorAll('.filter-btn');
-        const projectsGrid = document.getElementById('projects-grid');
-        const projectCards = document.querySelectorAll('#projects-grid .project-card');
-        filterButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const cat = btn.dataset.filter;
-                filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-                projectsGrid.classList.toggle('filter-hardware', cat === 'hardware');
-                const visible = [];
-                projectCards.forEach(card => {
-                    const match = cat === 'all' || card.dataset.cat === cat;
-                    card.hidden = !match;
-                    if (match) {
-                        card.style.opacity = '1';
-                        card.style.transform = 'none';
-                        visible.push(card);
-                    }
-                });
-                if (!reduceMotion) {
-                    gsap.fromTo(
-                        visible,
-                        { y: 18, opacity: 0 },
-                        { y: 0, opacity: 1, duration: 0.38, stagger: 0.055, ease: 'power2.out', clearProps: 'transform,opacity' }
-                    );
-                    ScrollTrigger.refresh();
-                }
-            });
-        });
-
-        // Cuộn mượt có kiểm tra phần tử đích và tôn trọng "giảm chuyển động"
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                const id = this.getAttribute('href');
-                if (!id || id === '#') return;
-                const target = document.querySelector(id);
-                if (!target) return;
-                e.preventDefault();
-                target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-            });
-        });
-    </script>
+    <script defer src="/app/home.js"></script>
+    <script defer src="/app/sw-register.js"></script>
 </body>
 </html>

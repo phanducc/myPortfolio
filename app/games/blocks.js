@@ -188,10 +188,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     return state.bag.pop();
   }
 
-  function pushHud() {
+  function pushHud(silentScore = false) {
     stage.setPromptVisible(!state.started && !state.over);
     onHudUpdate({
       score: state.score,
+      silentScore,
       stats: [
         { label: 'Cấp', value: getLevel() },
         { label: 'Hàng', value: state.lines },
@@ -312,7 +313,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     pushHud();
   }
 
-  function lockPiece() {
+  function lockPiece(silentScore = false) {
     const p = state.current;
     if (!p) return;
     for (let r = 0; r < p.mat.length; r++) {
@@ -348,7 +349,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
 
     spawnPiece();
-    pushHud();
+    pushHud(silentScore);
   }
 
   function softDrop() {
@@ -357,9 +358,9 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.current.y += 1;
       state.score += 1;
       state.dropAcc = 0;
-      pushHud();
+      pushHud(true);
     } else {
-      lockPiece();
+      lockPiece(true);
     }
   }
 
@@ -388,7 +389,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
     state.score += dist * 2;
     state.dropAcc = 0;
-    lockPiece();
+    lockPiece(true);
   }
 
   function ghostY() {

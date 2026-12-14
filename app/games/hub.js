@@ -1,9 +1,28 @@
 // Bộ điều phối trang /games/: hiển thị bảng chọn 8 trò chơi, bật cửa sổ popup khi chọn game, quản lý vòng đời module, HUD và kỷ lục localStorage.
 
 import { CATALOG, findGameByHash, isBetterMetric } from './catalog.js';
+import {
+  isSoundEnabled,
+  toggleSound,
+  isHapticEnabled,
+  toggleHaptic,
+  unlockAudio,
+  playScore,
+  playRecord,
+  playStage,
+  playOver,
+  playClick,
+  playPause,
+} from './sound.js';
 
 const STORAGE_PREFIX = 'pd_game_best_';
 const DEFAULT_TITLE = 'Trò chơi | Phan Đức';
+const GLOBAL_SHORTCUTS = Object.freeze([
+  { keys: 'M', desc: 'Bật / tắt âm thanh' },
+  { keys: 'F', desc: 'Toàn màn hình' },
+  { keys: '?', desc: 'Hiện / ẩn bảng phím tắt' },
+  { keys: 'Esc', desc: 'Tạm dừng / Đóng cửa sổ' },
+]);
 
 const MODULES = {
   '2048': () => import('./g2048.js'),
@@ -77,6 +96,13 @@ const overlayActionBtn = document.getElementById('game-overlay-action');
 const overlayCloseBtn = document.getElementById('game-overlay-close');
 const overlayIconEl = document.getElementById('game-overlay-icon');
 const overlayActionLabelEl = document.getElementById('game-overlay-action-label');
+const shortcutsOverlayEl = document.getElementById('game-shortcuts-overlay');
+const shortcutsListEl = document.getElementById('game-shortcuts-list');
+const btnShortcutsClose = document.getElementById('btn-shortcuts-close');
+const btnSound = document.getElementById('btn-sound');
+const btnHaptic = document.getElementById('btn-haptic');
+const btnFullscreen = document.getElementById('btn-fullscreen');
+const btnShortcuts = document.getElementById('btn-shortcuts');
 const liveEl = document.getElementById('game-live');
 const gamesNavLink = document.querySelector('.games-top-nav a.active');
 
@@ -85,6 +111,9 @@ let activeHandle = null;
 let mountToken = 0;
 let lastTriggerEl = null;
 let backdropPointerDown = false;
+let cssFullscreen = false;
+let pausedByShortcuts = false;
+let playedRecordSfxThisRound = false;
 
 let savedBest = 0;
 let roundStartBest = 0;
@@ -110,7 +139,9 @@ function focusArena() {
 }
 
 function getFocusableInModal() {
-  const nodes = panelEl.querySelectorAll(
+  const scope = isShortcutsOpen() ? shortcutsOverlayEl : panelEl;
+  if (!scope) return [];
+  const nodes = scope.querySelectorAll(
     'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
   );
   return Array.from(nodes).filter((el) => el.offsetParent !== null && !el.closest('[hidden]'));
@@ -234,8 +265,121 @@ function showEndOverlay(won) {
   overlayActionBtn.focus({ preventScroll: true });
 }
 
+function isShortcutsOpen() {
+  return Boolean(shortcutsOverlayEl && !shortcutsOverlayEl.hidden);
+}
+
+function syncUtilButtons() {
+  if (btnSound) {
+    const soundOn = isSoundEnabled();
+    btnSound.setAttribute('aria-pressed', String(soundOn));
+    btnSound.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    const ico = btnSound.querySelector('.ico');
+    if (ico) ico.className = `ico mi ${soundOn ? 'mi-volume-up' : 'mi-volume-off'}`;
+  }
+  if (btnHaptic) {
+    const hapticOn = isHapticEnabled();
+    btnHaptic.setAttribute('aria-pressed', String(hapticOn));
+    btnHaptic.setAttribute('aria-label', hapticOn ? 'Tắt phản hồi rung' : 'Bật phản hồi rung');
+  }
+  if (btnFullscreen) {
+    const fsOn = document.fullscreenElement === panelEl || cssFullscreen;
+    backdropEl.classList.toggle('is-fullscreen', fsOn);
+    panelEl.classList.toggle('is-fullscreen', fsOn);
+    btnFullscreen.setAttribute('aria-pressed', String(fsOn));
+    btnFullscreen.setAttribute('aria-label', fsOn ? 'Thoát toàn màn hình' : 'Toàn màn hình');
+    const ico = btnFullscreen.querySelector('.ico');
+    if (ico) ico.className = `ico mi ${fsOn ? 'mi-fullscreen-exit' : 'mi-fullscreen'}`;
+  }
+  if (btnShortcuts) {
+    const open = isShortcutsOpen();
+    btnShortcuts.setAttribute('aria-expanded', String(open));
+    btnShortcuts.setAttribute('aria-pressed', String(open));
+  }
+}
+
+function renderShortcuts(meta) {
+  if (!shortcutsListEl) return;
+  shortcutsListEl.textContent = '';
+  const items = [...(meta && Array.isArray(meta.shortcuts) ? meta.shortcuts : []), ...GLOBAL_SHORTCUTS];
+  for (const item of items) {
+    const li = document.createElement('li');
+    li.className = 'game-shortcut-row';
+    const desc = document.createElement('span');
+    desc.textContent = item.desc;
+    const key = document.createElement('kbd');
+    key.className = 'game-shortcut-key';
+    key.textContent = item.keys;
+    li.append(desc, key);
+    shortcutsListEl.appendChild(li);
+  }
+}
+
+async function exitFullscreen() {
+  cssFullscreen = false;
+  if (document.fullscreenElement === panelEl && typeof document.exitFullscreen === 'function') {
+    try {
+      await document.exitFullscreen();
+    } catch { /* bỏ qua */ }
+  }
+  syncUtilButtons();
+}
+
+async function toggleFullscreen() {
+  const isFs = document.fullscreenElement === panelEl || cssFullscreen;
+  if (isFs) {
+    await exitFullscreen();
+    playClick();
+    return;
+  }
+  if (typeof panelEl.requestFullscreen === 'function') {
+    try {
+      await panelEl.requestFullscreen();
+      syncUtilButtons();
+      playClick();
+      return;
+    } catch { /* fallback sang chế độ CSS toàn màn hình */ }
+  }
+  cssFullscreen = true;
+  syncUtilButtons();
+  playClick();
+}
+
+function openShortcutsOverlay() {
+  if (!shortcutsOverlayEl || isShortcutsOpen()) return;
+  if (activeMeta && activeMeta.realTime && hudState.isPlaying && !hudState.isPaused) {
+    pausedByShortcuts = true;
+    pauseActive({ silent: true });
+  } else {
+    pausedByShortcuts = false;
+  }
+  shortcutsOverlayEl.hidden = false;
+  syncUtilButtons();
+  playClick();
+  if (btnShortcutsClose) btnShortcutsClose.focus({ preventScroll: true });
+}
+
+function closeShortcutsOverlay({ restoreFocus = true, resumeIfAutoPaused = true } = {}) {
+  if (!shortcutsOverlayEl || shortcutsOverlayEl.hidden) return;
+  shortcutsOverlayEl.hidden = true;
+  syncUtilButtons();
+  playClick();
+  const shouldResume = resumeIfAutoPaused && pausedByShortcuts;
+  pausedByShortcuts = false;
+  if (shouldResume && hudState.isPaused) {
+    resumeActive({ silent: true });
+    return;
+  }
+  if (restoreFocus && btnShortcuts && btnShortcuts.offsetParent !== null) {
+    btnShortcuts.focus({ preventScroll: true });
+  } else if (restoreFocus) {
+    focusArena();
+  }
+}
+
 function syncHud(update = {}) {
   if (!activeMeta) return;
+  const wasNewRecord = hasNewRecord;
   let bumped = false;
   if (typeof update.score === 'number') {
     if (update.score > metricValue && update.score > 0) bumped = true;
@@ -257,6 +401,15 @@ function syncHud(update = {}) {
   }
   bestValEl.textContent = displayBest();
   bestTileEl.classList.toggle('is-record', hasNewRecord);
+
+  if (bumped && !hudState.isOver && !hudState.stageClear) {
+    if (!wasNewRecord && hasNewRecord && roundStartBest > 0 && !playedRecordSfxThisRound) {
+      playedRecordSfxThisRound = true;
+      playRecord();
+    } else if (!update.silentScore) {
+      playScore();
+    }
+  }
 
   if (Array.isArray(update.stats)) {
     renderExtras(update.stats);
@@ -292,8 +445,10 @@ function unmountActive() {
   }
   activeHandle = null;
   stageContinueCb = null;
+  pausedByShortcuts = false;
   stageEl.textContent = '';
   overlayEl.hidden = true;
+  if (shortcutsOverlayEl) shortcutsOverlayEl.hidden = true;
 }
 
 function closeGame({ clearHash = true, restoreFocus = true } = {}) {
@@ -304,9 +459,11 @@ function closeGame({ clearHash = true, restoreFocus = true } = {}) {
   activeMeta = null;
   hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
 
+  exitFullscreen();
   backdropEl.hidden = true;
   document.body.classList.remove('no-scroll');
   document.title = DEFAULT_TITLE;
+  syncUtilButtons();
 
   if (clearHash && window.location.hash) {
     try {
@@ -326,6 +483,7 @@ function closeGame({ clearHash = true, restoreFocus = true } = {}) {
 
 async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
   if (!meta) return;
+  unlockAudio();
   lastTriggerEl = triggerEl || document.getElementById(`card-${meta.id}`) || lastTriggerEl;
 
   if (isModalOpen() && activeMeta && activeMeta.id === meta.id && activeHandle) {
@@ -341,6 +499,7 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
   roundStartBest = savedBest;
   metricValue = 0;
   hasNewRecord = false;
+  playedRecordSfxThisRound = false;
   hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
 
   panelEl.dataset.game = meta.id;
@@ -353,11 +512,13 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
   subtitleEl.textContent = meta.subtitle;
   metricLabelEl.textContent = meta.metricLabel;
   controlsHintEl.textContent = meta.controlsHint;
+  renderShortcuts(meta);
   document.title = `${meta.title} | ${DEFAULT_TITLE}`;
 
   backdropEl.hidden = false;
   document.body.classList.add('no-scroll');
   panelEl.scrollTop = 0;
+  syncUtilButtons();
 
   if (!prefersReducedMotion()) {
     panelEl.classList.remove('is-opening');
@@ -375,6 +536,7 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
 
   renderExtras([]);
   syncHud({ score: 0, stats: [], isPlaying: false, isPaused: false, isGameOver: false, won: false });
+  playClick();
   focusArena();
 
   const loader = MODULES[meta.id];
@@ -397,6 +559,7 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
         hudState.isPlaying = false;
         stageContinueCb = onContinue;
         syncHud({ score: metricValue, isPlaying: false, isPaused: false, isGameOver: false });
+        playStage();
         showStageClearOverlay({ stage, nextStage, summary });
       },
       onGameOver(finalValue, opts = {}) {
@@ -408,6 +571,11 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
         const isLower = activeMeta.recordMode === 'lower-is-better';
         commitRecord(metricValue, { onlyOnWin: isLower, won });
         syncHud({ isGameOver: true, isPlaying: false, isPaused: false, won });
+        if (won || (activeMeta.recordMode === 'higher-is-better' && hasNewRecord && roundStartBest > 0)) {
+          playRecord();
+        } else {
+          playOver();
+        }
       },
       getPalette,
     });
@@ -431,33 +599,41 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
   }
 }
 
-function pauseActive() {
+function pauseActive({ silent = false } = {}) {
   if (!activeMeta || !activeMeta.realTime || !activeHandle) return;
   if (activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
   if (hudState.isPlaying && typeof activeHandle.pause === 'function') {
     activeHandle.pause();
+    if (!silent) playPause();
   }
 }
 
-function resumeActive() {
+function resumeActive({ silent = false } = {}) {
   if (!activeHandle || typeof activeHandle.resume !== 'function') return;
   if (hudState.isPaused) {
     activeHandle.resume();
+    if (!silent) playPause();
     focusArena();
   }
 }
 
 function restartActive() {
   if (!activeMeta || !activeHandle) return;
+  unlockAudio();
   if (activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
   roundStartBest = savedBest;
   metricValue = 0;
   hasNewRecord = false;
+  playedRecordSfxThisRound = false;
+  pausedByShortcuts = false;
   stageContinueCb = null;
   hudState = { isPlaying: false, isPaused: false, isOver: false, didWin: false, stageClear: false };
   overlayEl.hidden = true;
+  if (shortcutsOverlayEl) shortcutsOverlayEl.hidden = true;
+  syncUtilButtons();
   syncHud({ score: 0, isPlaying: false, isPaused: false, isGameOver: false, won: false });
   activeHandle.restart();
+  playClick();
   focusArena();
 }
 
@@ -468,10 +644,43 @@ gridEl.addEventListener('click', (e) => {
   if (meta) openGame(meta, { pushHash: true, triggerEl: card });
 });
 
-btnPause.addEventListener('click', pauseActive);
+panelEl.addEventListener('pointerdown', () => { unlockAudio(); });
+panelEl.addEventListener('keydown', () => { unlockAudio(); });
+
+btnPause.addEventListener('click', () => pauseActive());
 btnRestart.addEventListener('click', restartActive);
 btnClose.addEventListener('click', () => closeGame());
 overlayCloseBtn.addEventListener('click', () => closeGame());
+
+if (btnSound) {
+  btnSound.addEventListener('click', () => {
+    const on = toggleSound();
+    syncUtilButtons();
+    if (on) playClick();
+    announce(on ? 'Đã bật âm thanh.' : 'Đã tắt âm thanh.');
+  });
+}
+if (btnHaptic) {
+  btnHaptic.addEventListener('click', () => {
+    const on = toggleHaptic();
+    syncUtilButtons();
+    playClick();
+    announce(on ? 'Đã bật phản hồi rung.' : 'Đã tắt phản hồi rung.');
+  });
+}
+if (btnFullscreen) {
+  btnFullscreen.addEventListener('click', () => { toggleFullscreen(); });
+}
+if (btnShortcuts) {
+  btnShortcuts.addEventListener('click', () => {
+    if (isShortcutsOpen()) closeShortcutsOverlay();
+    else openShortcutsOverlay();
+  });
+}
+if (btnShortcutsClose) {
+  btnShortcutsClose.addEventListener('click', () => closeShortcutsOverlay());
+}
+document.addEventListener('fullscreenchange', syncUtilButtons);
 
 backdropEl.addEventListener('pointerdown', (e) => {
   backdropPointerDown = e.target === backdropEl;
@@ -501,6 +710,7 @@ overlayActionBtn.addEventListener('click', () => {
     stageContinueCb = null;
     hudState.stageClear = false;
     overlayEl.hidden = true;
+    playClick();
     fn();
     focusArena();
   } else {
@@ -531,13 +741,15 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.defaultPrevented) return;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (activeMeta && activeMeta.realTime && hudState.isPlaying) {
+    if (isShortcutsOpen()) {
+      closeShortcutsOverlay();
+    } else if (activeMeta && activeMeta.realTime && hudState.isPlaying) {
       pauseActive();
     } else {
       closeGame();
@@ -545,8 +757,46 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (isShortcutsOpen()) closeShortcutsOverlay();
+    else openShortcutsOverlay();
+    return;
+  }
+
+  if (isShortcutsOpen()) {
+    if (!['Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) {
+      e.preventDefault();
+    }
+    e.stopImmediatePropagation();
+    return;
+  }
+
+  if (e.key === 'm' || e.key === 'M') {
+    e.preventDefault();
+    const on = toggleSound();
+    syncUtilButtons();
+    if (on) playClick();
+    announce(on ? 'Đã bật âm thanh.' : 'Đã tắt âm thanh.');
+    return;
+  }
+
+  if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    toggleFullscreen();
+    return;
+  }
+
+  if (e.key === 'r' || e.key === 'R') {
+    e.preventDefault();
+    restartActive();
+    return;
+  }
+
   if (e.key === 'p' || e.key === 'P') {
     if (!activeMeta || !activeMeta.realTime) return;
+    if (isShortcutsOpen()) closeShortcutsOverlay({ restoreFocus: false, resumeIfAutoPaused: false });
     if (hudState.isPlaying) {
       e.preventDefault();
       pauseActive();
@@ -568,7 +818,7 @@ window.addEventListener('hashchange', () => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    pauseActive();
+    pauseActive({ silent: true });
     if (activeMeta && activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
   }
 });
@@ -577,6 +827,7 @@ window.addEventListener('pagehide', () => {
   if (activeMeta && activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
 });
 
+syncUtilButtons();
 refreshLauncherRecords();
 
 const initialMeta = findGameByHash(window.location.hash);

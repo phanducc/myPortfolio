@@ -23,7 +23,7 @@
     var editing = null;
     var lotsMonth = '';                  // bảng các lần mua: 'YYYY-MM' (mặc định tháng mới nhất) hoặc 'all'
     var plMonth = '';                    // bảng chi tiết lãi lỗ: 'YYYY-MM' (mặc định tháng mới nhất) hoặc 'all'
-    var histChart = null;
+    var histChart = null, histToken = 0;
     var cache = [];                      // các lần mua mới nhất từ Firestore
     var unwatch = null, sjcTimer = null;
     var sjc = { ring: null, updatedAt: '', hist: null, error: '' };
@@ -39,7 +39,11 @@
     };
     var cost = function (l) { return Math.round(l.chi * l.price); };
     var toItem = function (l) { return { id: l.id, data: { date: l.date, chi: l.chi, price: l.price } }; };
-    var saveFail = function (e) { say('Lưu thất bại: ' + (e && e.message || e), true); };
+    var saveFail = function (e) {
+        var msg = 'Lưu thất bại: ' + (e && e.message || e);
+        say(msg, true);
+        PD.toast(msg, 'err');
+    };
     var newId = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
 
     /* ===================== Form nhập ===================== */
@@ -87,7 +91,8 @@
         var done = (editing ? 'Đã cập nhật' : 'Đã thêm') + ' lần mua ngày ' + PD.fmtDay(date) + '.';
         say(done);
         resetForm();
-        if (PD.isMobile()) { sheet.close(); PD.toast(done); }
+        if (PD.isMobile()) sheet.close();
+        PD.toast(done, 'ok');
     });
     el.cancel.addEventListener('click', function () { resetForm(); say(''); if (PD.isMobile()) sheet.close(); });
     var sheet = PD.sheet($('entry-panel'), '#f-qty');
@@ -101,7 +106,9 @@
         if (!lot) return;
         if (b.getAttribute('data-a') === 'del') {
             if (!confirm('Xoá lần mua ngày ' + PD.fmtDay(lot.date) + ' (' + PD.num(lot.chi, 3) + ' chỉ)?')) return;
-            PDCloud.remove(COL, id).catch(saveFail);
+            PDCloud.remove(COL, id)
+                .then(function () { PD.toast('Đã xoá lần mua ngày ' + PD.fmtDay(lot.date) + '.', 'info'); })
+                .catch(saveFail);
             if (editing === id) resetForm();
         } else {
             editing = id;
@@ -122,6 +129,18 @@
         if (h) { var o = h.parentNode.classList.toggle('open'); h.setAttribute('aria-expanded', o); return; }
         onLotAction(e);
     });
+    $('lots-panel').addEventListener('click', function (e) {
+        if (!e.target.closest('[data-empty-cta="add"]')) return;
+        resetForm(); say('');
+        if (PD.isMobile()) sheet.open();
+        else { $('entry-panel').scrollIntoView({ behavior: PD.reduceMotion() ? 'auto' : 'smooth', block: 'center' }); el.qty.focus(); }
+    });
+
+    function showLotSkeleton() {
+        $('summary').innerHTML = PD.skeletonTiles(3);
+        $('lots-body').innerHTML = PD.skeletonRows(5, 4);
+        $('lots-list').innerHTML = PD.skeletonCards(4);
+    }
 
     /* ===================== Bảng + tóm tắt + bộ lọc theo tháng ===================== */
     function totals(list) {
@@ -172,8 +191,16 @@
         if (!list.length) {
             el.lotsPicker.hidden = true;
             el.lotsSub.textContent = 'Mới nhất ở trên cùng';
-            body.innerHTML = '<tr><td colspan="5" class="none">' + PD.emptyHtml('Chưa có lần mua nào. Nhập lần mua đầu tiên ở phía trên.') + '</td></tr>';
-            $('lots-list').innerHTML = PD.emptyHtml('Chưa có lần mua nào. Chạm nút + để nhập lần mua đầu tiên.');
+            body.innerHTML = '<tr><td colspan="5" class="none">' + PD.emptyHtml('Chưa có lần mua nào.', {
+                sub: 'Nhập lần mua vàng đầu tiên ở phía trên để theo dõi giá vốn và lãi lỗ.',
+                ctaLabel: 'Thêm lần mua đầu tiên',
+                ctaAction: 'add'
+            }) + '</td></tr>';
+            $('lots-list').innerHTML = PD.emptyHtml('Chưa có lần mua nào.', {
+                sub: 'Chạm nút bên dưới hoặc dấu + để thêm lần mua đầu tiên.',
+                ctaLabel: 'Thêm ngay',
+                ctaAction: 'add'
+            });
             foot.innerHTML = '';
             $('summary').innerHTML = '';
             return;
@@ -205,7 +232,7 @@
                 '<span class="tx-date">' + PD.fmtDay(l.date) + '</span>' +
                 '<span class="tx-total">' + PD.vnd(cost(l)) + '<span class="cur">đ</span></span>' +
                 '<span class="tx-sub"><span>' + PD.num(l.chi, 3) + ' chỉ × ' + PD.vnd(l.price) + ' đ/chỉ</span>' + PD.icon('chev', 'tx-chev') + '</span></button>' +
-                '<div class="tx-detail"><div class="tx-in"><div class="tx-act" style="margin-top:12px"><button type="button" class="btn secondary" data-a="edit" data-id="' + PD.esc(l.id) + '" aria-label="Sửa lần mua ngày ' + PD.fmtDay(l.date) + '">' + PD.icon('edit') + 'Sửa</button>' +
+                '<div class="tx-detail"><div class="tx-in"><div class="tx-act"><button type="button" class="btn secondary" data-a="edit" data-id="' + PD.esc(l.id) + '" aria-label="Sửa lần mua ngày ' + PD.fmtDay(l.date) + '">' + PD.icon('edit') + 'Sửa</button>' +
                 '<button type="button" class="btn secondary" data-a="del" data-id="' + PD.esc(l.id) + '" aria-label="Xoá lần mua ngày ' + PD.fmtDay(l.date) + '">' + PD.icon('del') + 'Xoá</button></div></div></div></div>';
         });
         body.innerHTML = rowsHtml;
@@ -214,7 +241,7 @@
         var footLabel = lotsMonth === 'all'
             ? 'Tổng (' + view.length + ' lần)'
             : 'Tổng ' + PD.monthLabel(lotsMonth).toLowerCase() + ' (' + view.length + ' lần)';
-        foot.innerHTML = '<tr><td>' + footLabel + '</td><td>' + PD.num(tv.chi, 3) + '</td><td>' + PD.vnd(tv.avg) + ' <span style="font-weight:400;color:var(--ink-3)">(bình quân)</span></td><td>' + PD.vnd(tv.cost) + '</td><td></td></tr>';
+        foot.innerHTML = '<tr><td>' + footLabel + '</td><td>' + PD.num(tv.chi, 3) + '</td><td>' + PD.vnd(tv.avg) + ' <span class="avg-note">(bình quân)</span></td><td>' + PD.vnd(tv.cost) + '</td><td></td></tr>';
         if (resetScroll) {
             var wrap = body.closest('.tbl-wrap');
             if (wrap) wrap.scrollTop = 0;
@@ -244,9 +271,11 @@
         });
     }
 
-    function loadSjc() {
+    function loadSjc(manual) {
         var btn = $('sjc-reload');
         btn.disabled = true;
+        sjc.loading = true;
+        if (!sjc.ring) renderSjc();
         return Promise.all([
             getJson(API + '/current?ids=' + RING_ID),
             getJson(API + '/history?id=' + HIST_ID + '&days=' + DAYS)
@@ -258,8 +287,13 @@
         }).catch(function (e) {
             sjc.error = e.message;
         }).then(function () {
+            sjc.loading = false;
             btn.disabled = false;
             renderSjc(); renderHist(); renderPL();
+            if (manual === true) {
+                if (sjc.error) PD.toast('Không tải được giá SJC: ' + sjc.error, 'err');
+                else PD.toast('Đã cập nhật giá vàng SJC.', 'ok');
+            }
         });
     }
 
@@ -269,8 +303,9 @@
         err.textContent = sjc.error ? 'Không tải được giá SJC (' + sjc.error + '). Bạn vẫn có thể nhập giá tự nhập ở phần Tính lãi lỗ.' : '';
         var sub = $('sjc-sub'), tiles = $('sjc-tiles');
         if (!sjc.ring) {
-            sub.textContent = sjc.error ? 'Chưa có dữ liệu giá' : 'Đang tải giá…';
-            tiles.innerHTML = '';
+            var waiting = Boolean(sjc.loading && !sjc.error);
+            sub.textContent = waiting ? 'Đang tải giá…' : 'Chưa có dữ liệu giá';
+            tiles.innerHTML = waiting ? PD.skeletonTiles(2) : '';
             return;
         }
         sub.textContent = 'Cập nhật lúc ' + sjc.updatedAt + ' · đơn vị: đ/lượng (1 lượng = 10 chỉ)';
@@ -279,6 +314,7 @@
     }
 
     function renderHist() {
+        var token = ++histToken;
         if (histChart) { histChart.destroy(); histChart = null; }
         var h = sjc.hist, pts = h && h.points || [];
         var box = $('hist-box'), canvas = $('hist-chart');
@@ -301,14 +337,26 @@
         PD.chartWidth(box, DAYS * 26 + 80);        // rộng hơn màn hình, trượt ngang để xem
         var first = pts[0], last = pts[pts.length - 1], dlt = last.sell - first.sell;
         $('hist-change').innerHTML = 'Giá bán ra ' + DAYS + ' ngày qua: <b>' + PD.delta(dlt, ' đ') + ' (' + PD.pct(dlt / first.sell * 100) + ')</b> · từ ' + PD.vnd(first.sell) + ' đến ' + PD.vnd(last.sell) + ' đ/lượng';
-        var series = function (label, color, key, dash) {
-            return { label: label, color: color, dash: dash, data: pts.map(function (p) { return { x: p.t, y: p[key] }; }) };
-        };
-        histChart = PD.lineChart(canvas, {
-            datasets: [(function () { var s = series('Bán ra', PD.cssVar('--s1'), 'sell'); s.area = true; return s; })(), series('Mua vào', PD.cssVar('--s2'), 'buy', [8, 5])],
-            xMin: first.t, xMax: last.t,
-            xFmt: function (v) { return PD.fmtStamp(v, false); },
-            tipTitle: function (x) { return PD.fmtStamp(x, true); }
+        PD.loadChart().then(function () {
+            if (token !== histToken) return;
+            if (histChart) { histChart.destroy(); histChart = null; }
+            var series = function (label, color, key, dash) {
+                return { label: label, color: color, dash: dash, data: pts.map(function (p) { return { x: p.t, y: p[key] }; }) };
+            };
+            histChart = PD.lineChart(canvas, {
+                datasets: [(function () { var s = series('Bán ra', PD.cssVar('--s1'), 'sell'); s.area = true; return s; })(), series('Mua vào', PD.cssVar('--s2'), 'buy', [8, 5])],
+                xMin: first.t, xMax: last.t,
+                xFmt: function (v) { return PD.fmtStamp(v, false); },
+                tipTitle: function (x) { return PD.fmtStamp(x, true); }
+            });
+        }).catch(function () {
+            if (token !== histToken) return;
+            canvas.style.display = 'none';
+            var d2 = document.createElement('div');
+            d2.className = 'chart-empty';
+            d2.innerHTML = PD.emptyHtml('Không tải được thư viện biểu đồ.');
+            box.appendChild(d2);
+            PD.chartWidth(box, 0);
         });
     }
 
@@ -320,7 +368,7 @@
         this.textContent = showTable ? 'Xem biểu đồ' : 'Xem bảng';
         if (!showTable && histChart) histChart.resize();
     });
-    $('sjc-reload').addEventListener('click', loadSjc);
+    $('sjc-reload').addEventListener('click', function () { loadSjc(true); });
 
     /* ===================== Lãi lỗ ===================== */
     var manual = $('pl-manual');
@@ -420,6 +468,8 @@
 
     PD.auth(function () {
         resetForm();
+        showLotSkeleton();
+        PD.loadChart().catch(function () { });
         if (unwatch) unwatch();
         unwatch = PDCloud.watch(COL, function (docs) {
             cache = docs;
@@ -437,6 +487,7 @@
     }, function () {
         if (unwatch) { unwatch(); unwatch = null; }
         cache = []; lotsMonth = ''; plMonth = '';
+        histToken++;
         if (sjcTimer) { clearInterval(sjcTimer); sjcTimer = null; }
         if (histChart) { histChart.destroy(); histChart = null; }
     });

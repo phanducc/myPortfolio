@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#050507">
     <title>Tài sản vàng | Phan Đức</title>
-    <link rel="icon" type="image/webp" href="/assets/logo.webp">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/webp" href="/assets/logo-80.webp">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
@@ -20,17 +26,29 @@
         <h1 class="app-title">Tài sản <span>vàng</span></h1>
         <p class="app-lead">Ghi lại các lần mua vàng, xem giá vàng nhẫn SJC và biểu đồ 30 ngày, rồi tính lãi lỗ theo giá hiện tại.</p>
 
+        <section id="auth-skeleton" class="skeleton-wrap" aria-busy="true" aria-label="Đang tải ứng dụng">
+            <div class="sk-grid three">
+                <div class="sk-card"></div>
+                <div class="sk-card"></div>
+                <div class="sk-card"></div>
+            </div>
+            <div class="sk-panel">
+                <div class="sk-line sm"></div>
+                <div class="sk-line md"></div>
+                <div class="sk-line"></div>
+            </div>
+        </section>
+
         <section id="login" class="glass-panel" aria-labelledby="t-login" hidden>
-            <img class="mascot" src="/assets/logo.webp" alt="" width="400" height="360">
+            <img class="mascot" src="/assets/logo-176.webp" alt="" width="176" height="158">
             <h2 class="panel-title" id="t-login">Đăng nhập</h2>
             <p class="panel-sub">Đăng nhập bằng tài khoản Google để xem và nhập số liệu. Dữ liệu được lưu trên tài khoản của bạn nên dùng được trên mọi thiết bị.</p>
-            <button type="button" class="btn primary"><span class="ico mi" style="--i:url(/assets/icons/login.svg)" aria-hidden="true"></span>Đăng nhập bằng Google</button>
-            <p class="form-msg" role="alert" style="margin-top:10px"></p>
+            <button type="button" class="btn primary"><span class="ico mi mi-ic-login" aria-hidden="true"></span>Đăng nhập bằng Google</button>
+            <p class="form-msg" role="alert"></p>
         </section>
 
         <div id="content" hidden>
         <section id="legacy" class="glass-panel" hidden></section>
-
 
         <!-- 1. TÀI KHOẢN VÀNG -->
         <section class="glass-panel" id="entry-panel" aria-labelledby="t-entry">
@@ -65,7 +83,7 @@
                     <button type="button" class="btn secondary" id="f-cancel" hidden>Huỷ sửa</button>
                 </div>
             </form>
-            <p class="form-msg" id="f-msg" aria-live="polite" style="margin-top:10px"></p>
+            <p class="form-msg" id="f-msg" aria-live="polite"></p>
         </section>
 
         <section id="summary" class="tiles three" aria-label="Tóm tắt tài khoản vàng"></section>
@@ -74,13 +92,13 @@
             <div class="panel-head">
                 <div>
                     <h2 class="panel-title" id="t-table">Bảng tổng hợp các lần mua</h2>
-                    <p class="panel-sub" style="margin:0" id="lots-sub">Mới nhất ở trên cùng</p>
+                    <p class="panel-sub" id="lots-sub">Mới nhất ở trên cùng</p>
                 </div>
                 <div class="picker" id="lots-picker" hidden>
                     <div class="step">
-                        <button type="button" class="btn secondary icon" id="lots-older" aria-label="Tháng trước"><span class="ico mi" style="--i:url(/assets/icons/chevron_left.svg)" aria-hidden="true"></span></button>
+                        <button type="button" class="btn secondary icon" id="lots-older" aria-label="Tháng trước"><span class="ico mi mi-ic-left" aria-hidden="true"></span></button>
                         <div class="field"><label for="lots-month">Xem theo tháng</label><select id="lots-month"></select></div>
-                        <button type="button" class="btn secondary icon" id="lots-newer" aria-label="Tháng sau"><span class="ico mi" style="--i:url(/assets/icons/chevron_right.svg)" aria-hidden="true"></span></button>
+                        <button type="button" class="btn secondary icon" id="lots-newer" aria-label="Tháng sau"><span class="ico mi mi-ic-right" aria-hidden="true"></span></button>
                     </div>
                 </div>
             </div>
@@ -99,11 +117,11 @@
             <div class="panel-head">
                 <div>
                     <h2 class="panel-title" id="t-sjc">Giá vàng nhẫn SJC 99,99% (1 chỉ, 2 chỉ, 5 chỉ)</h2>
-                    <p class="panel-sub" style="margin:0" id="sjc-sub">Đang tải giá…</p>
+                    <p class="panel-sub" id="sjc-sub">Đang tải giá…</p>
                 </div>
-                <button type="button" class="btn secondary small" id="sjc-reload"><span class="ico mi" style="--i:url(/assets/icons/refresh.svg)" aria-hidden="true"></span>Tải lại</button>
+                <button type="button" class="btn secondary small" id="sjc-reload"><span class="ico mi mi-ic-refresh" aria-hidden="true"></span>Tải lại</button>
             </div>
-            <div class="tiles" id="sjc-tiles" style="margin:14px 0 0"></div>
+            <div class="tiles" id="sjc-tiles"></div>
             <p class="err-text" id="sjc-err" role="alert" hidden></p>
         </section>
 
@@ -111,11 +129,11 @@
             <div class="panel-head">
                 <div>
                     <h2 class="panel-title" id="t-hist">Biểu đồ Vàng SJC 1L, 10L, 1KG · Miền Trung</h2>
-                    <p class="panel-sub" style="margin:0">30 ngày gần nhất · triệu đồng/lượng</p>
+                    <p class="panel-sub">30 ngày gần nhất · triệu đồng/lượng</p>
                 </div>
                 <div class="legend">
-                    <span><i style="--c:var(--s1)"></i>Bán ra</span>
-                    <span><i class="dash" style="--c:var(--s2)"></i>Mua vào</span>
+                    <span><i class="c-s1"></i>Bán ra</span>
+                    <span><i class="dash c-s2"></i>Mua vào</span>
                     <button type="button" class="btn secondary small" id="hist-toggle">Xem bảng</button>
                 </div>
             </div>
@@ -133,27 +151,27 @@
             <div class="panel-head">
                 <div>
                     <h2 class="panel-title" id="t-pl">Tính lãi lỗ</h2>
-                    <p class="panel-sub" style="margin:0" id="pl-sub"></p>
+                    <p class="panel-sub" id="pl-sub"></p>
                 </div>
-                <div class="field" style="min-width:230px">
+                <div class="field field-manual">
                     <label for="pl-manual">Giá mua vào tự nhập (đ/lượng, tuỳ chọn)</label>
                     <div class="money"><input type="text" id="pl-manual" placeholder="Để trống = dùng giá SJC"></div>
                 </div>
             </div>
             <div class="tiles" id="pl-tiles"></div>
             <div class="panel-head sub-head" id="pl-filter-head" hidden>
-                <p class="panel-sub" style="margin:0" id="pl-range-sub"></p>
+                <p class="panel-sub" id="pl-range-sub"></p>
                 <div class="picker">
                     <div class="step">
-                        <button type="button" class="btn secondary icon" id="pl-older" aria-label="Tháng trước"><span class="ico mi" style="--i:url(/assets/icons/chevron_left.svg)" aria-hidden="true"></span></button>
+                        <button type="button" class="btn secondary icon" id="pl-older" aria-label="Tháng trước"><span class="ico mi mi-ic-left" aria-hidden="true"></span></button>
                         <div class="field"><label for="pl-month">Chi tiết theo tháng</label><select id="pl-month"></select></div>
-                        <button type="button" class="btn secondary icon" id="pl-newer" aria-label="Tháng sau"><span class="ico mi" style="--i:url(/assets/icons/chevron_right.svg)" aria-hidden="true"></span></button>
+                        <button type="button" class="btn secondary icon" id="pl-newer" aria-label="Tháng sau"><span class="ico mi mi-ic-right" aria-hidden="true"></span></button>
                     </div>
                 </div>
             </div>
             <div class="txlist" id="pl-list"></div>
             <div class="tbl-wrap desk-only">
-                <table class="data" style="min-width:720px">
+                <table class="data data-wide">
                     <thead><tr><th>Ngày mua</th><th>Số lượng (chỉ)</th><th>Giá vốn (đ/chỉ)</th><th>Vốn (đ)</th><th>Giá trị hiện tại (đ)</th><th>Lãi / lỗ (đ)</th><th>%</th></tr></thead>
                     <tbody id="pl-body"></tbody>
                     <tfoot id="pl-foot"></tfoot>
@@ -170,9 +188,9 @@
         </div>
     </main>
 
-    <script src="/app/vendor/chart.umd.js"></script>
     <script src="/app/common.js"></script>
     <script type="module" src="/app/firebase.js"></script>
     <script type="module" src="/app/taisanvang.js"></script>
+    <script defer src="/app/sw-register.js"></script>
 </body>
 </html>

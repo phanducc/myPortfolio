@@ -40,6 +40,11 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: false,
     controlsHint: 'Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình · Z để hoàn tác 1 bước',
+    shortcuts: [
+      { keys: '↑ ↓ ← → / WASD', desc: 'Trượt các ô' },
+      { keys: 'Z', desc: 'Hoàn tác 1 bước' },
+      { keys: 'R', desc: 'Chơi lại từ đầu' },
+    ],
   },
   {
     id: 'flappy',
@@ -54,6 +59,11 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Space, mũi tên Lên, click hoặc chạm để vỗ cánh · P để tạm dừng',
+    shortcuts: [
+      { keys: 'Space / ↑ / Click', desc: 'Vỗ cánh bay lên' },
+      { keys: 'P', desc: 'Tạm dừng / Tiếp tục' },
+      { keys: 'R', desc: 'Chơi lại' },
+    ],
   },
   {
     id: 'snake',
@@ -68,6 +78,11 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Phím mũi tên hoặc WASD để rẽ · Vuốt trên màn hình · P để tạm dừng',
+    shortcuts: [
+      { keys: '↑ ↓ ← → / WASD', desc: 'Điều khiển hướng rắn' },
+      { keys: 'P', desc: 'Tạm dừng / Tiếp tục' },
+      { keys: 'R', desc: 'Chơi lại' },
+    ],
   },
   {
     id: 'dino',
@@ -82,6 +97,11 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Space / ↑ / chạm để nhảy · Giữ ↓ hoặc S để cúi thấp · P để tạm dừng',
+    shortcuts: [
+      { keys: 'Space / ↑ / Chạm', desc: 'Nhảy qua chướng ngại' },
+      { keys: '↓ / S', desc: 'Giữ để cúi thấp' },
+      { keys: 'P', desc: 'Tạm dừng / Tiếp tục' },
+    ],
   },
   {
     id: 'blocks',
@@ -96,6 +116,13 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: '←/→ (A/D) di chuyển · ↑/X xoay · ↓/S rơi nhanh · Space thả thẳng · P tạm dừng',
+    shortcuts: [
+      { keys: '← → / A D', desc: 'Di chuyển khối' },
+      { keys: '↑ / X', desc: 'Xoay khối' },
+      { keys: '↓ / S', desc: 'Rơi nhanh hơn' },
+      { keys: 'Space', desc: 'Thả rơi thẳng' },
+      { keys: 'P', desc: 'Tạm dừng' },
+    ],
   },
   {
     id: 'bricks',
@@ -110,6 +137,11 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Di chuyển chuột/chạm hoặc ←/→ (A/D) điều khiển thanh đỡ · Click/Space phóng bóng',
+    shortcuts: [
+      { keys: '← → / A D / Chuột', desc: 'Di chuyển thanh đỡ' },
+      { keys: 'Space / Click', desc: 'Phóng bóng' },
+      { keys: 'P', desc: 'Tạm dừng / Tiếp tục' },
+    ],
   },
   {
     id: 'miner',
@@ -124,6 +156,11 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: false,
     controlsHint: 'Click/chạm mở ô · Click ô số đã đủ cờ để mở nhanh · Chuột phải, nhấn giữ hoặc bật Cắm cờ',
+    shortcuts: [
+      { keys: 'Click / Chạm', desc: 'Mở ô hoặc mở nhanh quanh số' },
+      { keys: 'Chuột phải / Giữ', desc: 'Cắm hoặc bỏ cờ' },
+      { keys: 'R', desc: 'Chơi lại từ màn 1' },
+    ],
   },
   {
     id: 'pairs',
@@ -138,6 +175,10 @@ export const CATALOG = Object.freeze([
     formatMetric: fmtPoints,
     realTime: false,
     controlsHint: 'Click hoặc chạm để lật 2 thẻ ghép cặp · Ghép liên tiếp nhận thưởng combo và qua màn mới',
+    shortcuts: [
+      { keys: 'Click / Chạm', desc: 'Lật 2 thẻ để ghép cặp' },
+      { keys: 'R', desc: 'Chơi lại từ màn 1' },
+    ],
   },
 ]);
 
