@@ -59,10 +59,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
   }
 
-  function pushHud() {
+  function pushHud(silentScore = false) {
     stage.setPromptVisible(!state.started && !state.over);
     onHudUpdate({
       score: state.score,
+      silentScore,
       stats: [{ label: 'Tốc độ', value: `${(state.speed / BASE_SPEED).toFixed(1)}x` }],
       isPlaying: state.started && !state.over && !state.paused,
       isPaused: state.paused,
@@ -131,7 +132,8 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     // Đánh dấu mỗi mốc 100 điểm
     const milestone = Math.floor(state.score / 100) * 100;
-    if (milestone >= 100 && milestone > state.lastMilestone) {
+    const hitMilestone = milestone >= 100 && milestone > state.lastMilestone;
+    if (hitMilestone) {
       state.lastMilestone = milestone;
       fx.popup(RUNNER_X + 24, state.y - 68, `${milestone}!`, { size: 18, life: 0.85, dy: -36 });
       fx.flash(0.14);
@@ -198,7 +200,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
     state.hazards = kept;
 
-    if (scoreChanged) pushHud();
+    if (scoreChanged) pushHud(!hitMilestone);
     if (hit) {
       state.over = true;
       fx.burst(RUNNER_X + rw / 2, state.y - rh / 2, { count: 14, speed: 170, life: 0.42, size: 4, gravity: 320 });

@@ -40,18 +40,19 @@
     };
 
     /* ---------- Biểu tượng: Material Symbols (Outlined, FILL 1, Weight 700, Grade 200, Optical size 24) ----------
-       Tệp SVG nằm ở /assets/icons/<tên>.svg; vẽ bằng CSS mask nên đổi màu theo chữ (currentColor). */
+       Tệp SVG nằm ở /assets/icons/<tên>.svg; gắn bằng class CSS trong app.css nên không dùng style inline. */
     var ICON_FILES = {
         wallet: 'account_balance_wallet', card: 'credit_card', coins: 'savings', trend: 'trending_up', pie: 'pie_chart',
         up: 'arrow_circle_up', down: 'arrow_circle_down', gold: 'diamond', scale: 'balance', target: 'target', empty: 'inbox',
         chev: 'expand_more', add: 'add', close: 'close', logout: 'logout', login: 'login', edit: 'edit', del: 'delete',
         refresh: 'refresh', download: 'download', upload: 'upload', code: 'code', out: 'arrow_outward', mail: 'mail',
-        left: 'chevron_left', right: 'chevron_right',
+        left: 'chevron_left', right: 'chevron_right', check: 'check_circle', info: 'info',
         arrowup: 'arrow_upward', arrowdown: 'arrow_downward', flat: 'equal', to: 'arrow_forward'
     };
     /** name: khoá trong ICON_FILES; cls: lớp CSS thêm (tuỳ chọn) */
     PD.icon = function (name, cls) {
-        return '<span class="ico mi' + (cls ? ' ' + cls : '') + '" style="--i:url(/assets/icons/' + (ICON_FILES[name] || name) + '.svg)" aria-hidden="true"></span>';
+        var key = ICON_FILES[name] ? name : 'empty';
+        return '<span class="ico mi mi-ic-' + key + (cls ? ' ' + cls : '') + '" aria-hidden="true"></span>';
     };
     /* ---------- Hiệu ứng động (tôn trọng "giảm chuyển động" của hệ điều hành) ---------- */
     PD.reduceMotion = function () { return !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches); };
@@ -85,10 +86,18 @@
             });
         });
     };
+    /** Áp dụng độ rộng phần trăm từ thuộc tính data-pct qua CSSOM để tuân thủ CSP chặt */
+    PD.applyWidths = function (root) {
+        if (!root) return;
+        Array.prototype.forEach.call(root.querySelectorAll('[data-pct]'), function (el) {
+            el.style.width = el.getAttribute('data-pct') + '%';
+        });
+    };
     /** Gán các ô số liệu vào khung rồi chạy hiệu ứng: ô hiện lần lượt ở lần đầu, số chạy lên khi giá trị đổi */
     PD.setTiles = function (container, html, key) {
         PD.fxFirst(container, key || container.id || 'tiles');
         container.innerHTML = html;
+        PD.applyWidths(container);
         PD.animateNums(container);
     };
 
@@ -100,8 +109,33 @@
             '<div class="v">' + o.value + (o.cur === false ? '' : '<span class="cur">đ</span>') + '</div>' +
             (o.sub ? '<div class="u">' + o.sub + '</div>' : '') + (o.extra || '') + '</div>';
     };
-    /** Trạng thái trống: biểu tượng + chữ */
-    PD.emptyHtml = function (text) { return '<div class="empty"><span class="ic">' + PD.icon('empty') + '</span><span>' + text + '</span></div>'; };
+    /** Trạng thái trống: biểu tượng + chữ + tuỳ chọn dòng phụ và nút thao tác */
+    PD.emptyHtml = function (text, opt) {
+        var o = opt || {};
+        return '<div class="empty"><span class="ic">' + PD.icon('empty') + '</span><span>' + PD.esc(text) + '</span>' +
+            (o.sub ? '<span class="empty-sub">' + PD.esc(o.sub) + '</span>' : '') +
+            (o.ctaLabel ? '<button type="button" class="btn primary small" data-empty-cta="' + PD.esc(o.ctaAction || 'add') + '">' + PD.esc(o.ctaLabel) + '</button>' : '') +
+            '</div>';
+    };
+    PD.skeletonTiles = function (count, wideLast) {
+        var h = '';
+        for (var i = 0; i < count; i++) h += '<div class="sk-card" aria-hidden="true"></div>';
+        if (wideLast) h += '<div class="sk-card wide" aria-hidden="true"></div>';
+        return h;
+    };
+    PD.skeletonRows = function (cols, rows) {
+        var row = '<tr class="sk-tr" aria-hidden="true">';
+        for (var c = 0; c < cols; c++) row += '<td><div class="sk-cell sk-line"></div></td>';
+        row += '</tr>';
+        var h = '';
+        for (var r = 0; r < (rows || 4); r++) h += row;
+        return h;
+    };
+    PD.skeletonCards = function (count) {
+        var h = '';
+        for (var i = 0; i < (count || 3); i++) h += '<div class="sk-row" aria-hidden="true"></div>';
+        return h;
+    };
     PD.dow = function (date) { return ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(PD.dayMs(date)).getUTCDay()]; };
 
     /* ---------- Ngày (chuỗi "YYYY-MM-DD", theo giờ Việt Nam) ---------- */
@@ -160,7 +194,7 @@
         root.innerHTML =
             '<div class="toolbar"><button type="button" class="btn secondary small" data-a="export">' + PD.icon('download') + 'Xuất file sao lưu</button>' +
             '<button type="button" class="btn secondary small" data-a="import">' + PD.icon('upload') + 'Nhập từ file</button>' +
-            '<input type="file" accept="application/json,.json" hidden></div><p class="form-msg" aria-live="polite" style="margin-top:8px"></p>';
+            '<input type="file" accept="application/json,.json" hidden></div><p class="form-msg" aria-live="polite"></p>';
         var msg = root.querySelector('.form-msg');
         var file = root.querySelector('input[type=file]');
         var say = function (t, err) { msg.textContent = t; msg.className = 'form-msg' + (err ? ' err' : ''); };
@@ -171,7 +205,9 @@
             a.download = opt.filename;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-            say('Đã xuất file ' + opt.filename);
+            var okTxt = 'Đã xuất file ' + opt.filename;
+            say(okTxt);
+            PD.toast(okTxt, 'ok');
         });
         root.querySelector('[data-a=import]').addEventListener('click', function () { file.click(); });
         file.addEventListener('change', function () {
@@ -183,11 +219,18 @@
                 try {
                     data = JSON.parse(r.result);
                     if (!Array.isArray(data) || !data.every(opt.validate)) throw new Error('bad');
-                } catch (e) { file.value = ''; return say('File không hợp lệ.', true); }
+                } catch (e) { file.value = ''; say('File không hợp lệ.', true); PD.toast('File sao lưu không hợp lệ.', 'err'); return; }
                 if (!confirm('Thay toàn bộ dữ liệu trên tài khoản bằng ' + data.length + ' dòng trong file?')) { file.value = ''; return; }
                 say('Đang nhập…');
-                opt.replaceAll(data).then(function () { say('Đã nhập ' + data.length + ' dòng.'); })
-                    .catch(function (e) { say('Nhập thất bại: ' + e.message, true); });
+                opt.replaceAll(data).then(function () {
+                    var okTxt = 'Đã nhập ' + data.length + ' dòng.';
+                    say(okTxt);
+                    PD.toast(okTxt, 'ok');
+                }).catch(function (e) {
+                    var errTxt = 'Nhập thất bại: ' + e.message;
+                    say(errTxt, true);
+                    PD.toast(errTxt, 'err');
+                });
                 file.value = '';
             };
             r.readAsText(f);
@@ -206,7 +249,7 @@
             (opt.exists ? ' (ngày đã có trên tài khoản sẽ được giữ nguyên, không bị ghi đè)' : '') + '.</p>' +
             '<div class="toolbar"><button type="button" class="btn primary small" data-a="up">Tải lên tài khoản</button>' +
             '<button type="button" class="btn secondary small" data-a="drop">Bỏ bản cũ</button></div>' +
-            '<p class="form-msg" aria-live="polite" style="margin-top:8px"></p>';
+            '<p class="form-msg" aria-live="polite"></p>';
         var msg = root.querySelector('.form-msg');
         var finish = function () {
             try { localStorage.setItem(opt.key + '.migrated', JSON.stringify(old)); localStorage.removeItem(opt.key); } catch (e) { /* bỏ qua */ }
@@ -215,7 +258,7 @@
         root.querySelector('[data-a=up]').addEventListener('click', function () {
             var items = old.map(opt.toItem).filter(function (it) { return !(opt.exists && opt.exists(it.id)); });
             msg.className = 'form-msg'; msg.textContent = 'Đang tải lên…';
-            PDCloud.putMany(opt.col, items).then(finish).catch(function (e) {
+            PDCloud.putMany(opt.col, items).then(function () { finish(); PD.toast('Đã tải dữ liệu cũ lên tài khoản.', 'ok'); }).catch(function (e) {
                 msg.className = 'form-msg err'; msg.textContent = 'Tải lên thất bại: ' + e.message;
             });
         });
@@ -224,18 +267,37 @@
         });
     };
 
+    /** Tải lười Chart.js chỉ khi trang thật sự cần vẽ biểu đồ */
+    var chartPromise = null;
+    PD.loadChart = function () {
+        if (g.Chart) return Promise.resolve(g.Chart);
+        if (chartPromise) return chartPromise;
+        chartPromise = new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = '/app/vendor/chart.umd.js';
+            s.async = true;
+            s.onload = function () { resolve(g.Chart); };
+            s.onerror = function (e) { chartPromise = null; reject(e); };
+            document.body.appendChild(s);
+        });
+        return chartPromise;
+    };
+
     /** Cổng đăng nhập: chưa đăng nhập thì chỉ hiện khung đăng nhập.
      *  onIn(user) chạy khi đã đăng nhập (và khi đổi tài khoản), onOut() khi đăng xuất. */
     PD.auth = function (onIn, onOut) {
         var content = document.getElementById('content');
         var login = document.getElementById('login');
+        var sk = document.getElementById('auth-skeleton');
         var bar = document.getElementById('auth-bar');
         var msg = login.querySelector('.form-msg');
         var btn = login.querySelector('button');
+        var hideSk = function () { if (sk) sk.hidden = true; };
         var say = function (t) { msg.textContent = t || ''; msg.className = 'form-msg' + (t ? ' err' : ''); };
-        PD.authFail = function (t) { content.hidden = true; login.hidden = false; say(t); };
+        PD.authFail = function (t) { hideSk(); content.hidden = true; login.hidden = false; say(t); };
 
         if (!g.PDCloud) {
+            hideSk();
             content.hidden = true; login.hidden = false;
             btn.disabled = true;
             say('Không tải được Firebase (kiểm tra kết nối mạng rồi tải lại trang).');
@@ -250,6 +312,7 @@
             }).then(function () { btn.disabled = false; });
         });
         PDCloud.onUser(function (user) {
+            hideSk();
             document.body.classList.toggle('authed', !!user);        // hiện thanh tab đáy chỉ khi đã đăng nhập
             if (user) {
                 login.hidden = true; content.hidden = false;
@@ -418,7 +481,7 @@
             return '<a class="bn-tab' + (active === key ? ' active' : '') + '" href="' + p[0] + '"' + (active === key ? ' aria-current="page"' : '') + '>' + PD.icon(p[2]) + '<span>' + p[1] + '</span></a>';
         };
         el.className = 'app-header';
-        el.innerHTML = '<div class="inner"><a class="brand" href="/" aria-label="Trang chủ"><img src="/assets/logo.webp" alt="" width="400" height="360"><span class="brand-name">PHAN ĐỨC.</span></a>' +
+        el.innerHTML = '<div class="inner"><a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ"><img src="/assets/logo-80.webp" alt="" width="90" height="81"><span class="brand-name">PHAN ĐỨC.</span></a>' +
             '<span class="page-name">' + pages[active][1] + '</span>' +
             '<nav class="app-tabs" aria-label="Ứng dụng">' + tab('chitieu') + tab('taisanvang') + '</nav>' +
             '<div id="auth-bar" class="auth-bar"></div></div>';
@@ -446,13 +509,24 @@
         }
     };
 
-    /** Thông báo ngắn ở đáy màn hình (trên thanh tab) */
+    /** Thông báo ngắn ở đáy màn hình (hỗ trợ cả máy tính và điện thoại, type: ok | err | info) */
     var toastTimer = null;
-    PD.toast = function (text) {
+    PD.toast = function (text, type) {
+        var tone = type === 'err' || type === 'info' ? type : 'ok';
+        var ico = tone === 'err' ? 'close' : (tone === 'info' ? 'info' : 'check');
         var t = document.getElementById('pd-toast');
-        if (!t) { t = document.createElement('div'); t.id = 'pd-toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-        t.textContent = text; t.classList.add('show');
-        clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'pd-toast';
+            t.className = 'toast';
+            t.setAttribute('role', 'status');
+            t.setAttribute('aria-live', 'polite');
+            document.body.appendChild(t);
+        }
+        t.innerHTML = PD.icon(ico) + '<span>' + PD.esc(text) + '</span>';
+        t.className = 'toast show ' + tone;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2800);
     };
 
     /** Biến một khung nhập thành khung trượt từ dưới lên trên điện thoại (máy tính: giữ nguyên, open() chỉ cuộn tới khung). */

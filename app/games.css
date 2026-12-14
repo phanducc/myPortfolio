@@ -24,6 +24,12 @@
 .mi-rotate { --i: url(/assets/icons/rotate_right.svg); }
 .mi-drop { --i: url(/assets/icons/vertical_align_bottom.svg); }
 .mi-touch { --i: url(/assets/icons/touch_app.svg); }
+.mi-volume-up { --i: url(/assets/icons/volume_up.svg); }
+.mi-volume-off { --i: url(/assets/icons/volume_off.svg); }
+.mi-fullscreen { --i: url(/assets/icons/fullscreen.svg); }
+.mi-fullscreen-exit { --i: url(/assets/icons/fullscreen_exit.svg); }
+.mi-keyboard { --i: url(/assets/icons/keyboard.svg); }
+.mi-vibration { --i: url(/assets/icons/vibration.svg); }
 /* 18 biểu tượng sẵn có của web dùng cho bộ thẻ Lật thẻ nhiều màn */
 .mi-memory { --i: url(/assets/icons/memory.svg); }
 .mi-code { --i: url(/assets/icons/code.svg); }
@@ -41,7 +47,55 @@
 .mi-board { --i: url(/assets/icons/developer_board.svg); }
 .mi-pie { --i: url(/assets/icons/pie_chart.svg); }
 
-/* ===== Khung trang ===== */
+/* ===== Khung trang & quy tắc dùng chung (tách khỏi app.css để tránh tải CSS thừa trên /games/) ===== */
+:root {
+    --ink: #f7f4f9;
+    --grid: rgba(255, 255, 255, 0.08);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+}
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.app { -webkit-tap-highlight-color: transparent; }
+body.no-scroll { overflow: hidden; }
+.app-header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+}
+.app-header .inner {
+    max-width: 1100px; margin: 0 auto; padding: 12px 24px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
+}
+.app-header .brand { justify-self: start; display: flex; align-items: center; gap: 10px; color: var(--text-color); text-decoration: none; font-weight: 800; letter-spacing: 1px; }
+.app-header .brand img { height: 36px; width: auto; aspect-ratio: 90 / 81; display: block; object-fit: contain; }
+.brand:hover img { animation: wiggle .55s ease; }
+.page-name { display: none; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.005em; margin-right: auto; }
+.app-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-1); }
+.app-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
+.app-tabs a .ico { width: 16px; height: 16px; }
+.app-tabs a:hover { background: var(--surface-3); color: var(--text-color); }
+.app-tabs a.active { background: var(--accent); color: var(--accent-ink); }
+.app-main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+.app-title { font-size: 2rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
+.app-title span { color: var(--accent); }
+.app-lead { color: var(--ink-2); margin-bottom: 28px; font-size: 15px; }
+.app .glass-panel { padding: 24px; margin-bottom: 24px; }
+.app .glass-panel:hover { background: var(--surface-1); }
+.panel-title { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.005em; color: var(--ink); margin-bottom: 4px; }
+.panel-sub { color: var(--ink-2); font-size: 13px; margin-bottom: 14px; }
+button.btn { font-family: inherit; cursor: pointer; }
+.btn.small { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
+.btn.icon { padding: 0; width: 44px; height: 44px; font-size: 18px; line-height: 1; }
+.btn.icon .ico { width: 20px; height: 20px; margin: 0; }
+.btn.icon:disabled { opacity: 0.32; pointer-events: none; }
+.btn.small:active, .btn.icon:active { scale: 0.92; }
+.ico { width: 15px; height: 15px; flex: none; }
+.btn .ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; transition: translate .2s; }
+.btn.icon:hover .ico { translate: 0 0; }
+.form-msg { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+.form-msg.err { color: var(--rose); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .page-games .app-header .inner {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
@@ -450,7 +504,7 @@
 }
 .game-board-box.is-blocks {
     aspect-ratio: 1 / 2;
-    max-height: min(50dvh, 405px);
+    max-height: clamp(220px, calc(100dvh - 410px), 405px);
     width: auto;
     max-width: 100%;
     margin: 0 auto;
@@ -555,13 +609,139 @@
     min-height: 44px;
 }
 
-.game-controls-hint {
-    text-align: center;
-    font-size: 13px;
-    color: var(--ink-2);
+.game-modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding-top: 8px;
     border-top: 1px solid var(--grid);
+}
+.game-controls-hint {
+    text-align: left;
+    font-size: 13px;
+    color: var(--ink-2);
+    flex: 1 1 auto;
+    min-width: 0;
     text-wrap: pretty;
+}
+.game-util-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+.game-util-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface-3);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .15s, color .15s, scale .14s;
+}
+.game-util-btn .ico {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+}
+.game-util-btn:hover {
+    background: var(--surface-2);
+    color: var(--accent);
+}
+.game-util-btn:active {
+    scale: 0.94;
+}
+.game-util-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+.game-util-btn[aria-pressed="true"]:hover {
+    background: #ffdce9;
+    color: var(--accent-ink);
+}
+.game-util-btn[aria-expanded="true"] {
+    background: var(--sky);
+    color: var(--accent-ink);
+}
+
+.game-shortcuts-overlay {
+    z-index: 25;
+}
+.game-shortcuts-card {
+    width: 100%;
+    max-width: min(360px, 100%);
+    max-height: 100%;
+}
+.game-shortcuts-list {
+    list-style: none;
+    width: 100%;
+    margin: 2px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    max-height: min(260px, 48dvh);
+    overflow-y: auto;
+}
+.game-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+    color: var(--ink-2);
+}
+.game-shortcut-key {
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    color: var(--accent);
+    white-space: nowrap;
+    flex: none;
+}
+
+.game-modal-backdrop.is-fullscreen {
+    padding: 0;
+}
+.game-modal.is-fullscreen,
+.game-modal:fullscreen {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding: max(14px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom)) !important;
+    background: #050507 !important;
+    justify-content: space-between;
+}
+.game-modal.is-fullscreen .game-stage-shell,
+.game-modal:fullscreen .game-stage-shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.game-modal.is-fullscreen .game-stage-frame:not([data-game="dino"]):not([data-game="blocks"]),
+.game-modal:fullscreen .game-stage-frame:not([data-game="dino"]):not([data-game="blocks"]) {
+    width: min(92vw, 720px, calc(100dvh - 210px));
+}
+.game-modal.is-fullscreen .game-board-box.is-blocks,
+.game-modal:fullscreen .game-board-box.is-blocks {
+    max-height: clamp(260px, calc(100dvh - 260px), 640px);
 }
 
 /* Thanh nút phụ phía dưới sân chơi */
@@ -989,8 +1169,8 @@
 
 /* ===== Keyframes hiệu ứng mượt ===== */
 @keyframes stage-enter {
-    from { opacity: 0; translate: 0 10px; }
-    to   { opacity: 1; translate: none; }
+    from { translate: 0 8px; }
+    to   { translate: none; }
 }
 @keyframes hud-bump {
     0%   { scale: 1; }
@@ -998,20 +1178,20 @@
     100% { scale: 1; }
 }
 @keyframes prompt-pulse {
-    0%, 100% { opacity: 1; scale: 1; }
-    50%      { opacity: 0.76; scale: 0.985; }
+    0%, 100% { scale: 1; }
+    50%      { scale: 0.985; }
 }
 @keyframes overlay-fade {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
 @keyframes card-rise {
-    from { opacity: 0; translate: 0 12px; scale: 0.96; }
-    to   { opacity: 1; translate: none; scale: 1; }
+    from { translate: 0 12px; scale: 0.96; }
+    to   { translate: none; scale: 1; }
 }
 @keyframes modal-pop {
-    from { opacity: 0; translate: 0 18px; scale: 0.96; }
-    to   { opacity: 1; translate: none; scale: 1; }
+    from { translate: 0 16px; scale: 0.97; }
+    to   { translate: none; scale: 1; }
 }
 @keyframes tile-spawn {
     0%   { scale: 0.55; opacity: 0.3; }
@@ -1071,6 +1251,19 @@
 }
 
 @media (max-width: 720px) {
+    .app-header .inner {
+        padding: 8px 16px;
+        gap: 10px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+    }
+    .app-header .brand-name { display: none; }
+    .app-header .brand { min-height: 44px; min-width: 44px; justify-content: center; }
+    .page-name { display: block; }
+    .app-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .app-lead { display: none; }
+    .btn { min-height: 44px; }
     .page-games .app-header .inner {
         display: flex;
         justify-content: space-between;
@@ -1214,11 +1407,11 @@
         transform-origin: center center;
     }
     .game-stage-frame:not([data-game="dino"]):not([data-game="blocks"]) {
-        width: min(100%, 450px, max(260px, calc(100dvh - 230px)));
+        width: min(100%, 450px, max(250px, calc(100dvh - 280px)));
     }
     .game-modal[data-game="miner"] .game-stage-frame,
     .game-modal[data-game="pairs"] .game-stage-frame {
-        width: min(100%, 450px, max(260px, calc(100dvh - 270px)));
+        width: min(100%, 450px, max(250px, calc(100dvh - 320px)));
     }
     .blocks-layout {
         gap: 8px;
@@ -1236,7 +1429,7 @@
         height: 28px;
     }
     .game-board-box.is-blocks {
-        max-height: clamp(220px, calc(100dvh - 295px), 460px);
+        max-height: clamp(200px, calc(100dvh - 345px), 440px);
     }
     .blocks-pad-btn {
         min-height: 44px;
@@ -1248,10 +1441,35 @@
         padding: 6px 14px;
         font-size: 13px;
     }
-    .game-controls-hint {
-        font-size: 11.5px;
-        line-height: 1.35;
+    .game-modal-foot {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
         padding-top: 6px;
+    }
+    .game-controls-hint {
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.3;
+    }
+    .game-util-bar {
+        justify-content: center;
+        gap: 8px;
+    }
+    .game-util-btn {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 12px;
+    }
+    .game-modal.is-fullscreen .game-stage-frame:not([data-game="dino"]):not([data-game="blocks"]),
+    .game-modal:fullscreen .game-stage-frame:not([data-game="dino"]):not([data-game="blocks"]) {
+        width: min(94vw, 450px, calc(100dvh - 220px));
+    }
+    .game-modal.is-fullscreen .game-board-box.is-blocks,
+    .game-modal:fullscreen .game-board-box.is-blocks {
+        max-height: clamp(220px, calc(100dvh - 290px), 520px);
     }
 }
 
@@ -1305,6 +1523,9 @@
         gap: 5px;
         padding: 6px;
     }
+    .game-controls-hint {
+        display: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1314,6 +1535,7 @@
     .game-card-cta .ico,
     .game-modal-backdrop,
     .game-modal,
+    .game-util-btn,
     .mem-card,
     .mem-inner,
     .m2048-cell,

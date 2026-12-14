@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "dev": "node dev/server.mjs"
+    "dev": "node dev/server.mjs",
+    "check": "node scripts/check.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.5",

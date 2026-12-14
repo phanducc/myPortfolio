@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Trò chơi | Phan Đức</title>
     <meta name="description" content="8 trò chơi cổ điển tự viết bằng HTML5 Canvas và JavaScript thuần: 2048, Chim bay, Rắn săn mồi, Khủng long, Xếp khối, Phá gạch, Dò mìn và Lật thẻ.">
-    <link rel="icon" type="image/webp" href="/assets/logo.webp">
+    <meta name="theme-color" content="#050507">
+    <link rel="canonical" href="https://phanduc.eu.org/games/">
+    <meta property="og:title" content="Trò chơi | Phan Đức">
+    <meta property="og:description" content="8 trò chơi cổ điển tự viết bằng HTML5 Canvas và JavaScript thuần: 2048, Chim bay, Rắn săn mồi, Khủng long, Xếp khối, Phá gạch, Dò mìn và Lật thẻ.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://phanduc.eu.org/games/">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:image" content="https://phanduc.eu.org/assets/og-cover.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/webp" href="/assets/logo-80.webp">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
     <link rel="stylesheet" href="/style.css">
-    <link rel="stylesheet" href="/app/app.css">
     <link rel="stylesheet" href="/app/games.css">
 </head>
 <body class="app page-games">
@@ -19,7 +30,7 @@
     <header class="app-header">
         <div class="inner games-header-inner">
             <a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ">
-                <img src="/assets/logo.webp" alt="" width="400" height="360">
+                <img src="/assets/logo-80.webp" alt="" width="90" height="81" decoding="async">
                 <span class="brand-name">PHAN ĐỨC.</span>
             </a>
             <span class="page-name">Trò chơi</span>
@@ -272,12 +283,38 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div id="game-shortcuts-overlay" class="game-overlay game-shortcuts-overlay" role="region" aria-labelledby="game-shortcuts-title" hidden>
+                            <div class="game-overlay-card game-shortcuts-card">
+                                <h3 id="game-shortcuts-title" class="game-overlay-title">Phím tắt &amp; điều khiển</h3>
+                                <ul class="game-shortcuts-list" id="game-shortcuts-list"></ul>
+                                <div class="game-overlay-actions">
+                                    <button type="button" class="btn primary" id="btn-shortcuts-close">Đã hiểu</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <p class="game-controls-hint" id="game-controls-hint">
-                    Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình cảm ứng
-                </p>
+                <div class="game-modal-foot">
+                    <p class="game-controls-hint" id="game-controls-hint">
+                        Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình cảm ứng
+                    </p>
+                    <div class="game-util-bar" role="group" aria-label="Tiện ích trò chơi">
+                        <button type="button" class="game-util-btn" id="btn-sound" aria-pressed="true" aria-label="Tắt âm thanh" title="Âm thanh (M)">
+                            <span class="ico mi mi-volume-up" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="game-util-btn" id="btn-haptic" aria-pressed="true" aria-label="Tắt phản hồi rung" title="Phản hồi rung">
+                            <span class="ico mi mi-vibration" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="game-util-btn" id="btn-fullscreen" aria-pressed="false" aria-label="Toàn màn hình" title="Toàn màn hình (F)">
+                            <span class="ico mi mi-fullscreen" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="game-util-btn" id="btn-shortcuts" aria-expanded="false" aria-controls="game-shortcuts-overlay" aria-label="Phím tắt trò chơi" title="Phím tắt (?)">
+                            <span class="ico mi mi-keyboard" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </div>
             </section>
         </div>
 
@@ -285,5 +322,6 @@
     </main>
 
     <script type="module" src="/app/games/hub.js"></script>
+    <script defer src="/app/sw-register.js"></script>
 </body>
 </html>

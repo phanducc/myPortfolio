@@ -148,6 +148,8 @@ export function json(body, status = 200, extra = {}) {
       'Cache-Control': 'public, max-age=60',
       'X-Content-Type-Options': 'nosniff',
       'Cross-Origin-Resource-Policy': 'same-origin',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
       ...extra,
     },
   });
