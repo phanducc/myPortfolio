@@ -1,6 +1,15 @@
 // Xếp khối 10×20 — 7-bag công bằng, bóng dự đoán, xem khối kế tiếp, vệt thả thẳng và hiệu ứng xóa hàng mượt mà.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, shuffle, roundedRectPath, createFx, prefersReducedMotion } from './kit.js';
+import {
+  blurActiveControl,
+  createCanvasStage,
+  createFx,
+  createLoop,
+  isControlBlocked,
+  prefersReducedMotion,
+  roundedRectPath,
+  shuffle,
+} from './kit.js';
 
 const COLS = 10;
 const ROWS = 20;
@@ -9,20 +18,76 @@ const W = COLS * CELL;
 const H = ROWS * CELL;
 const CLEAR_FLASH_SEC = 0.18;
 
-const SHAPES = [
-  { id: 1, style: 'solid',   mat: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] }, // I
-  { id: 2, style: 'frame',   mat: [[1,1],[1,1]] },                             // O
-  { id: 3, style: 'dot',     mat: [[0,1,0],[1,1,1],[0,0,0]] },                 // T
-  { id: 4, style: 'hatch',   mat: [[0,1,1],[1,1,0],[0,0,0]] },                 // S
-  { id: 5, style: 'cross',   mat: [[1,1,0],[0,1,1],[0,0,0]] },                 // Z
-  { id: 6, style: 'stripe',  mat: [[1,0,0],[1,1,1],[0,0,0]] },                 // J
-  { id: 7, style: 'inset',   mat: [[0,0,1],[1,1,1],[0,0,0]] },                 // L
+export const SHAPES = [
+  {
+    id: 1,
+    style: 'solid',
+    mat: [
+      [0, 0, 0, 0],
+      [1, 1, 1, 1],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ],
+  }, // I
+  {
+    id: 2,
+    style: 'frame',
+    mat: [
+      [1, 1],
+      [1, 1],
+    ],
+  }, // O
+  {
+    id: 3,
+    style: 'dot',
+    mat: [
+      [0, 1, 0],
+      [1, 1, 1],
+      [0, 0, 0],
+    ],
+  }, // T
+  {
+    id: 4,
+    style: 'hatch',
+    mat: [
+      [0, 1, 1],
+      [1, 1, 0],
+      [0, 0, 0],
+    ],
+  }, // S
+  {
+    id: 5,
+    style: 'cross',
+    mat: [
+      [1, 1, 0],
+      [0, 1, 1],
+      [0, 0, 0],
+    ],
+  }, // Z
+  {
+    id: 6,
+    style: 'stripe',
+    mat: [
+      [1, 0, 0],
+      [1, 1, 1],
+      [0, 0, 0],
+    ],
+  }, // J
+  {
+    id: 7,
+    style: 'inset',
+    mat: [
+      [0, 0, 1],
+      [1, 1, 1],
+      [0, 0, 0],
+    ],
+  }, // L
 ];
 
-const LINE_REWARD = [0, 100, 300, 500, 800];
+export const LINE_REWARD = [0, 100, 300, 500, 800];
 const WALL_OFFSETS = [0, -1, 1, -2, 2];
 
-function rotateCW(mat) {
+export function rotateCW(mat) {
   const n = mat.length;
   const res = Array.from({ length: n }, () => new Array(n).fill(0));
   for (let r = 0; r < n; r++) {
@@ -178,7 +243,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   }
 
   function dropIntervalSec() {
-    return Math.max(0.1, 0.72 * Math.pow(0.86, getLevel() - 1));
+    return Math.max(0.1, 0.72 * 0.86 ** (getLevel() - 1));
   }
 
   function pullFromBag() {
@@ -221,7 +286,10 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     const shape = SHAPES[state.nextId - 1];
     if (!shape) return;
     const mat = shape.mat;
-    let minR = 9, maxR = -1, minC = 9, maxC = -1;
+    let minR = 9,
+      maxR = -1,
+      minC = 9,
+      maxC = -1;
     for (let r = 0; r < mat.length; r++) {
       for (let c = 0; c < mat[r].length; c++) {
         if (mat[r][c]) {
@@ -526,7 +594,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     lastMoveX = e.clientX;
     movedHoriz = false;
     if (canvas.setPointerCapture) {
-      try { canvas.setPointerCapture(activePtr); } catch { /* bỏ qua */ }
+      try {
+        canvas.setPointerCapture(activePtr);
+      } catch {
+        /* bỏ qua */
+      }
     }
   }
 

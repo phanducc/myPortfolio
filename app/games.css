@@ -26,57 +26,22 @@
 .mi-fullscreen-exit { --i: url(/assets/icons/fullscreen_exit.svg); }
 .mi-keyboard { --i: url(/assets/icons/keyboard.svg); }
 .mi-vibration { --i: url(/assets/icons/vibration.svg); }
-/* Các biểu tượng bổ sung cho bộ thẻ Lật thẻ (các biểu tượng khác kế thừa từ style.css) */
+/* Các biểu tượng bổ sung cho bộ thẻ Lật thẻ */
 .mi-diamond { --i: url(/assets/icons/diamond.svg); }
 .mi-savings { --i: url(/assets/icons/savings.svg); }
 .mi-balance { --i: url(/assets/icons/balance.svg); }
 .mi-target { --i: url(/assets/icons/target.svg); }
 .mi-calendar { --i: url(/assets/icons/calendar_month.svg); }
 .mi-pie { --i: url(/assets/icons/pie_chart.svg); }
-
-/* ===== Khung trang & quy tắc dùng chung (tách khỏi app.css để tránh tải CSS thừa trên /games/) ===== */
-:root {
-    --ink: #f7f4f9;
-    --grid: rgba(255, 255, 255, 0.08);
-    --safe-b: env(safe-area-inset-bottom, 0px);
-}
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body.app { -webkit-tap-highlight-color: transparent; }
-body.no-scroll { overflow: hidden; }
-.app-header {
-    position: sticky; top: 0; z-index: 100;
-    background: var(--bar-bg);
-    -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
-}
-.app-header .inner {
-    max-width: 1100px; margin: 0 auto; padding: 12px 24px;
-    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
-}
-.app-header .brand { justify-self: start; display: flex; align-items: center; gap: 10px; color: var(--text-color); text-decoration: none; font-weight: 800; letter-spacing: 1px; }
-.app-header .brand img { height: 36px; width: auto; aspect-ratio: 90 / 81; display: block; object-fit: contain; }
-.page-name { display: none; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.005em; margin-right: auto; }
-.app-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-1); }
-.app-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
-.app-tabs a .ico { width: 16px; height: 16px; }
-.app-tabs a:hover { background: var(--surface-3); color: var(--text-color); }
-.app-tabs a.active { background: var(--accent); color: var(--accent-ink); }
-.app-main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
-.app-title { font-size: 2rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
-.app-title span { color: var(--accent); }
-.app-lead { color: var(--ink-2); margin-bottom: 28px; font-size: 15px; }
-.app .glass-panel { padding: 24px; margin-bottom: 24px; }
-.app .glass-panel:hover { background: var(--surface-1); }
-.panel-title { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.005em; color: var(--ink); margin-bottom: 4px; }
-.panel-sub { color: var(--ink-2); font-size: 13px; margin-bottom: 14px; }
-button.btn { font-family: inherit; cursor: pointer; }
-.btn.small { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
-.btn.icon { padding: 0; width: 44px; height: 44px; font-size: 18px; line-height: 1; }
-.btn.icon .ico { width: 20px; height: 20px; margin: 0; }
-.btn.small:active, .btn.icon:active { scale: 0.92; }
-.ico { width: 15px; height: 15px; flex: none; }
-.btn .ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; transition: translate .2s; }
-.form-msg { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
-.form-msg.err { color: var(--rose); font-weight: 700; }
+.mi-memory { --i: url(/assets/icons/memory.svg); }
+.mi-code { --i: url(/assets/icons/code.svg); }
+.mi-cloud { --i: url(/assets/icons/cloud.svg); }
+.mi-lock { --i: url(/assets/icons/lock.svg); }
+.mi-calculate { --i: url(/assets/icons/calculate.svg); }
+.mi-insights { --i: url(/assets/icons/insights.svg); }
+.mi-mail { --i: url(/assets/icons/mail.svg); }
+.mi-movie { --i: url(/assets/icons/movie.svg); }
+.mi-board { --i: url(/assets/icons/developer_board.svg); }
 
 .games-header-spacer {
     min-width: 1px;
@@ -1243,19 +1208,6 @@ button.btn { font-family: inherit; cursor: pointer; }
 }
 
 @media (max-width: 720px) {
-    .app-header .inner {
-        padding: 8px 16px;
-        gap: 10px;
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: nowrap;
-    }
-    .app-header .brand-name { display: none; }
-    .app-header .brand { min-height: 44px; min-width: 44px; justify-content: center; }
-    .page-name { display: block; }
-    .app-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    .app-lead { display: none; }
-    .btn { min-height: 44px; }
     .page-games .app-header .inner {
         display: flex;
         justify-content: space-between;

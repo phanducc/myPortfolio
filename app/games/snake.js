@@ -1,6 +1,15 @@
 // Rắn săn mồi 16×16 — nội suy chuyển động mượt 60/120fps giữa các ô, hạt ăn mồi và chữ +1.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, bindSwipe, roundedRectPath, createFx, prefersReducedMotion } from './kit.js';
+import {
+  bindSwipe,
+  blurActiveControl,
+  createCanvasStage,
+  createFx,
+  createLoop,
+  isControlBlocked,
+  prefersReducedMotion,
+  roundedRectPath,
+} from './kit.js';
 
 const GRID = 16;
 const SIZE = 480;
@@ -118,7 +127,12 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     if (hitWall || hitSelf) {
       state.over = true;
-      fx.burst(head.x * CELL + CELL / 2, head.y * CELL + CELL / 2, { count: 14, speed: 150, life: 0.4, size: 4 });
+      fx.burst(head.x * CELL + CELL / 2, head.y * CELL + CELL / 2, {
+        count: 14,
+        speed: 150,
+        life: 0.4,
+        size: 4,
+      });
       fx.shake(5, 0.2);
       fx.flash(0.24);
       pushHud();
@@ -172,9 +186,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     // Hệ số nội suy mượt giữa hai nhịp lưới (0..1)
     const stepSec = stepIntervalSec();
-    const t = (!state.started || state.over || prefersReducedMotion())
-      ? 1
-      : Math.min(1, state.acc / stepSec);
+    const t = !state.started || state.over || prefersReducedMotion() ? 1 : Math.min(1, state.acc / stepSec);
 
     const len = state.body.length;
     for (let i = len - 1; i >= 0; i--) {

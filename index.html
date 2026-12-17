@@ -28,7 +28,44 @@
     <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/base.css">
     <link rel="stylesheet" href="/style.css">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://phanduc.eu.org/#person",
+          "name": "Phan Văn Đức",
+          "url": "https://phanduc.eu.org/",
+          "image": "https://phanduc.eu.org/assets/avatar.webp",
+          "jobTitle": "Điện tử nhúng & Phát triển Web",
+          "sameAs": [
+            "https://github.com/phanducc",
+            "https://www.facebook.com/phanduc2915/"
+          ],
+          "knowsAbout": [
+            "ESP32",
+            "Embedded Systems",
+            "PCB Design",
+            "C/C++",
+            "JavaScript",
+            "Cloudflare Workers",
+            "Firebase"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://phanduc.eu.org/#website",
+          "url": "https://phanduc.eu.org/",
+          "name": "PHAN ĐỨC.",
+          "inLanguage": "vi",
+          "publisher": { "@id": "https://phanduc.eu.org/#person" }
+        }
+      ]
+    }
+    </script>
 </head>
 <body>
     <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
@@ -363,7 +400,7 @@
         </div>
     </footer>
 
-    <script defer src="/app/home.js"></script>
+    <script type="module" src="/app/home.js"></script>
     <script defer src="/app/sw-register.js"></script>
 </body>
 </html>

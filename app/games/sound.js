@@ -13,21 +13,27 @@ function readBool(key, fallback) {
     const val = localStorage.getItem(key);
     if (val === '0') return false;
     if (val === '1') return true;
-  } catch { /* bỏ qua khi trình duyệt chặn storage */ }
+  } catch {
+    /* bỏ qua khi trình duyệt chặn storage */
+  }
   return fallback;
 }
 
 function writeBool(key, value) {
   try {
     localStorage.setItem(key, value ? '1' : '0');
-  } catch { /* bỏ qua */ }
+  } catch {
+    /* bỏ qua */
+  }
 }
 
 function prefersReducedMotion() {
   try {
-    return typeof window !== 'undefined'
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   } catch {
     return false;
   }
@@ -64,7 +70,9 @@ function scheduleTone(ctx, freq, duration, delay, type, peak) {
     gain.connect(ctx.destination);
     osc.start(start);
     osc.stop(start + duration + 0.015);
-  } catch { /* bỏ qua lỗi AudioContext nếu trình duyệt chặn autoplay */ }
+  } catch {
+    /* bỏ qua lỗi AudioContext nếu trình duyệt chặn autoplay */
+  }
 }
 
 function tone(freq, duration, delay = 0, type = 'triangle', peak = 0.055) {
@@ -75,11 +83,14 @@ function tone(freq, duration, delay = 0, type = 'triangle', peak = 0.055) {
     return;
   }
   if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-    ctx.resume().then(() => {
-      if (ctx === audioCtx && soundEnabled && ctx.state === 'running') {
-        scheduleTone(ctx, freq, duration, delay, type, peak);
-      }
-    }).catch(() => {});
+    ctx
+      .resume()
+      .then(() => {
+        if (ctx === audioCtx && soundEnabled && ctx.state === 'running') {
+          scheduleTone(ctx, freq, duration, delay, type, peak);
+        }
+      })
+      .catch(() => {});
   }
 }
 
@@ -118,13 +129,16 @@ export function unlockAudio() {
   return ensureCtx();
 }
 
+/** @param {number | number[]} [pattern] */
 function vibrate(pattern = 12) {
   if (!hapticEnabled || prefersReducedMotion()) return;
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(pattern);
     }
-  } catch { /* bỏ qua */ }
+  } catch {
+    /* bỏ qua */
+  }
 }
 
 export function playClick() {

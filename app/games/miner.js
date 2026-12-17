@@ -1,13 +1,13 @@
 // Dò mìn nhiều màn nối tiếp (Màn 1 → Màn 2 → ...), ẩn thanh chọn màn bên dưới, kèm hiệu ứng sóng mở ô, nảy cờ và rung khi trúng mìn.
 
-import { shuffle, prefersReducedMotion } from './kit.js';
+import { prefersReducedMotion, shuffle } from './kit.js';
 
 const LONG_PRESS_MS = 400;
 
 const STAGES = [
-  { stage: 1, side: 7,  mines: 7  },
-  { stage: 2, side: 8,  mines: 10 },
-  { stage: 3, side: 9,  mines: 14 },
+  { stage: 1, side: 7, mines: 7 },
+  { stage: 2, side: 8, mines: 10 },
+  { stage: 3, side: 9, mines: 14 },
   { stage: 4, side: 10, mines: 19 },
   { stage: 5, side: 11, mines: 26 },
 ];
@@ -108,7 +108,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
   function startClock() {
     if (clockId) return;
     state.startedAt = Date.now();
-    clockId = setInterval(() => {
+    clockId = window.setInterval(() => {
       if (state.over || state.lockedStage) {
         stopClock();
         return;
@@ -406,7 +406,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     holdIdx = idx;
     holdX = e.clientX;
     holdY = e.clientY;
-    holdTimer = setTimeout(() => {
+    holdTimer = window.setTimeout(() => {
       holdTimer = 0;
       const target = holdIdx;
       holdIdx = -1;

@@ -1,6 +1,6 @@
 // Chim bay — phiên bản tối giản đen trắng với vệt bay, hạt vỗ cánh, chữ +1 và rung va chạm mượt mà.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, createFx } from './kit.js';
+import { blurActiveControl, createCanvasStage, createFx, createLoop, isControlBlocked } from './kit.js';
 
 const W = 480;
 const H = 480;
@@ -77,7 +77,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     state.birdVy = FLAP_VEL;
     state.wingTimer = 0.22;
     for (let i = 0; i < 4; i++) {
-      fx.puff(BIRD_X - 10, state.birdY + 6, { vx: -75 - i * 16, vy: 36 + i * 10, life: 0.28, size: 3.4, alpha: 0.55 });
+      fx.puff(BIRD_X - 10, state.birdY + 6, {
+        vx: -75 - i * 16,
+        vy: 36 + i * 10,
+        life: 0.28,
+        size: 3.4,
+        alpha: 0.55,
+      });
     }
     pushHud();
   }
@@ -140,7 +146,14 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
         state.score += 1;
         scoredNow = true;
         fx.popup(BIRD_X + 12, state.birdY - 26, '+1', { size: 17, life: 0.65, dy: -38 });
-        fx.burst(BIRD_X, state.birdY, { count: 6, speed: 75, life: 0.3, size: 2.6, square: false, alpha: 0.65 });
+        fx.burst(BIRD_X, state.birdY, {
+          count: 6,
+          speed: 75,
+          life: 0.3,
+          size: 2.6,
+          square: false,
+          alpha: 0.65,
+        });
       }
 
       const bottomY = col.gapTop + COLUMN_GAP;
@@ -237,7 +250,9 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     }
 
     // Chim
-    const tilt = state.started ? Math.max(-0.45, Math.min(1.15, state.birdVy / 430)) : Math.sin(state.idleTime * 3.4) * 0.08;
+    const tilt = state.started
+      ? Math.max(-0.45, Math.min(1.15, state.birdVy / 430))
+      : Math.sin(state.idleTime * 3.4) * 0.08;
     ctx.save();
     ctx.translate(BIRD_X, state.birdY);
     ctx.rotate(tilt);

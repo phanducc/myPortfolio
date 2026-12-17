@@ -2,7 +2,11 @@
 
 export function isControlBlocked(target) {
   if (!target || !target.closest) return false;
-  if (target.closest('.game-actions, .game-overlay, .blocks-touch-pad, .game-subbar, .game-util-bar, .game-shortcuts-overlay')) {
+  if (
+    target.closest(
+      '.game-actions, .game-overlay, .blocks-touch-pad, .game-subbar, .game-util-bar, .game-shortcuts-overlay',
+    )
+  ) {
     return true;
   }
   const tag = target.tagName;
@@ -11,7 +15,7 @@ export function isControlBlocked(target) {
 
 export function blurActiveControl() {
   const active = document.activeElement;
-  if (active && active !== document.body && typeof active.blur === 'function') {
+  if (active instanceof HTMLElement && active !== document.body) {
     active.blur();
   }
 }
@@ -57,7 +61,11 @@ export function createFx() {
   let flashAlpha = 0;
 
   return {
-    burst(x, y, { count = 10, speed = 130, life = 0.42, size = 3.5, gravity = 0, square = true, alpha = 0.9 } = {}) {
+    burst(
+      x,
+      y,
+      { count = 10, speed = 130, life = 0.42, size = 3.5, gravity = 0, square = true, alpha = 0.9 } = {},
+    ) {
       if (prefersReducedMotion()) return;
       for (let i = 0; i < count; i++) {
         const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
@@ -297,7 +305,11 @@ export function bindSwipe(el, { threshold = 24, onSwipe }) {
     startX = e.clientX;
     startY = e.clientY;
     if (el.setPointerCapture) {
-      try { el.setPointerCapture(activeId); } catch { /* bỏ qua */ }
+      try {
+        el.setPointerCapture(activeId);
+      } catch {
+        /* bỏ qua */
+      }
     }
   }
 
