@@ -21,7 +21,7 @@ Khi deploy, `scripts/build.mjs` chỉ đưa vào `dist/` những mục liệt k�
 
 - Trả lời và viết nội dung giao diện bằng tiếng Việt.
 - Ảnh dùng định dạng WebP. Biểu tượng là SVG trong `assets/icons/`, vẽ bằng CSS mask (`.mi`).
-- Giao diện đen trắng thuần, nền bán trong suốt; giữ nguyên bố cục hiện có.
+- Giao diện nền đen sâu (`#050507`) trên nền bầu trời sao với màu chủ đạo hồng phấn `#fccbe0` và bảng màu pastel tương phản mạnh; giữ nguyên bố cục hiện có.
 - Làm xong thì đẩy lên nhánh làm việc, rồi tạo PR và merge luôn, không cần hỏi lại (chủ repo đã cho phép lâu dài). Trước khi merge kiểm tra PR không xung đột. Việc phá huỷ (ghi đè lịch sử, xoá nhánh hay repo) vẫn phải hỏi trước.
 
 ## Khả năng truy cập (WCAG 2.1 AA)
@@ -30,5 +30,5 @@ Khi deploy, `scripts/build.mjs` chỉ đưa vào `dist/` những mục liệt k�
 - Trên điện thoại (<= 720px) nút bấm và liên kết lẻ cần vùng bấm >= 44px (dùng `min-height` hoặc phần tử ảo `::after`); trên máy tính dùng chuột thì tối thiểu 24px (WCAG 2.2). Các nút đặt cạnh nhau không để vùng mở rộng chồng lên nhau. Nút lặp lại theo dòng (Sửa/Xoá) phải có `aria-label` nêu rõ dòng nào.
 - Khung nhập trượt trên điện thoại (`PD.sheet`) là hộp thoại: có `role="dialog"`, giữ Tab bên trong, trả focus khi đóng. Vùng cuộn ngang (`.chart-scroll`) có `role="region"` và `aria-label`; `tabindex="0"` do `common.js` tự bật khi vùng thật sự cuộn được.
 - Chữ phụ không mờ hơn `--ink-3` (5,3:1), viền ô nhập >= 3:1; tăng/giảm luôn kèm icon và dấu +/−, không chỉ dựa vào màu.
-- Trang chủ không chạy hiệu ứng GSAP khi hệ điều hành bật "giảm chuyển động".
+- Trang chủ và các trang con tôn trọng `prefers-reduced-motion` (tắt hiệu ứng chuyển động CSS và `IntersectionObserver` khi hệ điều hành bật "giảm chuyển động").
 - Kiểm tra: chạy axe-core trên bản `npm run build` + `DIST=1 node dev/server.mjs --mock`, ở 1280px và 390px, kể cả 320px để xem có tràn ngang.

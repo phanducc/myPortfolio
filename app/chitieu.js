@@ -4,7 +4,6 @@
 
     var COL = 'chitieu';                // Firestore: chitieu/{YYYY-MM-DD} = { date, cash, bank }
     var SV = 'tietkiem';                // Firestore: tietkiem/{YYYY-MM-DD} = { date, value } (số dư tiết kiệm có hiệu lực từ ngày đó)
-    var LEGACY_KEY = 'pd.chitieu.v1';   // dữ liệu cũ lưu trong trình duyệt (trước khi có tài khoản)
     var DAYS = 30;
     var $ = function (id) { return document.getElementById(id); };
 
@@ -268,7 +267,7 @@
         var avail = '<div class="avail-row"><span class="avail-lb"><b>Tiền sẵn dùng</b> <small>(Tiền mặt + tiền tài khoản)</small></span>' +
             '<b class="avail-val">' + PD.vnd(last.cash + last.bank) + '<span class="cur">đ</span></b></div>';
         // Thanh cơ cấu: tổng tài sản gồm tiền mặt / tài khoản / tiết kiệm bao nhiêu %
-        var parts = [['Tiền mặt', last.cash, 'c-s1', ''], ['Tiền tài khoản', last.bank, 'c-s2', ''], ['Tiết kiệm', last.sav, 'c-s3', '']];
+        var parts = [['Tiền mặt', last.cash, 'c-s1'], ['Tiền tài khoản', last.bank, 'c-s2'], ['Tiết kiệm', last.sav, 'c-s3']];
         var comp = '';
         if (last.total > 0) {
             comp = '<div class="comp"><div class="bar">' + parts.map(function (p) {
@@ -512,13 +511,6 @@
         }
     });
 
-    function offerLegacy() {
-        PD.legacy($('legacy'), {
-            key: LEGACY_KEY, validate: valid, col: COL, toItem: toItem,
-            exists: function (id) { return cache.some(function (r) { return r.date === id; }); }
-        });
-    }
-
     PD.auth(function () {
         resetForm();
         showSkeleton();
@@ -527,14 +519,13 @@
         unwatch = PDCloud.watch(COL, function (docs) {
             cache = docs;
             render();
-            offerLegacy();
         }, function (err) {
             PD.authFail(err && err.code === 'permission-denied'
                 ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'
                 : 'Không đọc được dữ liệu: ' + (err && err.message || err));
         });
         if (unwatchSv) unwatchSv();
-        unwatchSv = PDCloud.watch(SV, function (docs) { svCache = docs; render(); previewTotal(); }, function () { /* lỗi quyền đã được báo ở collection chính */ });
+        unwatchSv = PDCloud.watch(SV, function (docs) { svCache = docs; render(); }, function () { /* lỗi quyền đã được báo ở collection chính */ });
     }, function () {
         if (unwatch) { unwatch(); unwatch = null; }
         if (unwatchSv) { unwatchSv(); unwatchSv = null; }

@@ -3,17 +3,11 @@
 import { onRequestGet as current } from './functions/api/sjc/current.js';
 import { onRequestGet as history } from './functions/api/sjc/history.js';
 import { checkRateLimit } from './functions/_lib/ratelimit.js';
+import { API_SEC_HEADERS } from './functions/_lib/sjc.js';
 
 const routes = {
   '/api/sjc/current': current,
   '/api/sjc/history': history,
-};
-
-const API_SEC_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
 };
 
 export default {

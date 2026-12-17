@@ -2,10 +2,6 @@
    Không sử dụng style inline để tuân thủ CSP chặt. */
 
 /* ===== Biểu tượng Material Symbols Outlined (FILL 1, Weight 700, Grade 200, Optical 24) ===== */
-.mi-games { --i: url(/assets/icons/sports_esports.svg); }
-.mi-arrow-back { --i: url(/assets/icons/arrow_back.svg); }
-.mi-arrow-forward { --i: url(/assets/icons/arrow_forward.svg); }
-.mi-close { --i: url(/assets/icons/close.svg); }
 .mi-refresh { --i: url(/assets/icons/refresh.svg); }
 .mi-pause { --i: url(/assets/icons/pause.svg); }
 .mi-play { --i: url(/assets/icons/play_arrow.svg); }
@@ -30,21 +26,12 @@
 .mi-fullscreen-exit { --i: url(/assets/icons/fullscreen_exit.svg); }
 .mi-keyboard { --i: url(/assets/icons/keyboard.svg); }
 .mi-vibration { --i: url(/assets/icons/vibration.svg); }
-/* 18 biểu tượng sẵn có của web dùng cho bộ thẻ Lật thẻ nhiều màn */
-.mi-memory { --i: url(/assets/icons/memory.svg); }
-.mi-code { --i: url(/assets/icons/code.svg); }
-.mi-cloud { --i: url(/assets/icons/cloud.svg); }
-.mi-lock { --i: url(/assets/icons/lock.svg); }
+/* Các biểu tượng bổ sung cho bộ thẻ Lật thẻ (các biểu tượng khác kế thừa từ style.css) */
 .mi-diamond { --i: url(/assets/icons/diamond.svg); }
-.mi-calculate { --i: url(/assets/icons/calculate.svg); }
-.mi-insights { --i: url(/assets/icons/insights.svg); }
-.mi-mail { --i: url(/assets/icons/mail.svg); }
-.mi-movie { --i: url(/assets/icons/movie.svg); }
 .mi-savings { --i: url(/assets/icons/savings.svg); }
 .mi-balance { --i: url(/assets/icons/balance.svg); }
 .mi-target { --i: url(/assets/icons/target.svg); }
 .mi-calendar { --i: url(/assets/icons/calendar_month.svg); }
-.mi-board { --i: url(/assets/icons/developer_board.svg); }
 .mi-pie { --i: url(/assets/icons/pie_chart.svg); }
 
 /* ===== Khung trang & quy tắc dùng chung (tách khỏi app.css để tránh tải CSS thừa trên /games/) ===== */
@@ -53,7 +40,6 @@
     --grid: rgba(255, 255, 255, 0.08);
     --safe-b: env(safe-area-inset-bottom, 0px);
 }
-[hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.app { -webkit-tap-highlight-color: transparent; }
 body.no-scroll { overflow: hidden; }
@@ -68,7 +54,6 @@ body.no-scroll { overflow: hidden; }
 }
 .app-header .brand { justify-self: start; display: flex; align-items: center; gap: 10px; color: var(--text-color); text-decoration: none; font-weight: 800; letter-spacing: 1px; }
 .app-header .brand img { height: 36px; width: auto; aspect-ratio: 90 / 81; display: block; object-fit: contain; }
-.brand:hover img { animation: wiggle .55s ease; }
 .page-name { display: none; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.005em; margin-right: auto; }
 .app-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-1); }
 .app-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
@@ -87,18 +72,12 @@ button.btn { font-family: inherit; cursor: pointer; }
 .btn.small { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
 .btn.icon { padding: 0; width: 44px; height: 44px; font-size: 18px; line-height: 1; }
 .btn.icon .ico { width: 20px; height: 20px; margin: 0; }
-.btn.icon:disabled { opacity: 0.32; pointer-events: none; }
 .btn.small:active, .btn.icon:active { scale: 0.92; }
 .ico { width: 15px; height: 15px; flex: none; }
 .btn .ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; transition: translate .2s; }
-.btn.icon:hover .ico { translate: 0 0; }
 .form-msg { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
 .form-msg.err { color: var(--rose); font-weight: 700; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.page-games .app-header .inner {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-}
 .games-header-spacer {
     min-width: 1px;
 }

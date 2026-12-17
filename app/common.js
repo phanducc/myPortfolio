@@ -41,17 +41,17 @@
 
     /* ---------- Biểu tượng: Material Symbols (Outlined, FILL 1, Weight 700, Grade 200, Optical size 24) ----------
        Tệp SVG nằm ở /assets/icons/<tên>.svg; gắn bằng class CSS trong app.css nên không dùng style inline. */
-    var ICON_FILES = {
-        wallet: 'account_balance_wallet', card: 'credit_card', coins: 'savings', trend: 'trending_up', pie: 'pie_chart',
-        up: 'arrow_circle_up', down: 'arrow_circle_down', gold: 'diamond', scale: 'balance', target: 'target', empty: 'inbox',
-        chev: 'expand_more', add: 'add', close: 'close', logout: 'logout', login: 'login', edit: 'edit', del: 'delete',
-        refresh: 'refresh', download: 'download', upload: 'upload', code: 'code', out: 'arrow_outward', mail: 'mail',
-        left: 'chevron_left', right: 'chevron_right', check: 'check_circle', info: 'info',
-        arrowup: 'arrow_upward', arrowdown: 'arrow_downward', flat: 'equal', to: 'arrow_forward'
+    var ICON_KEYS = {
+        wallet: 1, card: 1, coins: 1, trend: 1, pie: 1,
+        up: 1, down: 1, gold: 1, scale: 1, target: 1, empty: 1,
+        chev: 1, add: 1, close: 1, logout: 1, login: 1, edit: 1, del: 1,
+        refresh: 1, download: 1, upload: 1,
+        left: 1, right: 1, check: 1, info: 1,
+        arrowup: 1, arrowdown: 1, flat: 1, to: 1
     };
-    /** name: khoá trong ICON_FILES; cls: lớp CSS thêm (tuỳ chọn) */
+    /** name: khoá trong ICON_KEYS; cls: lớp CSS thêm (tuỳ chọn) */
     PD.icon = function (name, cls) {
-        var key = ICON_FILES[name] ? name : 'empty';
+        var key = ICON_KEYS[name] ? name : 'empty';
         return '<span class="ico mi mi-ic-' + key + (cls ? ' ' + cls : '') + '" aria-hidden="true"></span>';
     };
     /* ---------- Hiệu ứng động (tôn trọng "giảm chuyển động" của hệ điều hành) ---------- */
@@ -178,16 +178,6 @@
         return Number(t);
     };
 
-    /* ---------- Lưu trữ (localStorage của trình duyệt) ---------- */
-    PD.load = function (key) {
-        try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
-        catch (e) { return []; }
-    };
-    PD.save = function (key, arr) {
-        try { localStorage.setItem(key, JSON.stringify(arr)); return true; }
-        catch (e) { return false; }
-    };
-
     /** Nút Xuất / Nhập file JSON để sao lưu hoặc chuyển dữ liệu.
      *  opt: { filename, validate(item), getAll(): mảng, replaceAll(mảng): Promise } */
     PD.backup = function (root, opt) {
@@ -234,36 +224,6 @@
                 file.value = '';
             };
             r.readAsText(f);
-        });
-    };
-
-    /** Dữ liệu cũ lưu trong trình duyệt (trước khi có tài khoản): cho phép tải lên tài khoản.
-     *  opt: { key, validate, col, toItem(row) -> {id,data}, exists(id) } */
-    PD.legacy = function (root, opt) {
-        var old = PD.load(opt.key).filter(opt.validate);
-        if (!old.length) { root.hidden = true; root.innerHTML = ''; return; }
-        root.hidden = false;
-        root.innerHTML =
-            '<h2 class="panel-title">Có dữ liệu cũ trong trình duyệt này</h2>' +
-            '<p class="panel-sub">Tìm thấy ' + old.length + ' dòng lưu trên máy này từ trước khi có tài khoản. Tải lên để dùng trên mọi thiết bị' +
-            (opt.exists ? ' (ngày đã có trên tài khoản sẽ được giữ nguyên, không bị ghi đè)' : '') + '.</p>' +
-            '<div class="toolbar"><button type="button" class="btn primary small" data-a="up">Tải lên tài khoản</button>' +
-            '<button type="button" class="btn secondary small" data-a="drop">Bỏ bản cũ</button></div>' +
-            '<p class="form-msg" aria-live="polite"></p>';
-        var msg = root.querySelector('.form-msg');
-        var finish = function () {
-            try { localStorage.setItem(opt.key + '.migrated', JSON.stringify(old)); localStorage.removeItem(opt.key); } catch (e) { /* bỏ qua */ }
-            root.hidden = true;
-        };
-        root.querySelector('[data-a=up]').addEventListener('click', function () {
-            var items = old.map(opt.toItem).filter(function (it) { return !(opt.exists && opt.exists(it.id)); });
-            msg.className = 'form-msg'; msg.textContent = 'Đang tải lên…';
-            PDCloud.putMany(opt.col, items).then(function () { finish(); PD.toast('Đã tải dữ liệu cũ lên tài khoản.', 'ok'); }).catch(function (e) {
-                msg.className = 'form-msg err'; msg.textContent = 'Tải lên thất bại: ' + e.message;
-            });
-        });
-        root.querySelector('[data-a=drop]').addEventListener('click', function () {
-            if (confirm('Bỏ dữ liệu cũ trên máy này? (Bản sao vẫn được giữ lại trong bộ nhớ trình duyệt dưới khoá ' + opt.key + '.migrated)')) finish();
         });
     };
 

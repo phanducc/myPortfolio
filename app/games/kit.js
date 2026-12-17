@@ -2,7 +2,7 @@
 
 export function isControlBlocked(target) {
   if (!target || !target.closest) return false;
-  if (target.closest('[role="tablist"], .game-actions, .game-overlay, .blocks-touch-pad, .game-subbar, .game-util-bar, .game-shortcuts-overlay')) {
+  if (target.closest('.game-actions, .game-overlay, .blocks-touch-pad, .game-subbar, .game-util-bar, .game-shortcuts-overlay')) {
     return true;
   }
   const tag = target.tagName;

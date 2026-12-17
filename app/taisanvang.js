@@ -3,7 +3,6 @@
     'use strict';
 
     var COL = 'vang';                    // Firestore: vang/{id} = { date, chi, price (đ/chỉ) }
-    var LEGACY_KEY = 'pd.vang.v1';       // dữ liệu cũ lưu trong trình duyệt (trước khi có tài khoản)
     var API = '/api/sjc';
     var RING_ID = 49;                    // Vàng nhẫn SJC 99,99% 1 chỉ, 2 chỉ, 5 chỉ
     var HIST_ID = 188;                   // Vàng SJC 1L, 10L, 1KG – Miền Trung
@@ -177,7 +176,6 @@
         newerBtn.disabled = val === 'all' || idx <= 0;
         return { value: val, months: ms };
     }
-    var tile = function (o) { return PD.tile(o); };
     /** 12,5 chỉ -> "1 lượng 2,5 chỉ" */
     function luongChi(chi) {
         var l = Math.floor(chi / 10), c = r3(chi - l * 10);
@@ -248,9 +246,9 @@
             $('lots-list').scrollTop = 0;
         }
         // Các ô tóm tắt ở trên luôn thể hiện toàn bộ tài khoản vàng
-        PD.setTiles($('summary'), tile({ label: 'Đang giữ', value: PD.num(t.chi, 3) + ' chỉ', sub: luongChi(t.chi), icon: 'gold', cur: false }) +
-            tile({ label: 'Tổng vốn đã bỏ ra', value: PD.vnd(t.cost), icon: 'wallet' }) +
-            tile({ label: 'Giá vốn bình quân', value: PD.vnd(t.avg), sub: 'đ/chỉ · ' + PD.vnd(t.avg * 10) + ' đ/lượng', icon: 'target', cur: false }), 'summary');
+        PD.setTiles($('summary'), PD.tile({ label: 'Đang giữ', value: PD.num(t.chi, 3) + ' chỉ', sub: luongChi(t.chi), icon: 'gold', cur: false }) +
+            PD.tile({ label: 'Tổng vốn đã bỏ ra', value: PD.vnd(t.cost), icon: 'wallet' }) +
+            PD.tile({ label: 'Giá vốn bình quân', value: PD.vnd(t.avg), sub: 'đ/chỉ · ' + PD.vnd(t.avg * 10) + ' đ/lượng', icon: 'target', cur: false }), 'summary');
     }
     el.lotsMonth.addEventListener('change', function () { lotsMonth = el.lotsMonth.value; renderLots(true); });
     function stepLotsMonth(dir) {
@@ -309,8 +307,8 @@
             return;
         }
         sub.textContent = 'Cập nhật lúc ' + sjc.updatedAt + ' · đơn vị: đ/lượng (1 lượng = 10 chỉ)';
-        PD.setTiles(tiles, tile({ label: 'Mua vào', value: PD.vnd(sjc.ring.buy), sub: 'đ/lượng · ' + PD.vnd(sjc.ring.buy / 10) + ' đ/chỉ', icon: 'down', cur: false }) +
-            tile({ label: 'Bán ra', value: PD.vnd(sjc.ring.sell), sub: 'đ/lượng · ' + PD.vnd(sjc.ring.sell / 10) + ' đ/chỉ', icon: 'up', cur: false }), 'sjc-tiles');
+        PD.setTiles(tiles, PD.tile({ label: 'Mua vào', value: PD.vnd(sjc.ring.buy), sub: 'đ/lượng · ' + PD.vnd(sjc.ring.buy / 10) + ' đ/chỉ', icon: 'down', cur: false }) +
+            PD.tile({ label: 'Bán ra', value: PD.vnd(sjc.ring.sell), sub: 'đ/lượng · ' + PD.vnd(sjc.ring.sell / 10) + ' đ/chỉ', icon: 'up', cur: false }), 'sjc-tiles');
     }
 
     function renderHist() {
@@ -442,9 +440,9 @@
         foot.innerHTML = '<tr><td>' + plFootLabel + '</td><td>' + PD.num(tv.chi, 3) + '</td><td>' + PD.vnd(tv.avg) + '</td><td>' + PD.vnd(tv.cost) + '</td><td>' + PD.vnd(viewVal) + '</td><td>' + PD.pill(viewPl) + '</td><td>' + PD.deltaPct(viewPct) + '</td></tr>';
 
         var value = Math.round(t.chi * buyChi), pl = value - t.cost, pct = t.cost ? pl / t.cost * 100 : 0;
-        PD.setTiles(tiles, tile({ label: 'Giá trị hiện tại', value: PD.vnd(value), sub: PD.num(t.chi, 3) + ' chỉ × ' + PD.vnd(buyChi) + ' đ/chỉ', icon: 'pie' }) +
-            tile({ label: 'Lãi / lỗ', value: PD.delta(pl), sub: PD.pct(pct) + ' so với vốn', icon: 'trend' }) +
-            tile({ label: 'Giá hoà vốn', value: PD.vnd(t.avg), sub: 'đ/chỉ · giá mua vào hiện tại ' + PD.vnd(buyChi), icon: 'scale', cur: false }), 'pl-tiles');
+        PD.setTiles(tiles, PD.tile({ label: 'Giá trị hiện tại', value: PD.vnd(value), sub: PD.num(t.chi, 3) + ' chỉ × ' + PD.vnd(buyChi) + ' đ/chỉ', icon: 'pie' }) +
+            PD.tile({ label: 'Lãi / lỗ', value: PD.delta(pl), sub: PD.pct(pct) + ' so với vốn', icon: 'trend' }) +
+            PD.tile({ label: 'Giá hoà vốn', value: PD.vnd(t.avg), sub: 'đ/chỉ · giá mua vào hiện tại ' + PD.vnd(buyChi), icon: 'scale', cur: false }), 'pl-tiles');
     }
     el.plMonth.addEventListener('change', function () { plMonth = el.plMonth.value; renderPL(true); });
     function stepPlMonth(dir) {
@@ -462,10 +460,6 @@
         replaceAll: function (arr) { return PDCloud.replaceAll(COL, arr.map(toItem)); }
     });
 
-    function offerLegacy() {
-        PD.legacy($('legacy'), { key: LEGACY_KEY, validate: valid, col: COL, toItem: toItem });
-    }
-
     PD.auth(function () {
         resetForm();
         showLotSkeleton();
@@ -475,7 +469,6 @@
             cache = docs;
             renderLots();
             renderPL();
-            offerLegacy();
         }, function (err) {
             PD.authFail(err && err.code === 'permission-denied'
                 ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'

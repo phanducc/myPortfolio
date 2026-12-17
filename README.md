@@ -25,7 +25,6 @@ apple-touch-icon.png      biểu tượng màn hình chính iOS (180×180)
 assets/avatar.webp        ảnh đại diện trang chủ
 assets/logo-80.webp       logo nhỏ dùng cho header/favicon (90×81)
 assets/logo-176.webp      logo dùng cho màn hình đăng nhập & 404 (176×158)
-assets/logo.webp          logo gốc độ phân giải cao
 assets/og-cover.png       ảnh xem trước Open Graph / Twitter (1200×630)
 assets/pwa/               biểu tượng PWA 192, 512 và maskable 512
 assets/projects/          ảnh minh hoạ 6 dự án định dạng WebP (640×360)
