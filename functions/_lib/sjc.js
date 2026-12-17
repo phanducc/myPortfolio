@@ -26,7 +26,8 @@ async function callSjc(params) {
         Origin: 'https://sjc.com.vn',
         Referer: 'https://sjc.com.vn/bieu-do-gia-vang',
         // SJC có thể chặn User-Agent lạ nên dùng UA giống trình duyệt thông thường
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       },
       body: new URLSearchParams(params).toString(),
       signal: AbortSignal.timeout(10000),
@@ -36,10 +37,17 @@ async function callSjc(params) {
     throw new Error(`Không kết nối được SJC (${e.name === 'TimeoutError' ? 'quá 10 giây' : e.message})`);
   }
   const text = await res.text();
-  if (!res.ok) throw new Error(`SJC trả về HTTP ${res.status}${res.status === 403 ? ' (SJC từ chối request từ máy chủ)' : ''}`);
+  if (!res.ok)
+    throw new Error(
+      `SJC trả về HTTP ${res.status}${res.status === 403 ? ' (SJC từ chối request từ máy chủ)' : ''}`,
+    );
   let json;
-  try { json = JSON.parse(text); } catch {
-    throw new Error(`SJC không trả về JSON (${res.headers.get('content-type') || 'không rõ loại'}, ${text.length} ký tự)`);
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(
+      `SJC không trả về JSON (${res.headers.get('content-type') || 'không rõ loại'}, ${text.length} ký tự)`,
+    );
   }
   if (!json.success) throw new Error('SJC trả về success=false');
   return json;
@@ -54,7 +62,10 @@ export const parseNetDate = (s) => {
 // Date -> "dd/MM/yyyy" theo giờ Việt Nam
 export function vnDate(d) {
   const p = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   }).formatToParts(d);
   const get = (t) => p.find((x) => x.type === t).value;
   return `${get('day')}/${get('month')}/${get('year')}`;
@@ -132,10 +143,14 @@ async function readCache(name) {
 function writeCache(name, value, ttlSec, ctx) {
   const c = cfCache();
   if (c) {
-    const put = c.put(cacheKey(name), new Response(JSON.stringify(value), {
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttlSec}` },
-    }));
-    if (ctx && ctx.waitUntil) ctx.waitUntil(put); else return put;
+    const put = c.put(
+      cacheKey(name),
+      new Response(JSON.stringify(value), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttlSec}` },
+      }),
+    );
+    if (ctx && ctx.waitUntil) ctx.waitUntil(put);
+    else return put;
     return;
   }
   memory.set(name, { value, exp: Date.now() + ttlSec * 1000 });
@@ -155,11 +170,13 @@ export async function cached(ctx, name, ttlSec, fn) {
     console.log(JSON.stringify({ event: 'sjc_cache', name, status: 'miss' }));
     return { value, stale: false };
   } catch (err) {
-    console.error(JSON.stringify({
-      event: 'sjc_upstream_error',
-      name,
-      error: err instanceof Error ? err.message : String(err),
-    }));
+    console.error(
+      JSON.stringify({
+        event: 'sjc_upstream_error',
+        name,
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
     const old = await readCache(`${name}:stale`);
     if (old) {
       console.log(JSON.stringify({ event: 'sjc_cache', name, status: 'stale' }));

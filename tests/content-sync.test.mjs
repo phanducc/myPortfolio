@@ -14,7 +14,11 @@ test('dự án trong index.html khớp với CASE_STUDIES và có đủ ảnh tr
   const jsKeys = Object.keys(CASE_STUDIES);
 
   assert.equal(new Set(htmlKeys).size, htmlKeys.length, 'index.html có data-project bị trùng');
-  assert.deepEqual(new Set(htmlKeys), new Set(jsKeys), 'Danh sách dự án ở index.html lệch với app/data/projects.js');
+  assert.deepEqual(
+    new Set(htmlKeys),
+    new Set(jsKeys),
+    'Danh sách dự án ở index.html lệch với app/data/projects.js',
+  );
 
   for (const [id, item] of Object.entries(CASE_STUDIES)) {
     assert.ok(item.image.startsWith('/assets/projects/'), `Ảnh dự án ${id} phải nằm trong /assets/projects/`);
@@ -30,8 +34,16 @@ test('trò chơi trong games/index.html khớp với CATALOG', () => {
   const catIds = CATALOG.map((g) => g.id);
 
   assert.equal(new Set(htmlIds).size, htmlIds.length, 'games/index.html có data-game-id bị trùng');
-  assert.deepEqual(new Set(htmlIds), new Set(catIds), 'Danh sách trò chơi ở games/index.html lệch với app/games/catalog.js');
-  assert.deepEqual(new Set(bestIds), new Set(catIds), 'Danh sách data-best-for ở games/index.html lệch với app/games/catalog.js');
+  assert.deepEqual(
+    new Set(htmlIds),
+    new Set(catIds),
+    'Danh sách trò chơi ở games/index.html lệch với app/games/catalog.js',
+  );
+  assert.deepEqual(
+    new Set(bestIds),
+    new Set(catIds),
+    'Danh sách data-best-for ở games/index.html lệch với app/games/catalog.js',
+  );
 });
 
 test('toàn bộ icon của game Lật thẻ (pairs.js) đều được khai báo CSS và có tệp SVG', () => {
@@ -45,7 +57,10 @@ test('toàn bộ icon của game Lật thẻ (pairs.js) đều được khai bá
     fs.readFileSync(path.join(root, 'app/games.css'), 'utf8');
 
   for (const cls of iconMatches) {
-    assert.ok(cssCombined.includes('.' + cls), `Thiếu CSS class .${cls} trong base.css/app/games.css cho game Lật thẻ`);
+    assert.ok(
+      cssCombined.includes('.' + cls),
+      `Thiếu CSS class .${cls} trong base.css/app/games.css cho game Lật thẻ`,
+    );
   }
 
   // Mọi SVG tham chiếu qua url(...) trong base.css, app/games.css và style.css phải tồn tại
@@ -64,7 +79,15 @@ test('sitemap.xml và PUBLIC trong build.mjs hợp lệ', () => {
   assert.ok(sitemap.includes('https://phanduc.eu.org/games/</loc>'));
 
   const buildSrc = fs.readFileSync(path.join(root, 'scripts/build.mjs'), 'utf8');
-  for (const forbidden of ["'.git'", "'worker.js'", "'functions'", "'dev'", "'scripts'", "'firestore.rules'", "'README.md'"]) {
+  for (const forbidden of [
+    "'.git'",
+    "'worker.js'",
+    "'functions'",
+    "'dev'",
+    "'scripts'",
+    "'firestore.rules'",
+    "'README.md'",
+  ]) {
     const pubMatch = buildSrc.match(/const PUBLIC\s*=\s*\[([\s\S]*?)\];/);
     assert.ok(pubMatch && !pubMatch[1].includes(forbidden), `PUBLIC không được chứa ${forbidden}`);
   }

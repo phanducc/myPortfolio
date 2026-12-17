@@ -5,7 +5,9 @@ import { addDays, isDay, num } from './format.js';
 /* ===================== Chi tiêu & Tiết kiệm ===================== */
 
 export function isValidEntry(r) {
-  return Boolean(r && isDay(r.date) && Number.isFinite(r.cash) && Number.isFinite(r.bank) && r.cash >= 0 && r.bank >= 0);
+  return Boolean(
+    r && isDay(r.date) && Number.isFinite(r.cash) && Number.isFinite(r.bank) && r.cash >= 0 && r.bank >= 0,
+  );
 }
 
 export function isValidSaving(s) {
@@ -64,7 +66,8 @@ export function computeFlows(enrichedList) {
     const chi = Math.max(-r.diff, 0);
     const m = r.date.slice(0, 7);
     byDay[r.date] = { thu, chi };
-    const o = (byMonth[m] = byMonth[m] || { thu: 0, chi: 0 });
+    if (!byMonth[m]) byMonth[m] = { thu: 0, chi: 0 };
+    const o = byMonth[m];
     o.thu += thu;
     o.chi += chi;
   }
@@ -77,12 +80,22 @@ export const round3 = (n) => Math.round(n * 1000) / 1000;
 
 export function isValidLot(l) {
   return Boolean(
-    l && typeof l.id === 'string' && isDay(l.date) && Number.isFinite(l.chi) && l.chi > 0 && Number.isFinite(l.price) && l.price > 0,
+    l &&
+      typeof l.id === 'string' &&
+      isDay(l.date) &&
+      Number.isFinite(l.chi) &&
+      l.chi > 0 &&
+      Number.isFinite(l.price) &&
+      l.price > 0,
   );
 }
 
 export function sortLots(list) {
-  return list.filter(isValidLot).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.date < b.date ? -1 : 1));
+  return list
+    .filter(isValidLot)
+    .sort((a, b) =>
+      a.date === b.date ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.date < b.date ? -1 : 1,
+    );
 }
 
 export const lotCost = (l) => Math.round(l.chi * l.price);
@@ -108,7 +121,8 @@ export function computeMonthStats(list) {
   const byMonth = {};
   for (const l of list) {
     const m = l.date.slice(0, 7);
-    const o = (byMonth[m] = byMonth[m] || { chi: 0, cost: 0, count: 0 });
+    if (!byMonth[m]) byMonth[m] = { chi: 0, cost: 0, count: 0 };
+    const o = byMonth[m];
     o.chi = round3(o.chi + l.chi);
     o.cost += lotCost(l);
     o.count++;

@@ -121,7 +121,7 @@ test('nghiệp vụ /chitieu: lọc bản ghi, tính tiết kiệm tại ngày v
       ['2026-05-01', 500, null, false],
       ['2026-05-02', 1100, 600, false],
       ['2026-05-03', 1000, -100, false],
-    ]
+    ],
   );
 
   // Kiểm tra gap = true khi bỏ qua ngày
@@ -130,7 +130,7 @@ test('nghiệp vụ /chitieu: lọc bản ghi, tính tiết kiệm tại ngày v
       { date: '2026-05-01', cash: 100, bank: 0 },
       { date: '2026-05-04', cash: 200, bank: 0 },
     ],
-    []
+    [],
   );
   assert.equal(gapped[1].gap, true);
 

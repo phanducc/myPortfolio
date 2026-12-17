@@ -15,10 +15,7 @@
   "prefetch": [
     {
       "where": {
-        "or": [
-          { "href_matches": "/chitieu/" },
-          { "href_matches": "/taisanvang/" }
-        ]
+        "or": [{ "href_matches": "/chitieu/" }, { "href_matches": "/taisanvang/" }]
       },
       "eagerness": "moderate"
     }

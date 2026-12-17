@@ -57,14 +57,33 @@ const HIST_ID = 188; // Vàng SJC 1L, 10L, 1KG – Miền Trung
 const DAYS = 30;
 const REFRESH_MS = 10 * 60 * 1000;
 const $ = (id) => document.getElementById(id);
+const $in = (id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+const $sel = (id) => /** @type {HTMLSelectElement} */ (document.getElementById(id));
+const $btn = (id) => /** @type {HTMLButtonElement} */ (document.getElementById(id));
 
 header('taisanvang');
 
 const el = {
-  form: $('form'), date: $('f-date'), qty: $('f-qty'), price: $('f-price'), unit: $('f-unit'),
-  total: $('f-total'), hint: $('f-hint'), submit: $('f-submit'), cancel: $('f-cancel'), msg: $('f-msg'),
-  lotsPicker: $('lots-picker'), lotsMonth: $('lots-month'), lotsOlder: $('lots-older'), lotsNewer: $('lots-newer'), lotsSub: $('lots-sub'),
-  plHead: $('pl-filter-head'), plMonth: $('pl-month'), plOlder: $('pl-older'), plNewer: $('pl-newer'), plRangeSub: $('pl-range-sub'),
+  form: $('form'),
+  date: $in('f-date'),
+  qty: $in('f-qty'),
+  price: $in('f-price'),
+  unit: $sel('f-unit'),
+  total: $('f-total'),
+  hint: $('f-hint'),
+  submit: $btn('f-submit'),
+  cancel: $btn('f-cancel'),
+  msg: $('f-msg'),
+  lotsPicker: $('lots-picker'),
+  lotsMonth: $sel('lots-month'),
+  lotsOlder: $btn('lots-older'),
+  lotsNewer: $btn('lots-newer'),
+  lotsSub: $('lots-sub'),
+  plHead: $('pl-filter-head'),
+  plMonth: $sel('pl-month'),
+  plOlder: $btn('pl-older'),
+  plNewer: $btn('pl-newer'),
+  plRangeSub: $('pl-range-sub'),
 };
 
 let editing = null;
@@ -115,9 +134,7 @@ function preview() {
     el.hint.textContent = '';
     return;
   }
-  el.hint.textContent = el.unit.value === 'luong'
-    ? `= ${vnd(p)} đ/chỉ`
-    : `= ${vnd(p * 10)} đ/lượng`;
+  el.hint.textContent = el.unit.value === 'luong' ? `= ${vnd(p)} đ/chỉ` : `= ${vnd(p * 10)} đ/lượng`;
 }
 
 function resetForm() {
@@ -184,7 +201,8 @@ document.addEventListener('pd:add', () => {
 });
 
 async function onLotAction(e) {
-  const b = e.target.closest('button[data-a]');
+  const target = e.target instanceof Element ? e.target : null;
+  const b = target ? target.closest('button[data-a]') : null;
   if (!b) return;
   const id = b.getAttribute('data-id');
   const lot = lots().find((l) => l.id === id);
@@ -222,9 +240,10 @@ async function onLotAction(e) {
 
 $('lots-body').addEventListener('click', onLotAction);
 $('lots-list').addEventListener('click', (e) => {
-  const h = e.target.closest('.tx-head');
-  if (h) {
-    const o = h.parentNode.classList.toggle('open');
+  const target = e.target instanceof Element ? e.target : null;
+  const h = target ? target.closest('.tx-head') : null;
+  if (h && h.parentElement) {
+    const o = h.parentElement.classList.toggle('open');
     h.setAttribute('aria-expanded', String(o));
     return;
   }
@@ -232,7 +251,7 @@ $('lots-list').addEventListener('click', (e) => {
 });
 
 $('lots-panel').addEventListener('click', (e) => {
-  if (!e.target.closest('[data-empty-cta="add"]')) return;
+  if (!(e.target instanceof Element) || !e.target.closest('[data-empty-cta="add"]')) return;
   resetForm();
   say('');
   if (isMobile()) entrySheet.open();
@@ -280,9 +299,10 @@ function renderLots(resetScroll = false) {
   const view = lotsMonth === 'all' ? list : list.filter((l) => l.date.slice(0, 7) === lotsMonth);
   const tv = computeLotTotals(view);
   const stats = computeMonthStats(list);
-  el.lotsSub.textContent = lotsMonth === 'all'
-    ? `${list.length} lần mua trong ${ms.length} tháng · mới nhất ở trên cùng`
-    : `${monthLabel(lotsMonth)} · ${view.length} lần mua · ${num(tv.chi, 3)} chỉ`;
+  el.lotsSub.textContent =
+    lotsMonth === 'all'
+      ? `${list.length} lần mua trong ${ms.length} tháng · mới nhất ở trên cùng`
+      : `${monthLabel(lotsMonth)} · ${view.length} lần mua · ${num(tv.chi, 3)} chỉ`;
 
   const showGroup = lotsMonth === 'all';
   let curMonth = '';
@@ -298,24 +318,27 @@ function renderLots(resetScroll = false) {
       cardsHtml += `<div class="gh"><span>${monthLabel(m)}</span><span class="gs">${gs}</span></div>`;
     }
     const c = lotCost(l);
-    rowsHtml += `<tr><td>${fmtDay(l.date)}</td><td>${num(l.chi, 3)}</td><td>${vnd(l.price)}</td><td><b>${vnd(c)}</b></td>`
-      + `<td class="act"><button type="button" class="link-btn" data-a="edit" data-id="${esc(l.id)}" aria-label="Sửa lần mua ngày ${fmtDay(l.date)}">Sửa</button>`
-      + `<button type="button" class="link-btn del" data-a="del" data-id="${esc(l.id)}" aria-label="Xoá lần mua ngày ${fmtDay(l.date)}">Xoá</button></td></tr>`;
-    cardsHtml += '<div class="tx"><button type="button" class="tx-head" aria-expanded="false">'
-      + `<span class="tx-date">${fmtDay(l.date)}</span>`
-      + `<span class="tx-total">${vnd(c)}<span class="cur">đ</span></span>`
-      + `<span class="tx-sub"><span>${num(l.chi, 3)} chỉ × ${vnd(l.price)} đ/chỉ</span>${icon('chev', 'tx-chev')}</span></button>`
-      + `<div class="tx-detail"><div class="tx-in"><div class="tx-act"><button type="button" class="btn secondary" data-a="edit" data-id="${esc(l.id)}" aria-label="Sửa lần mua ngày ${fmtDay(l.date)}">${icon('edit')}Sửa</button>`
-      + `<button type="button" class="btn secondary" data-a="del" data-id="${esc(l.id)}" aria-label="Xoá lần mua ngày ${fmtDay(l.date)}">${icon('del')}Xoá</button></div></div></div></div>`;
+    rowsHtml +=
+      `<tr><td>${fmtDay(l.date)}</td><td>${num(l.chi, 3)}</td><td>${vnd(l.price)}</td><td><b>${vnd(c)}</b></td>` +
+      `<td class="act"><button type="button" class="link-btn" data-a="edit" data-id="${esc(l.id)}" aria-label="Sửa lần mua ngày ${fmtDay(l.date)}">Sửa</button>` +
+      `<button type="button" class="link-btn del" data-a="del" data-id="${esc(l.id)}" aria-label="Xoá lần mua ngày ${fmtDay(l.date)}">Xoá</button></td></tr>`;
+    cardsHtml +=
+      '<div class="tx"><button type="button" class="tx-head" aria-expanded="false">' +
+      `<span class="tx-date">${fmtDay(l.date)}</span>` +
+      `<span class="tx-total">${vnd(c)}<span class="cur">đ</span></span>` +
+      `<span class="tx-sub"><span>${num(l.chi, 3)} chỉ × ${vnd(l.price)} đ/chỉ</span>${icon('chev', 'tx-chev')}</span></button>` +
+      `<div class="tx-detail"><div class="tx-in"><div class="tx-act"><button type="button" class="btn secondary" data-a="edit" data-id="${esc(l.id)}" aria-label="Sửa lần mua ngày ${fmtDay(l.date)}">${icon('edit')}Sửa</button>` +
+      `<button type="button" class="btn secondary" data-a="del" data-id="${esc(l.id)}" aria-label="Xoá lần mua ngày ${fmtDay(l.date)}">${icon('del')}Xoá</button></div></div></div></div>`;
   }
 
   body.innerHTML = rowsHtml;
   $('lots-list').innerHTML = cardsHtml;
   fxFirst($('lots-list'), 'lots-list');
 
-  const footLabel = lotsMonth === 'all'
-    ? `Tổng (${view.length} lần)`
-    : `Tổng ${monthLabel(lotsMonth).toLowerCase()} (${view.length} lần)`;
+  const footLabel =
+    lotsMonth === 'all'
+      ? `Tổng (${view.length} lần)`
+      : `Tổng ${monthLabel(lotsMonth).toLowerCase()} (${view.length} lần)`;
   foot.innerHTML = `<tr><td>${footLabel}</td><td>${num(tv.chi, 3)}</td><td>${vnd(tv.avg)} <span class="avg-note">(bình quân)</span></td><td>${vnd(tv.cost)}</td><td></td></tr>`;
 
   if (resetScroll) {
@@ -326,14 +349,29 @@ function renderLots(resetScroll = false) {
 
   setTiles(
     $('summary'),
-    tile({ label: 'Đang giữ', value: `${num(t.chi, 3)} chỉ`, sub: luongChi(t.chi), icon: 'gold', cur: false })
-      + tile({ label: 'Tổng vốn đã bỏ ra', value: vnd(t.cost), icon: 'wallet' })
-      + tile({ label: 'Giá vốn bình quân', value: vnd(t.avg), sub: `đ/chỉ · ${vnd(t.avg * 10)} đ/lượng`, icon: 'target', cur: false }),
+    tile({
+      label: 'Đang giữ',
+      value: `${num(t.chi, 3)} chỉ`,
+      sub: luongChi(t.chi),
+      icon: 'gold',
+      cur: false,
+    }) +
+      tile({ label: 'Tổng vốn đã bỏ ra', value: vnd(t.cost), icon: 'wallet' }) +
+      tile({
+        label: 'Giá vốn bình quân',
+        value: vnd(t.avg),
+        sub: `đ/chỉ · ${vnd(t.avg * 10)} đ/lượng`,
+        icon: 'target',
+        cur: false,
+      }),
     'summary',
   );
 }
 
-el.lotsMonth.addEventListener('change', () => { lotsMonth = el.lotsMonth.value; renderLots(true); });
+el.lotsMonth.addEventListener('change', () => {
+  lotsMonth = el.lotsMonth.value;
+  renderLots(true);
+});
 function stepLotsMonth(dir) {
   const next = stepMonth(collectMonths(lots()), lotsMonth, dir);
   if (next) {
@@ -349,12 +387,16 @@ async function getJson(url) {
   const r = await fetch(url);
   if (r.ok) return r.json();
   let body = {};
-  try { body = await r.json(); } catch { body = {}; }
+  try {
+    body = await r.json();
+  } catch {
+    body = {};
+  }
   throw new Error(body.error ? `${body.error} [HTTP ${r.status}]` : `HTTP ${r.status}`);
 }
 
 async function loadSjc(manual = false) {
-  const btn = $('sjc-reload');
+  const btn = $btn('sjc-reload');
   btn.disabled = true;
   sjc.loading = true;
   if (!sjc.ring) renderSjc();
@@ -399,15 +441,30 @@ function renderSjc() {
   sub.textContent = `Cập nhật lúc ${sjc.updatedAt} · đơn vị: đ/lượng (1 lượng = 10 chỉ)`;
   setTiles(
     tiles,
-    tile({ label: 'Mua vào', value: vnd(sjc.ring.buy), sub: `đ/lượng · ${vnd(sjc.ring.buy / 10)} đ/chỉ`, icon: 'down', cur: false })
-      + tile({ label: 'Bán ra', value: vnd(sjc.ring.sell), sub: `đ/lượng · ${vnd(sjc.ring.sell / 10)} đ/chỉ`, icon: 'up', cur: false }),
+    tile({
+      label: 'Mua vào',
+      value: vnd(sjc.ring.buy),
+      sub: `đ/lượng · ${vnd(sjc.ring.buy / 10)} đ/chỉ`,
+      icon: 'down',
+      cur: false,
+    }) +
+      tile({
+        label: 'Bán ra',
+        value: vnd(sjc.ring.sell),
+        sub: `đ/lượng · ${vnd(sjc.ring.sell / 10)} đ/chỉ`,
+        icon: 'up',
+        cur: false,
+      }),
     'sjc-tiles',
   );
 }
 
 function renderHist() {
   const token = ++histToken;
-  if (histChart) { histChart.destroy(); histChart = null; }
+  if (histChart) {
+    histChart.destroy();
+    histChart = null;
+  }
   const h = sjc.hist;
   const pts = (h && h.points) || [];
   const box = $('hist-box');
@@ -415,9 +472,11 @@ function renderHist() {
   const old = box.querySelector('.chart-empty');
   if (old) old.remove();
 
-  $('hist-body').innerHTML = pts.slice().reverse().map((p) =>
-    `<tr><td>${fmtStamp(p.t, true)}</td><td>${vnd(p.buy)}</td><td>${vnd(p.sell)}</td></tr>`,
-  ).join('');
+  $('hist-body').innerHTML = pts
+    .slice()
+    .reverse()
+    .map((p) => `<tr><td>${fmtStamp(p.t, true)}</td><td>${vnd(p.buy)}</td><td>${vnd(p.sell)}</td></tr>`)
+    .join('');
 
   if (!pts.length) {
     canvas.style.display = 'none';
@@ -436,35 +495,41 @@ function renderHist() {
   const last = pts[pts.length - 1];
   const dlt = last.sell - first.sell;
   const pctPart = first.sell > 0 ? ` (${pct((dlt / first.sell) * 100)})` : '';
-  $('hist-change').innerHTML = `Giá bán ra ${DAYS} ngày qua: <b>${delta(dlt, ' đ')}${pctPart}</b> · từ ${vnd(first.sell)} đến ${vnd(last.sell)} đ/lượng`;
+  $('hist-change').innerHTML =
+    `Giá bán ra ${DAYS} ngày qua: <b>${delta(dlt, ' đ')}${pctPart}</b> · từ ${vnd(first.sell)} đến ${vnd(last.sell)} đ/lượng`;
 
-  loadChart().then(() => {
-    if (token !== histToken) return;
-    if (histChart) { histChart.destroy(); histChart = null; }
-    const series = (label, color, key, dash) => ({
-      label,
-      color,
-      dash,
-      data: pts.map((p) => ({ x: p.t, y: p[key] })),
+  loadChart()
+    .then(() => {
+      if (token !== histToken) return;
+      if (histChart) {
+        histChart.destroy();
+        histChart = null;
+      }
+      const series = (label, color, key, dash) => ({
+        label,
+        color,
+        dash,
+        data: pts.map((p) => ({ x: p.t, y: p[key] })),
+      });
+      const sellSeries = series('Bán ra', cssVar('--s1'), 'sell');
+      sellSeries.area = true;
+      histChart = lineChart(canvas, {
+        datasets: [sellSeries, series('Mua vào', cssVar('--s2'), 'buy', [8, 5])],
+        xMin: first.t,
+        xMax: last.t,
+        xFmt: (v) => fmtStamp(v, false),
+        tipTitle: (x) => fmtStamp(x, true),
+      });
+    })
+    .catch(() => {
+      if (token !== histToken) return;
+      canvas.style.display = 'none';
+      const d2 = document.createElement('div');
+      d2.className = 'chart-empty';
+      d2.innerHTML = emptyHtml('Không tải được thư viện biểu đồ.');
+      box.appendChild(d2);
+      chartWidth(box, 0);
     });
-    const sellSeries = series('Bán ra', cssVar('--s1'), 'sell');
-    sellSeries.area = true;
-    histChart = lineChart(canvas, {
-      datasets: [sellSeries, series('Mua vào', cssVar('--s2'), 'buy', [8, 5])],
-      xMin: first.t,
-      xMax: last.t,
-      xFmt: (v) => fmtStamp(v, false),
-      tipTitle: (x) => fmtStamp(x, true),
-    });
-  }).catch(() => {
-    if (token !== histToken) return;
-    canvas.style.display = 'none';
-    const d2 = document.createElement('div');
-    d2.className = 'chart-empty';
-    d2.innerHTML = emptyHtml('Không tải được thư viện biểu đồ.');
-    box.appendChild(d2);
-    chartWidth(box, 0);
-  });
 }
 
 $('hist-toggle').addEventListener('click', function () {
@@ -479,14 +544,16 @@ $('hist-toggle').addEventListener('click', function () {
 $('sjc-reload').addEventListener('click', () => loadSjc(true));
 
 /* ===================== Lãi lỗ ===================== */
-const manual = $('pl-manual');
-moneyInput(manual, () => { renderPL(); });
+const manual = $in('pl-manual');
+moneyInput(manual, () => {
+  renderPL();
+});
 
 function renderPL(resetScroll = false) {
   const list = lots();
   const t = computeLotTotals(list);
   const m = parseMoney(manual.value);
-  const buyLuong = !Number.isNaN(m) && m > 0 ? m : (sjc.ring ? sjc.ring.buy : NaN);
+  const buyLuong = !Number.isNaN(m) && m > 0 ? m : sjc.ring ? sjc.ring.buy : NaN;
   const source = !Number.isNaN(m) && m > 0 ? 'giá tự nhập' : `giá SJC lúc ${sjc.updatedAt}`;
   const body = $('pl-body');
   const foot = $('pl-foot');
@@ -513,9 +580,10 @@ function renderPL(resetScroll = false) {
   const view = plMonth === 'all' ? list : list.filter((l) => l.date.slice(0, 7) === plMonth);
   const tv = computeLotTotals(view);
   const stats = computeMonthStats(list);
-  el.plRangeSub.textContent = plMonth === 'all'
-    ? `Chi tiết tất cả ${list.length} lần mua (${ms.length} tháng)`
-    : `Chi tiết ${monthLabel(plMonth).toLowerCase()} · ${view.length} lần mua`;
+  el.plRangeSub.textContent =
+    plMonth === 'all'
+      ? `Chi tiết tất cả ${list.length} lần mua (${ms.length} tháng)`
+      : `Chi tiết ${monthLabel(plMonth).toLowerCase()} · ${view.length} lần mua`;
 
   const buyChi = buyLuong / 10;
   const showGroup = plMonth === 'all';
@@ -536,14 +604,16 @@ function renderPL(resetScroll = false) {
     const cells = `<td>${fmtDay(l.date)}</td><td>${num(l.chi, 3)}</td><td>${vnd(l.price)}</td><td>${vnd(c)}</td>`;
     if (!haveCurrent) {
       rowsHtml += `<tr>${cells}<td>—</td><td>—</td><td>—</td></tr>`;
-      cardsHtml += `<div class="tx static"><div class="tx-head"><span class="tx-date">${fmtDay(l.date)}<small>${num(l.chi, 3)} chỉ</small></span>`
-        + `<span class="tx-total">—</span><span class="tx-sub"><span>Vốn ${vnd(c)}</span></span></div></div>`;
+      cardsHtml +=
+        `<div class="tx static"><div class="tx-head"><span class="tx-date">${fmtDay(l.date)}<small>${num(l.chi, 3)} chỉ</small></span>` +
+        `<span class="tx-total">—</span><span class="tx-sub"><span>Vốn ${vnd(c)}</span></span></div></div>`;
     } else {
       const rowPl = computeLotPL(l, buyChi);
       rowsHtml += `<tr>${cells}<td>${vnd(rowPl.value)}</td><td>${pill(rowPl.pl)}</td><td>${deltaPct(rowPl.pct)}</td></tr>`;
-      cardsHtml += `<div class="tx static"><div class="tx-head"><span class="tx-date">${fmtDay(l.date)}<small>${num(l.chi, 3)} chỉ</small></span>`
-        + `<span class="tx-total">${pill(rowPl.pl)}</span>`
-        + `<span class="tx-sub"><span>Vốn ${vnd(rowPl.cost)} ${icon('to', 'dl')} ${vnd(rowPl.value)}</span>${deltaPct(rowPl.pct)}</span></div></div>`;
+      cardsHtml +=
+        `<div class="tx static"><div class="tx-head"><span class="tx-date">${fmtDay(l.date)}<small>${num(l.chi, 3)} chỉ</small></span>` +
+        `<span class="tx-total">${pill(rowPl.pl)}</span>` +
+        `<span class="tx-sub"><span>Vốn ${vnd(rowPl.cost)} ${icon('to', 'dl')} ${vnd(rowPl.value)}</span>${deltaPct(rowPl.pct)}</span></div></div>`;
     }
   }
 
@@ -572,14 +642,28 @@ function renderPL(resetScroll = false) {
   const plPct = t.cost > 0 ? (pl / t.cost) * 100 : 0;
   setTiles(
     tiles,
-    tile({ label: 'Giá trị hiện tại', value: vnd(value), sub: `${num(t.chi, 3)} chỉ × ${vnd(buyChi)} đ/chỉ`, icon: 'pie' })
-      + tile({ label: 'Lãi / lỗ', value: delta(pl), sub: `${pct(plPct)} so với vốn`, icon: 'trend' })
-      + tile({ label: 'Giá hoà vốn', value: vnd(t.avg), sub: `đ/chỉ · giá mua vào hiện tại ${vnd(buyChi)}`, icon: 'scale', cur: false }),
+    tile({
+      label: 'Giá trị hiện tại',
+      value: vnd(value),
+      sub: `${num(t.chi, 3)} chỉ × ${vnd(buyChi)} đ/chỉ`,
+      icon: 'pie',
+    }) +
+      tile({ label: 'Lãi / lỗ', value: delta(pl), sub: `${pct(plPct)} so với vốn`, icon: 'trend' }) +
+      tile({
+        label: 'Giá hoà vốn',
+        value: vnd(t.avg),
+        sub: `đ/chỉ · giá mua vào hiện tại ${vnd(buyChi)}`,
+        icon: 'scale',
+        cur: false,
+      }),
     'pl-tiles',
   );
 }
 
-el.plMonth.addEventListener('change', () => { plMonth = el.plMonth.value; renderPL(true); });
+el.plMonth.addEventListener('change', () => {
+  plMonth = el.plMonth.value;
+  renderPL(true);
+});
 function stepPlMonth(dir) {
   const next = stepMonth(collectMonths(lots()), plMonth, dir);
   if (next) {
@@ -594,36 +678,56 @@ el.plNewer.addEventListener('click', () => stepPlMonth(-1));
 backup($('backup'), {
   filename: 'taisanvang-sao-luu.json',
   validate: isValidLot,
-  confirmMessage: (arr) => `Thay toàn bộ dữ liệu vàng trên tài khoản bằng ${arr.length} lần mua trong file? Thao tác này không thể hoàn tác.`,
+  confirmMessage: (arr) =>
+    `Thay toàn bộ dữ liệu vàng trên tài khoản bằng ${arr.length} lần mua trong file? Thao tác này không thể hoàn tác.`,
   getAll: () => lots(),
   replaceAll: (arr) => window.PDCloud.replaceAll(COL, arr.map(toItem)),
 });
 
-const { authFail } = auth(() => {
-  resetForm();
-  showLotSkeleton();
-  loadChart().catch(() => {});
-  if (unwatch) unwatch();
-  unwatch = window.PDCloud.watch(COL, (docs) => {
-    cache = docs;
-    renderLots();
+const { authFail } = auth(
+  () => {
+    resetForm();
+    showLotSkeleton();
+    loadChart().catch(() => {});
+    if (unwatch) unwatch();
+    unwatch = window.PDCloud.watch(
+      COL,
+      (docs) => {
+        cache = docs;
+        renderLots();
+        renderPL();
+      },
+      (err) => {
+        const e = /** @type {{ code?: string; message?: string } | null} */ (err);
+        authFail(
+          e && e.code === 'permission-denied'
+            ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'
+            : `Không đọc được dữ liệu: ${e && e.message ? e.message : err}`,
+        );
+      },
+    );
+    renderSjc();
+    renderHist();
     renderPL();
-  }, (err) => {
-    authFail(err && err.code === 'permission-denied'
-      ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'
-      : `Không đọc được dữ liệu: ${err && err.message ? err.message : err}`);
-  });
-  renderSjc();
-  renderHist();
-  renderPL();
-  loadSjc();
-  if (!sjcTimer) sjcTimer = setInterval(() => loadSjc(false), REFRESH_MS);
-}, () => {
-  if (unwatch) { unwatch(); unwatch = null; }
-  cache = [];
-  lotsMonth = '';
-  plMonth = '';
-  histToken++;
-  if (sjcTimer) { clearInterval(sjcTimer); sjcTimer = null; }
-  if (histChart) { histChart.destroy(); histChart = null; }
-});
+    loadSjc();
+    if (!sjcTimer) sjcTimer = setInterval(() => loadSjc(false), REFRESH_MS);
+  },
+  () => {
+    if (unwatch) {
+      unwatch();
+      unwatch = null;
+    }
+    cache = [];
+    lotsMonth = '';
+    plMonth = '';
+    histToken++;
+    if (sjcTimer) {
+      clearInterval(sjcTimer);
+      sjcTimer = null;
+    }
+    if (histChart) {
+      histChart.destroy();
+      histChart = null;
+    }
+  },
+);

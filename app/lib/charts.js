@@ -30,7 +30,9 @@ export function chartWidth(box, px) {
   box.style.setProperty('--cw', `${px}px`);
   const sc = box.parentNode;
   if (sc && sc.classList && sc.classList.contains('chart-scroll')) {
-    const go = () => { sc.scrollLeft = sc.scrollWidth; };
+    const go = () => {
+      sc.scrollLeft = sc.scrollWidth;
+    };
     requestAnimationFrame(() => {
       go();
       setTimeout(go, 150);
@@ -98,7 +100,7 @@ export function lineChart(canvas, opt) {
     borderDash: d.dash || [],
     tension: 0,
     stepped: d.stepped || false,
-    pointRadius: d.pointRadius !== undefined ? d.pointRadius : (opt.points ? 4 : 0),
+    pointRadius: d.pointRadius !== undefined ? d.pointRadius : opt.points ? 4 : 0,
     pointHoverRadius: 6,
     pointBackgroundColor: d.color,
     pointBorderColor: surface,
@@ -112,7 +114,9 @@ export function lineChart(canvas, opt) {
     color: ink2,
     maxRotation: 0,
     maxTicksLimit: 8,
-    callback(v) { return opt.xFmt(v); },
+    callback(v) {
+      return opt.xFmt(v);
+    },
   };
   if (opt.xStep) xTicks.stepSize = opt.xStep;
 
@@ -127,11 +131,24 @@ export function lineChart(canvas, opt) {
       interaction: { mode: 'index', intersect: false },
       layout: { padding: { right: 12, top: 6 } },
       scales: {
-        x: { type: 'linear', min: opt.xMin, max: opt.xMax, grid: { display: false }, border: { color: grid }, ticks: xTicks },
+        x: {
+          type: 'linear',
+          min: opt.xMin,
+          max: opt.xMax,
+          grid: { display: false },
+          border: { color: grid },
+          ticks: xTicks,
+        },
         y: {
           grid: { color: grid },
           border: { display: false },
-          ticks: { color: ink2, maxTicksLimit: 6, callback(v) { return num(v / 1e6, 2); } },
+          ticks: {
+            color: ink2,
+            maxTicksLimit: 6,
+            callback(v) {
+              return num(v / 1e6, 2);
+            },
+          },
           title: { display: true, text: 'triệu đồng', color: ink2, font: { size: 11 } },
         },
       },
@@ -148,8 +165,12 @@ export function lineChart(canvas, opt) {
           boxPadding: 4,
           usePointStyle: true,
           callbacks: {
-            title(items) { return opt.tipTitle(items[0].parsed.x); },
-            label(it) { return ` ${it.dataset.label}: ${vnd(it.parsed.y)} đ`; },
+            title(items) {
+              return opt.tipTitle(items[0].parsed.x);
+            },
+            label(it) {
+              return ` ${it.dataset.label}: ${vnd(it.parsed.y)} đ`;
+            },
             footer: opt.tipFooter ? (items) => opt.tipFooter(items) : undefined,
           },
         },
@@ -182,12 +203,22 @@ export function barChart(canvas, opt) {
       interaction: { mode: 'index', intersect: false },
       layout: { padding: { right: 8, top: 6 } },
       scales: {
-        x: { grid: { display: false }, border: { color: grid }, ticks: { color: ink2, maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } },
+        x: {
+          grid: { display: false },
+          border: { color: grid },
+          ticks: { color: ink2, maxRotation: 0, autoSkip: true, maxTicksLimit: 16 },
+        },
         y: {
           beginAtZero: true,
           grid: { color: grid },
           border: { display: false },
-          ticks: { color: ink2, maxTicksLimit: 6, callback(v) { return num(v / 1e6, 2); } },
+          ticks: {
+            color: ink2,
+            maxTicksLimit: 6,
+            callback(v) {
+              return num(v / 1e6, 2);
+            },
+          },
           title: { display: true, text: 'triệu đồng', color: ink2, font: { size: 11 } },
         },
       },
@@ -202,8 +233,12 @@ export function barChart(canvas, opt) {
           padding: 10,
           boxPadding: 4,
           callbacks: {
-            title(items) { return opt.tipTitle ? opt.tipTitle(items[0].dataIndex) : items[0].label; },
-            label(it) { return ` ${it.dataset.label}: ${vnd(it.parsed.y)} đ`; },
+            title(items) {
+              return opt.tipTitle ? opt.tipTitle(items[0].dataIndex) : items[0].label;
+            },
+            label(it) {
+              return ` ${it.dataset.label}: ${vnd(it.parsed.y)} đ`;
+            },
           },
         },
       },

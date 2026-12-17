@@ -153,7 +153,10 @@ export const CATALOG = Object.freeze([
 ]);
 
 export function findGameByHash(hash) {
-  const clean = String(hash || '').replace(/^#/, '').trim().toLowerCase();
+  const clean = String(hash || '')
+    .replace(/^#/, '')
+    .trim()
+    .toLowerCase();
   if (!clean) return null;
   return CATALOG.find((item) => item.id === clean) || null;
 }

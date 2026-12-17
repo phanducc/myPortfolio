@@ -8,8 +8,10 @@ export const CASE_STUDIES = {
     tone: 'accent',
     image: '/assets/projects/totp-lock.webp',
     imageAlt: 'Minh hoạ màn hình mã TOTP 6 số và sơ đồ mạch PCB 2 lớp cho ESP32',
-    summary: 'Hệ thống khoá cửa dùng chuẩn xác thực hai yếu tố TOTP (RFC 6238) ngoại tuyến trên ESP32, tương thích với Google Authenticator và đồng bộ nhật ký mở khoá.',
-    problem: 'Cần cơ chế mở khoá đổi mã liên tục mỗi 30 giây, dùng được ngay cả khi mạng nội bộ không ổn định, phân biệt nhiều người dùng nhưng vẫn lưu lại lịch sử mở cửa tập trung.',
+    summary:
+      'Hệ thống khoá cửa dùng chuẩn xác thực hai yếu tố TOTP (RFC 6238) ngoại tuyến trên ESP32, tương thích với Google Authenticator và đồng bộ nhật ký mở khoá.',
+    problem:
+      'Cần cơ chế mở khoá đổi mã liên tục mỗi 30 giây, dùng được ngay cả khi mạng nội bộ không ổn định, phân biệt nhiều người dùng nhưng vẫn lưu lại lịch sử mở cửa tập trung.',
     highlights: [
       'Sinh và kiểm tra mã TOTP 6 số chuẩn RFC 6238 trực tiếp trên ESP32 theo thời gian thực.',
       'Hỗ trợ nhiều khoá bí mật riêng cho từng người dùng, dễ dàng nhận diện ai vừa mở khoá.',
@@ -34,8 +36,10 @@ export const CASE_STUDIES = {
     tone: 'mint',
     image: '/assets/projects/cpu-16bit.webp',
     imageAlt: 'Sơ đồ khối kiến trúc Harvard CPU 16-bit, ALU và khoá số 4 chữ số BCD',
-    summary: 'Bộ xử lý 16-bit kiến trúc Harvard thiết kế hoàn toàn từ cổng logic trên Logisim-evolution, chạy chương trình khoá số BCD 4 chữ số.',
-    problem: 'Hiểu sâu cách một bộ xử lý đọc lệnh, giải mã tín hiệu điều khiển và thực thi phép tính ở mức thanh ghi thay vì chỉ lập trình ở mức cao.',
+    summary:
+      'Bộ xử lý 16-bit kiến trúc Harvard thiết kế hoàn toàn từ cổng logic trên Logisim-evolution, chạy chương trình khoá số BCD 4 chữ số.',
+    problem:
+      'Hiểu sâu cách một bộ xử lý đọc lệnh, giải mã tín hiệu điều khiển và thực thi phép tính ở mức thanh ghi thay vì chỉ lập trình ở mức cao.',
     highlights: [
       'Thiết kế ALU 16-bit thực hiện cộng, trừ, AND, OR cùng các cờ trạng thái kiểm tra điều kiện.',
       'Tách riêng bộ nhớ ROM chứa lệnh và RAM dữ liệu theo kiến trúc Harvard, kèm bộ đếm chương trình và bộ giải mã 7 lệnh.',
@@ -59,8 +63,10 @@ export const CASE_STUDIES = {
     tone: 'mint',
     image: '/assets/projects/arduino-calc.webp',
     imageAlt: 'Minh hoạ máy tính Arduino Uno với màn hình LCD 16x2 và bàn phím ma trận 4x4',
-    summary: 'Đồ án môn Thiết kế máy tính bỏ túi trên nền tảng ATmega328P, xử lý biểu thức dấu phẩy động nhiều phép tính và hiển thị lên màn hình LCD I2C.',
-    problem: 'Xử lý biểu thức có ngoặc và thứ tự ưu tiên nhân chia trước cộng trừ trên vi điều khiển RAM hạn chế mà vẫn giữ phản hồi phím nhanh và an toàn khi chia cho 0.',
+    summary:
+      'Đồ án môn Thiết kế máy tính bỏ túi trên nền tảng ATmega328P, xử lý biểu thức dấu phẩy động nhiều phép tính và hiển thị lên màn hình LCD I2C.',
+    problem:
+      'Xử lý biểu thức có ngoặc và thứ tự ưu tiên nhân chia trước cộng trừ trên vi điều khiển RAM hạn chế mà vẫn giữ phản hồi phím nhanh và an toàn khi chia cho 0.',
     highlights: [
       'Cài đặt thuật toán Shunting-yard chuyển biểu thức trung tố sang ký pháp Ba Lan ngược (RPN) rồi tính trên ngăn xếp.',
       'Quét bàn phím ma trận 4×4 kết hợp chống dội phím (debounce) và hiển thị kết quả rõ trên LCD I2C.',
@@ -84,8 +90,10 @@ export const CASE_STUDIES = {
     tone: 'sky',
     image: '/assets/projects/circle-fight.webp',
     imageAlt: 'Minh hoạ màn chơi 2D Circle Fight với chướng ngại vật, đường đi và vạch đích',
-    summary: 'Trò chơi 2D điều khiển nhân vật né chướng ngại vật qua 3 màn chơi với đồng hồ bấm giờ và bảng lưu thành tích nhanh nhất.',
-    problem: 'Tách biệt logic va chạm, chuyển màn bằng C++ hướng đối tượng đồng thời nạp bản đồ thiết kế trực quan từ công cụ Tiled.',
+    summary:
+      'Trò chơi 2D điều khiển nhân vật né chướng ngại vật qua 3 màn chơi với đồng hồ bấm giờ và bảng lưu thành tích nhanh nhất.',
+    problem:
+      'Tách biệt logic va chạm, chuyển màn bằng C++ hướng đối tượng đồng thời nạp bản đồ thiết kế trực quan từ công cụ Tiled.',
     highlights: [
       'Xây dựng kiến trúc game theo hướng đối tượng với thư viện đồ hoạ SFML.',
       'Đọc trực tiếp file bản đồ .tmx thiết kế từ Tiled thông qua thư viện tmxlite.',
@@ -109,8 +117,10 @@ export const CASE_STUDIES = {
     tone: 'sky',
     image: '/assets/projects/freefilm.webp',
     imageAlt: 'Minh hoạ giao diện xem phim nền tối Freefilm tối ưu tốc độ trên Cloudflare',
-    summary: 'Website xem phim trực tuyến nền tối gọn nhẹ, lấy danh mục và chi tiết phim từ API bên ngoài và triển khai qua mạng biên Cloudflare.',
-    problem: 'Mang lại trải nghiệm duyệt danh sách phim, tìm kiếm và xem phát lại mượt mà ngay cả trên kết nối di động tốc độ trung bình.',
+    summary:
+      'Website xem phim trực tuyến nền tối gọn nhẹ, lấy danh mục và chi tiết phim từ API bên ngoài và triển khai qua mạng biên Cloudflare.',
+    problem:
+      'Mang lại trải nghiệm duyệt danh sách phim, tìm kiếm và xem phát lại mượt mà ngay cả trên kết nối di động tốc độ trung bình.',
     highlights: [
       'Viết bằng HTML, CSS và JavaScript thuần không phụ thuộc framework nặng.',
       'Tối ưu tải trang, phân trang và gọi API bất đồng bộ để hiển thị nội dung nhanh.',
@@ -134,8 +144,10 @@ export const CASE_STUDIES = {
     tone: 'sky',
     image: '/assets/projects/portfolio-app.webp',
     imageAlt: 'Minh hoạ biểu đồ theo dõi tổng tài sản và giá vàng SJC',
-    summary: 'Chính trang web portfolio này, tích hợp 8 trò chơi Canvas cùng hai công cụ cá nhân: sổ thu chi theo ngày và theo dõi tài sản vàng SJC.',
-    problem: 'Cần một bộ công cụ cá nhân đăng nhập được trên cả máy tính lẫn điện thoại, xem được khi mất mạng nhưng tuyệt đối chỉ chủ tài khoản mới truy cập dữ liệu.',
+    summary:
+      'Chính trang web portfolio này, tích hợp 8 trò chơi Canvas cùng hai công cụ cá nhân: sổ thu chi theo ngày và theo dõi tài sản vàng SJC.',
+    problem:
+      'Cần một bộ công cụ cá nhân đăng nhập được trên cả máy tính lẫn điện thoại, xem được khi mất mạng nhưng tuyệt đối chỉ chủ tài khoản mới truy cập dữ liệu.',
     highlights: [
       'Bảo vệ dữ liệu bằng Firebase Auth + Firestore Security Rules kết hợp bộ nhớ đệm ngoại tuyến multi-tab.',
       'Viết Cloudflare Worker làm proxy cho API giá vàng SJC (cache 5–30 phút, fallback stale và giới hạn tần suất).',

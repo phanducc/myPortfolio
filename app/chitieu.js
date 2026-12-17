@@ -16,8 +16,8 @@ import {
   dayMs,
   daysInMonth,
   dow,
-  fmtDM,
   fmtDay,
+  fmtDM,
   isDay,
   monthLabel,
   msToDay,
@@ -55,20 +55,49 @@ const COL = 'chitieu'; // Firestore: chitieu/{YYYY-MM-DD} = { date, cash, bank }
 const SV = 'tietkiem'; // Firestore: tietkiem/{YYYY-MM-DD} = { date, value }
 const DAYS = 30;
 const $ = (id) => document.getElementById(id);
+const $in = (id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+const $sel = (id) => /** @type {HTMLSelectElement} */ (document.getElementById(id));
+const $btn = (id) => /** @type {HTMLButtonElement} */ (document.getElementById(id));
 
 header('chitieu');
 
 const el = {
-  form: $('form'), date: $('f-date'), cash: $('f-cash'), bank: $('f-bank'),
-  total: $('f-total'), diff: $('f-diff'), submit: $('f-submit'), cancel: $('f-cancel'), msg: $('f-msg'),
-  summary: $('summary'), tbody: $('tbody'), chartBox: $('chart-box'),
-  txPicker: $('tx-picker'), txMonth: $('tx-month'), txOlder: $('tx-older'), txNewer: $('tx-newer'), txSub: $('tx-sub'),
-  tcYear: $('tc-year'), tcMonth: $('tc-month'), tcTiles: $('tc-tiles'), tcBox: $('tc-box'), tcSub: $('tc-sub'),
-  chRange: $('ch-range'), chOlder: $('ch-older'), chNewer: $('ch-newer'), chTitle: $('t-chart'),
-  svForm: $('sv-form'), svValue: $('sv-value'), svDate: $('sv-date'), svMsg: $('sv-msg'), svNow: $('sv-now'), svSub: $('sv-sub'),
-  svHist: $('sv-history'), svBody: $('sv-body'),
+  form: $('form'),
+  date: $in('f-date'),
+  cash: $in('f-cash'),
+  bank: $in('f-bank'),
+  total: $('f-total'),
+  diff: $('f-diff'),
+  submit: $btn('f-submit'),
+  cancel: $btn('f-cancel'),
+  msg: $('f-msg'),
+  summary: $('summary'),
+  tbody: $('tbody'),
+  chartBox: $('chart-box'),
+  txPicker: $('tx-picker'),
+  txMonth: $sel('tx-month'),
+  txOlder: $btn('tx-older'),
+  txNewer: $btn('tx-newer'),
+  txSub: $('tx-sub'),
+  tcYear: $sel('tc-year'),
+  tcMonth: $sel('tc-month'),
+  tcTiles: $('tc-tiles'),
+  tcBox: $('tc-box'),
+  tcSub: $('tc-sub'),
+  chRange: $sel('ch-range'),
+  chOlder: $btn('ch-older'),
+  chNewer: $btn('ch-newer'),
+  chTitle: $('t-chart'),
+  svForm: $('sv-form'),
+  svValue: $in('sv-value'),
+  svDate: $in('sv-date'),
+  svMsg: $('sv-msg'),
+  svNow: $('sv-now'),
+  svSub: $('sv-sub'),
+  svHist: $('sv-history'),
+  svBody: $('sv-body'),
 };
-const svSubmit = el.svForm.querySelector('button[type="submit"]');
+const svSubmit = /** @type {HTMLButtonElement | null} */ (el.svForm.querySelector('button[type="submit"]'));
 
 let chart = null;
 let tcChart = null;
@@ -230,7 +259,8 @@ document.addEventListener('pd:add', () => {
 
 /* ---------- Bảng ---------- */
 async function onRowAction(e) {
-  const b = e.target.closest('button[data-a]');
+  const target = e.target instanceof Element ? e.target : null;
+  const b = target ? target.closest('button[data-a]') : null;
   if (!b) return;
   const date = b.getAttribute('data-d');
   if (b.getAttribute('data-a') === 'del') {
@@ -266,10 +296,10 @@ async function onRowAction(e) {
 
 el.tbody.addEventListener('click', onRowAction);
 $('txlist').addEventListener('click', (e) => {
-  const h = e.target.closest('.tx-head');
-  if (h) {
-    const t = h.parentNode;
-    const o = t.classList.toggle('open');
+  const target = e.target instanceof Element ? e.target : null;
+  const h = target ? target.closest('.tx-head') : null;
+  if (h && h.parentElement) {
+    const o = h.parentElement.classList.toggle('open');
     h.setAttribute('aria-expanded', String(o));
     return;
   }
@@ -277,7 +307,7 @@ $('txlist').addEventListener('click', (e) => {
 });
 
 $('tx-panel').addEventListener('click', (e) => {
-  if (!e.target.closest('[data-empty-cta="add"]')) return;
+  if (!(e.target instanceof Element) || !e.target.closest('[data-empty-cta="add"]')) return;
   resetForm();
   say('');
   if (isMobile()) entrySheet.open();
@@ -335,18 +365,20 @@ function renderTable(list, resetScroll = false) {
       html += `<tr class="grp"><td colspan="7"><div class="gw"><span>${monthLabel(m)}</span><span class="gs">Thu ${vnd(o.thu)} · Chi ${vnd(o.chi)}</span></div></td></tr>`;
       cards += `<div class="gh"><span>${monthLabel(m)}</span><span class="gs">Thu ${vnd(o.thu)} · Chi ${vnd(o.chi)}</span></div>`;
     }
-    cards += '<div class="tx"><button type="button" class="tx-head" aria-expanded="false">'
-      + `<span class="tx-date">${fmtDay(r.date).slice(0, 5)}<small>${dow(r.date)}</small></span>`
-      + `<span class="tx-total">${vnd(r.total)}<span class="cur">đ</span></span>`
-      + `<span class="tx-sub"><span>${pill(r.diff)}${r.gap ? `<small>so với ${fmtDay(r.prevDate).slice(0, 5)}</small>` : ''}</span>${icon('chev', 'tx-chev')}</span></button>`
-      + `<div class="tx-detail"><div class="tx-in"><div class="tx-kv"><div><span>Tiền mặt</span><b>${vnd(r.cash)}</b></div><div><span>Tài khoản</span><b>${vnd(r.bank)}</b></div><div><span>Tiết kiệm</span><b>${vnd(r.sav)}</b></div></div>`
-      + `<div class="tx-act"><button type="button" class="btn secondary" data-a="edit" data-d="${r.date}" aria-label="Sửa ngày ${fmtDay(r.date)}">${icon('edit')}Sửa</button><button type="button" class="btn secondary" data-a="del" data-d="${r.date}" aria-label="Xoá ngày ${fmtDay(r.date)}">${icon('del')}Xoá</button></div></div></div></div>`;
+    cards +=
+      '<div class="tx"><button type="button" class="tx-head" aria-expanded="false">' +
+      `<span class="tx-date">${fmtDay(r.date).slice(0, 5)}<small>${dow(r.date)}</small></span>` +
+      `<span class="tx-total">${vnd(r.total)}<span class="cur">đ</span></span>` +
+      `<span class="tx-sub"><span>${pill(r.diff)}${r.gap ? `<small>so với ${fmtDay(r.prevDate).slice(0, 5)}</small>` : ''}</span>${icon('chev', 'tx-chev')}</span></button>` +
+      `<div class="tx-detail"><div class="tx-in"><div class="tx-kv"><div><span>Tiền mặt</span><b>${vnd(r.cash)}</b></div><div><span>Tài khoản</span><b>${vnd(r.bank)}</b></div><div><span>Tiết kiệm</span><b>${vnd(r.sav)}</b></div></div>` +
+      `<div class="tx-act"><button type="button" class="btn secondary" data-a="edit" data-d="${r.date}" aria-label="Sửa ngày ${fmtDay(r.date)}">${icon('edit')}Sửa</button><button type="button" class="btn secondary" data-a="del" data-d="${r.date}" aria-label="Xoá ngày ${fmtDay(r.date)}">${icon('del')}Xoá</button></div></div></div></div>`;
 
     const note = `<span class="dnote">${r.gap ? `(so với ${fmtDay(r.prevDate).slice(0, 5)})` : ''}</span>`;
-    html += `<tr><td>${fmtDay(r.date)}<span class="dow">${dow(r.date)}</span></td><td>${vnd(r.cash)}</td><td>${vnd(r.bank)}</td><td>${vnd(r.sav)}</td>`
-      + `<td><b>${vnd(r.total)}</b></td><td><span class="dwrap">${pill(r.diff)}${note}</span></td>`
-      + `<td class="act"><button type="button" class="link-btn" data-a="edit" data-d="${r.date}" aria-label="Sửa ngày ${fmtDay(r.date)}">Sửa</button>`
-      + `<button type="button" class="link-btn del" data-a="del" data-d="${r.date}" aria-label="Xoá ngày ${fmtDay(r.date)}">Xoá</button></td></tr>`;
+    html +=
+      `<tr><td>${fmtDay(r.date)}<span class="dow">${dow(r.date)}</span></td><td>${vnd(r.cash)}</td><td>${vnd(r.bank)}</td><td>${vnd(r.sav)}</td>` +
+      `<td><b>${vnd(r.total)}</b></td><td><span class="dwrap">${pill(r.diff)}${note}</span></td>` +
+      `<td class="act"><button type="button" class="link-btn" data-a="edit" data-d="${r.date}" aria-label="Sửa ngày ${fmtDay(r.date)}">Sửa</button>` +
+      `<button type="button" class="link-btn del" data-a="del" data-d="${r.date}" aria-label="Xoá ngày ${fmtDay(r.date)}">Xoá</button></td></tr>`;
   }
 
   fxFirst(el.tbody, 'tbody');
@@ -387,21 +419,33 @@ function renderSummary(list) {
   }
   const last = list[list.length - 1];
   const diffSub = last.prevDate === null ? 'chưa có lần nhập trước' : `so với ${fmtDay(last.prevDate)}`;
-  const avail = '<div class="avail-row"><span class="avail-lb"><b>Tiền sẵn dùng</b> <small>(Tiền mặt + tiền tài khoản)</small></span>'
-    + `<b class="avail-val">${vnd(last.cash + last.bank)}<span class="cur">đ</span></b></div>`;
-  const parts = [['Tiền mặt', last.cash, 'c-s1'], ['Tiền tài khoản', last.bank, 'c-s2'], ['Tiết kiệm', last.sav, 'c-s3']];
+  const avail =
+    '<div class="avail-row"><span class="avail-lb"><b>Tiền sẵn dùng</b> <small>(Tiền mặt + tiền tài khoản)</small></span>' +
+    `<b class="avail-val">${vnd(last.cash + last.bank)}<span class="cur">đ</span></b></div>`;
+  const parts = [
+    ['Tiền mặt', last.cash, 'c-s1'],
+    ['Tiền tài khoản', last.bank, 'c-s2'],
+    ['Tiết kiệm', last.sav, 'c-s3'],
+  ];
   let comp = '';
   if (last.total > 0) {
-    comp = `<div class="comp"><div class="bar">${parts.map((p) => (p[1] > 0 ? `<i class="${p[2]}" data-pct="${((p[1] / last.total) * 100).toFixed(2)}" title="${p[0]}"></i>` : '')).join('')}</div>`
-      + `<div class="keys">${parts.map((p) => `<span><i class="${p[2]}"></i>${p[0]} <b>${num((p[1] / last.total) * 100, 1)}%</b></span>`).join('')}</div></div>`;
+    comp =
+      `<div class="comp"><div class="bar">${parts.map((p) => (p[1] > 0 ? `<i class="${p[2]}" data-pct="${((p[1] / last.total) * 100).toFixed(2)}" title="${p[0]}"></i>` : '')).join('')}</div>` +
+      `<div class="keys">${parts.map((p) => `<span><i class="${p[2]}"></i>${p[0]} <b>${num((p[1] / last.total) * 100, 1)}%</b></span>`).join('')}</div></div>`;
   }
   setTiles(
     el.summary,
-    tile({ label: 'Tiền mặt', value: vnd(last.cash), icon: 'wallet' })
-      + tile({ label: 'Tiền tài khoản', value: vnd(last.bank), icon: 'card' })
-      + tile({ label: 'Chênh lệch', value: delta(last.diff), icon: 'trend', sub: diffSub, cur: last.diff !== null })
-      + tile({ label: 'Tiền tiết kiệm', value: vnd(last.sav), icon: 'coins' })
-      + tile({
+    tile({ label: 'Tiền mặt', value: vnd(last.cash), icon: 'wallet' }) +
+      tile({ label: 'Tiền tài khoản', value: vnd(last.bank), icon: 'card' }) +
+      tile({
+        label: 'Chênh lệch',
+        value: delta(last.diff),
+        icon: 'trend',
+        sub: diffSub,
+        cur: last.diff !== null,
+      }) +
+      tile({ label: 'Tiền tiết kiệm', value: vnd(last.sav), icon: 'coins' }) +
+      tile({
         label: 'Tổng tài sản',
         value: vnd(last.total),
         icon: 'pie',
@@ -422,17 +466,25 @@ function renderSavings() {
     ? `Cập nhật lần cuối: có hiệu lực từ ${fmtDay(l[l.length - 1].date)}`
     : 'Chưa thiết lập. Nhập số dư tiết kiệm hiện có để cộng vào tổng tài sản.';
   el.svHist.hidden = !l.length;
-  el.svBody.innerHTML = l.slice().reverse().map((s) =>
-    `<tr><td>${fmtDay(s.date)}</td><td>${vnd(s.value)}</td>`
-    + `<td class="act"><button type="button" class="link-btn del" data-d="${s.date}" aria-label="Xoá mốc số dư từ ngày ${fmtDay(s.date)}">Xoá</button></td></tr>`,
-  ).join('');
+  el.svBody.innerHTML = l
+    .slice()
+    .reverse()
+    .map(
+      (s) =>
+        `<tr><td>${fmtDay(s.date)}</td><td>${vnd(s.value)}</td>` +
+        `<td class="act"><button type="button" class="link-btn del" data-d="${s.date}" aria-label="Xoá mốc số dư từ ngày ${fmtDay(s.date)}">Xoá</button></td></tr>`,
+    )
+    .join('');
 }
 
 moneyInput(el.svValue);
 $('sv-toggle').addEventListener('click', function () {
   const o = $('sv-more').classList.toggle('open');
   this.setAttribute('aria-expanded', String(o));
-  if (o) setTimeout(() => { el.svValue.focus({ preventScroll: false }); }, 50);
+  if (o)
+    setTimeout(() => {
+      el.svValue.focus({ preventScroll: false });
+    }, 50);
 });
 
 el.svForm.addEventListener('submit', async (e) => {
@@ -468,7 +520,8 @@ el.svForm.addEventListener('submit', async (e) => {
 });
 
 el.svBody.addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-d]');
+  const target = e.target instanceof Element ? e.target : null;
+  const b = target ? target.closest('button[data-d]') : null;
   if (!b) return;
   const d = b.getAttribute('data-d');
   const ok = await confirmDialog({
@@ -503,12 +556,19 @@ function emptyBox(box, canvas, text) {
 
 function renderFlows(list) {
   const token = ++tcToken;
-  if (tcChart) { tcChart.destroy(); tcChart = null; }
+  if (tcChart) {
+    tcChart.destroy();
+    tcChart = null;
+  }
   const years = new Set([today().slice(0, 4)]);
   for (const r of list) years.add(r.date.slice(0, 4));
   const ys = Array.from(years).sort().reverse();
   if (!ys.includes(tc.year)) tc.year = ys[0];
-  fillSelect(el.tcYear, ys.map((y) => [y, y]), tc.year);
+  fillSelect(
+    el.tcYear,
+    ys.map((y) => [y, y]),
+    tc.year,
+  );
   const mopts = [['all', 'Cả năm']];
   for (let i = 1; i <= 12; i++) mopts.push([String(i), `Tháng ${i}`]);
   fillSelect(el.tcMonth, mopts, tc.month);
@@ -551,9 +611,9 @@ function renderFlows(list) {
   const net = T - C;
   setTiles(
     el.tcTiles,
-    tile({ label: 'Tổng thu', value: vnd(T), icon: 'up' })
-      + tile({ label: 'Tổng chi', value: vnd(C), icon: 'down' })
-      + tile({ label: 'Chênh lệch (thu − chi)', value: delta(net), icon: 'scale' }),
+    tile({ label: 'Tổng thu', value: vnd(T), icon: 'up' }) +
+      tile({ label: 'Tổng chi', value: vnd(C), icon: 'down' }) +
+      tile({ label: 'Chênh lệch (thu − chi)', value: delta(net), icon: 'scale' }),
     'tc-tiles',
   );
 
@@ -562,9 +622,10 @@ function renderFlows(list) {
     const pt = (T / (T + C)) * 100;
     const pc = 100 - pt;
     ratio.hidden = false;
-    ratio.innerHTML = `<div class="bar">${T > 0 ? `<i class="c-s1" data-pct="${pt.toFixed(2)}"></i>` : ''}${C > 0 ? `<i class="hatch c-s2" data-pct="${pc.toFixed(2)}"></i>` : ''}`
-      + `</div><div class="keys"><span><i class="c-s1"></i>Thu <b>${num(pt, 1)}%</b></span><span><i class="hatch c-s2"></i>Chi <b>${num(pc, 1)}%</b></span>`
-      + `${T > 0 ? `<span>Đã chi <b>${num((C / T) * 100, 0)}%</b> số thu</span>` : ''}</div>`;
+    ratio.innerHTML =
+      `<div class="bar">${T > 0 ? `<i class="c-s1" data-pct="${pt.toFixed(2)}"></i>` : ''}${C > 0 ? `<i class="hatch c-s2" data-pct="${pc.toFixed(2)}"></i>` : ''}` +
+      `</div><div class="keys"><span><i class="c-s1"></i>Thu <b>${num(pt, 1)}%</b></span><span><i class="hatch c-s2"></i>Chi <b>${num(pc, 1)}%</b></span>` +
+      `${T > 0 ? `<span>Đã chi <b>${num((C / T) * 100, 0)}%</b> số thu</span>` : ''}</div>`;
     applyWidths(ratio);
   } else {
     ratio.hidden = true;
@@ -572,25 +633,34 @@ function renderFlows(list) {
   }
 
   if (T === 0 && C === 0) {
-    emptyBox(el.tcBox, $('tc-chart'), `Chưa có số liệu thu chi trong ${tc.month === 'all' ? `năm ${tc.year}` : `tháng ${tc.month}/${tc.year}`}.`);
+    emptyBox(
+      el.tcBox,
+      $('tc-chart'),
+      `Chưa có số liệu thu chi trong ${tc.month === 'all' ? `năm ${tc.year}` : `tháng ${tc.month}/${tc.year}`}.`,
+    );
     return;
   }
   emptyBox(el.tcBox, $('tc-chart'), '');
   chartWidth(el.tcBox, tc.month === 'all' ? labels.length * 50 + 70 : labels.length * 26 + 70);
-  loadChart().then(() => {
-    if (token !== tcToken) return;
-    if (tcChart) { tcChart.destroy(); tcChart = null; }
-    tcChart = barChart($('tc-chart'), {
-      labels,
-      datasets: [
-        { label: 'Thu', color: cssVar('--s1'), data: thu },
-        { label: 'Chi', color: cssVar('--s2'), hatch: true, data: chi },
-      ],
-      tipTitle: (i) => tips[i],
+  loadChart()
+    .then(() => {
+      if (token !== tcToken) return;
+      if (tcChart) {
+        tcChart.destroy();
+        tcChart = null;
+      }
+      tcChart = barChart($('tc-chart'), {
+        labels,
+        datasets: [
+          { label: 'Thu', color: cssVar('--s1'), data: thu },
+          { label: 'Chi', color: cssVar('--s2'), hatch: true, data: chi },
+        ],
+        tipTitle: (i) => tips[i],
+      });
+    })
+    .catch(() => {
+      if (token === tcToken) emptyBox(el.tcBox, $('tc-chart'), 'Không tải được thư viện biểu đồ.');
     });
-  }).catch(() => {
-    if (token === tcToken) emptyBox(el.tcBox, $('tc-chart'), 'Không tải được thư viện biểu đồ.');
-  });
 }
 
 function stepFlows(dir) {
@@ -600,8 +670,13 @@ function stepFlows(dir) {
     y += dir;
   } else {
     m += dir;
-    if (m < 1) { m = 12; y--; }
-    else if (m > 12) { m = 1; y++; }
+    if (m < 1) {
+      m = 12;
+      y--;
+    } else if (m > 12) {
+      m = 1;
+      y++;
+    }
   }
   const ys = Array.from(el.tcYear.options, (o) => Number(o.value));
   if (!ys.includes(y)) return;
@@ -612,17 +687,30 @@ function stepFlows(dir) {
 
 $('tc-prev').addEventListener('click', () => stepFlows(-1));
 $('tc-next').addEventListener('click', () => stepFlows(1));
-el.tcYear.addEventListener('change', () => { tc.year = el.tcYear.value; renderFlows(enrichedRows()); });
-el.tcMonth.addEventListener('change', () => { tc.month = el.tcMonth.value; renderFlows(enrichedRows()); });
+el.tcYear.addEventListener('change', () => {
+  tc.year = el.tcYear.value;
+  renderFlows(enrichedRows());
+});
+el.tcMonth.addEventListener('change', () => {
+  tc.month = el.tcMonth.value;
+  renderFlows(enrichedRows());
+});
 
 /* ---------- Biểu đồ đường: 30 ngày gần nhất hoặc theo từng tháng ---------- */
 function renderChart(list) {
   const token = ++chToken;
-  if (chart) { chart.destroy(); chart = null; }
+  if (chart) {
+    chart.destroy();
+    chart = null;
+  }
   const ms = collectMonths(list);
   const order = ['last30', ...ms];
   if (!order.includes(chRange)) chRange = 'last30';
-  fillSelect(el.chRange, order.map((k) => [k, k === 'last30' ? '30 ngày gần nhất' : monthLabel(k)]), chRange);
+  fillSelect(
+    el.chRange,
+    order.map((k) => [k, k === 'last30' ? '30 ngày gần nhất' : monthLabel(k)]),
+    chRange,
+  );
   const idx = order.indexOf(chRange);
   el.chOlder.disabled = idx >= order.length - 1;
   el.chNewer.disabled = idx <= 0;
@@ -647,37 +735,53 @@ function renderChart(list) {
 
   const canvas = $('chart');
   if (!recent.length) {
-    emptyBox(el.chartBox, canvas, list.length ? 'Chưa có số liệu trong khoảng thời gian này.' : 'Chưa có dữ liệu để vẽ biểu đồ.');
+    emptyBox(
+      el.chartBox,
+      canvas,
+      list.length ? 'Chưa có số liệu trong khoảng thời gian này.' : 'Chưa có dữ liệu để vẽ biểu đồ.',
+    );
     return;
   }
   emptyBox(el.chartBox, canvas, '');
   chartWidth(el.chartBox, ((dayMs(to) - dayMs(from)) / 86400000 + 1) * 26 + 80);
-  loadChart().then(() => {
-    if (token !== chToken) return;
-    if (chart) { chart.destroy(); chart = null; }
-    const series = (label, cssName, key, dash) => ({
-      label,
-      color: cssVar(cssName),
-      dash,
-      data: recent.map((r) => ({ x: dayMs(r.date), y: r[key] })),
+  loadChart()
+    .then(() => {
+      if (token !== chToken) return;
+      if (chart) {
+        chart.destroy();
+        chart = null;
+      }
+      const series = (label, cssName, key, dash) => ({
+        label,
+        color: cssVar(cssName),
+        dash,
+        data: recent.map((r) => ({ x: dayMs(r.date), y: r[key] })),
+      });
+      const totalSeries = series('Tổng', '--s1', 'total');
+      totalSeries.area = true;
+      chart = lineChart(canvas, {
+        datasets: [
+          totalSeries,
+          series('Tiền mặt', '--s2', 'cash', [8, 5]),
+          series('Tiền tài khoản', '--s3', 'bank', [2, 5]),
+        ],
+        points: true,
+        xMin: dayMs(from),
+        xMax: dayMs(to),
+        xStep,
+        xFmt: fmtDM,
+        tipTitle: (x) => fmtDay(msToDay(x)),
+      });
+    })
+    .catch(() => {
+      if (token === chToken) emptyBox(el.chartBox, canvas, 'Không tải được thư viện biểu đồ.');
     });
-    const totalSeries = series('Tổng', '--s1', 'total');
-    totalSeries.area = true;
-    chart = lineChart(canvas, {
-      datasets: [totalSeries, series('Tiền mặt', '--s2', 'cash', [8, 5]), series('Tiền tài khoản', '--s3', 'bank', [2, 5])],
-      points: true,
-      xMin: dayMs(from),
-      xMax: dayMs(to),
-      xStep,
-      xFmt: fmtDM,
-      tipTitle: (x) => fmtDay(msToDay(x)),
-    });
-  }).catch(() => {
-    if (token === chToken) emptyBox(el.chartBox, canvas, 'Không tải được thư viện biểu đồ.');
-  });
 }
 
-el.chRange.addEventListener('change', () => { chRange = el.chRange.value; renderChart(enrichedRows()); });
+el.chRange.addEventListener('change', () => {
+  chRange = el.chRange.value;
+  renderChart(enrichedRows());
+});
 const stepRange = (dir) => {
   const opts = Array.from(el.chRange.options, (o) => o.value);
   const next = stepMonth(opts, chRange, dir);
@@ -715,45 +819,81 @@ backup($('backup'), {
     const ss = arr.filter(isValidBackupSaving);
     return `Thay toàn bộ dữ liệu trên tài khoản bằng ${rs.length} ngày thu chi và ${ss.length} mốc tiết kiệm trong file? Thao tác này không thể hoàn tác.`;
   },
-  getAll: () => rows().map((r) => ({ date: r.date, cash: r.cash, bank: r.bank }))
-    .concat(svList().map((s) => ({ date: s.date, savings: s.value }))),
+  getAll: () =>
+    rows()
+      .map((r) => ({ date: r.date, cash: r.cash, bank: r.bank }))
+      .concat(svList().map((s) => ({ date: s.date, savings: s.value }))),
   replaceAll: (arr) => {
     const rs = arr.filter(isValidEntry);
     const ss = arr.filter(isValidBackupSaving);
     return Promise.all([
       window.PDCloud.replaceAll(COL, rs.map(toItem)),
-      window.PDCloud.replaceAll(SV, ss.map((s) => ({ id: s.date, data: { date: s.date, value: s.savings } }))),
+      window.PDCloud.replaceAll(
+        SV,
+        ss.map((s) => ({ id: s.date, data: { date: s.date, value: s.savings } })),
+      ),
     ]);
   },
 });
 
-const { authFail } = auth(() => {
-  resetForm();
-  showSkeleton();
-  loadChart().catch(() => {});
-  if (unwatch) unwatch();
-  unwatch = window.PDCloud.watch(COL, (docs) => {
-    cache = docs;
-    scheduleRender();
-  }, (err) => {
-    authFail(err && err.code === 'permission-denied'
-      ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'
-      : `Không đọc được dữ liệu: ${err && err.message ? err.message : err}`);
-  });
-  if (unwatchSv) unwatchSv();
-  unwatchSv = window.PDCloud.watch(SV, (docs) => {
-    svCache = docs;
-    scheduleRender();
-  }, () => { /* lỗi quyền đã được báo ở collection chính */ });
-}, () => {
-  if (unwatch) { unwatch(); unwatch = null; }
-  if (unwatchSv) { unwatchSv(); unwatchSv = null; }
-  if (renderRaf) { cancelAnimationFrame(renderRaf); renderRaf = 0; }
-  cache = [];
-  svCache = [];
-  txMonth = '';
-  tcToken++;
-  chToken++;
-  if (chart) { chart.destroy(); chart = null; }
-  if (tcChart) { tcChart.destroy(); tcChart = null; }
-});
+const { authFail } = auth(
+  () => {
+    resetForm();
+    showSkeleton();
+    loadChart().catch(() => {});
+    if (unwatch) unwatch();
+    unwatch = window.PDCloud.watch(
+      COL,
+      (docs) => {
+        cache = docs;
+        scheduleRender();
+      },
+      (err) => {
+        const e = /** @type {{ code?: string; message?: string } | null} */ (err);
+        authFail(
+          e && e.code === 'permission-denied'
+            ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'
+            : `Không đọc được dữ liệu: ${e && e.message ? e.message : err}`,
+        );
+      },
+    );
+    if (unwatchSv) unwatchSv();
+    unwatchSv = window.PDCloud.watch(
+      SV,
+      (docs) => {
+        svCache = docs;
+        scheduleRender();
+      },
+      () => {
+        /* lỗi quyền đã được báo ở collection chính */
+      },
+    );
+  },
+  () => {
+    if (unwatch) {
+      unwatch();
+      unwatch = null;
+    }
+    if (unwatchSv) {
+      unwatchSv();
+      unwatchSv = null;
+    }
+    if (renderRaf) {
+      cancelAnimationFrame(renderRaf);
+      renderRaf = 0;
+    }
+    cache = [];
+    svCache = [];
+    txMonth = '';
+    tcToken++;
+    chToken++;
+    if (chart) {
+      chart.destroy();
+      chart = null;
+    }
+    if (tcChart) {
+      tcChart.destroy();
+      tcChart = null;
+    }
+  },
+);

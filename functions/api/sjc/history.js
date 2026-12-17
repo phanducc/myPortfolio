@@ -1,5 +1,5 @@
 // GET /api/sjc/history?id=188&days=30   (mặc định: Miền Trung, 30 ngày) — cache 30 phút
-import { GOLD_IDS, ALLOWED_IDS, snapDays, getHistory, cached, json } from '../../_lib/sjc.js';
+import { ALLOWED_IDS, cached, GOLD_IDS, getHistory, json, snapDays } from '../../_lib/sjc.js';
 
 export async function onRequestGet({ request, waitUntil }) {
   try {
@@ -22,7 +22,9 @@ export async function onRequestGet({ request, waitUntil }) {
       }
       days = snapDays(Math.round(parsedDays));
     }
-    const { value, stale } = await cached({ waitUntil }, `history:${id}:${days}`, 30 * 60, () => getHistory(id, days));
+    const { value, stale } = await cached({ waitUntil }, `history:${id}:${days}`, 30 * 60, () =>
+      getHistory(id, days),
+    );
     return json(value, 200, stale ? { 'X-Stale': '1', 'Cache-Control': 'no-store' } : {});
   } catch (e) {
     return json({ error: e.message }, 502, { 'Cache-Control': 'no-store' });

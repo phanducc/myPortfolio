@@ -3,12 +3,35 @@
 import { esc, formatMoneyValue, num, pct, signed, vnd } from './format.js';
 
 const ICON_KEYS = {
-  wallet: 1, card: 1, coins: 1, trend: 1, pie: 1,
-  up: 1, down: 1, gold: 1, scale: 1, target: 1, empty: 1,
-  chev: 1, add: 1, close: 1, logout: 1, login: 1, edit: 1, del: 1,
-  refresh: 1, download: 1, upload: 1,
-  left: 1, right: 1, check: 1, info: 1,
-  arrowup: 1, arrowdown: 1, flat: 1, to: 1,
+  wallet: 1,
+  card: 1,
+  coins: 1,
+  trend: 1,
+  pie: 1,
+  up: 1,
+  down: 1,
+  gold: 1,
+  scale: 1,
+  target: 1,
+  empty: 1,
+  chev: 1,
+  add: 1,
+  close: 1,
+  logout: 1,
+  login: 1,
+  edit: 1,
+  del: 1,
+  refresh: 1,
+  download: 1,
+  upload: 1,
+  left: 1,
+  right: 1,
+  check: 1,
+  info: 1,
+  arrowup: 1,
+  arrowdown: 1,
+  flat: 1,
+  to: 1,
 };
 
 export function icon(name, cls = '') {
@@ -74,7 +97,7 @@ export function animateNums(root) {
     requestAnimationFrame(function step(ts) {
       if (t0 === null) t0 = ts;
       const p = Math.min((ts - t0) / dur, 1);
-      const e = 1 - Math.pow(1 - p, 3);
+      const e = 1 - (1 - p) ** 3;
       node.nodeValue = vnd(from + (to - from) * e);
       if (p < 1) requestAnimationFrame(step);
     });
@@ -96,17 +119,21 @@ export function setTiles(container, html, key) {
 }
 
 export function tile(o) {
-  return `<div class="tile${o.cls ? ` ${o.cls}` : ''}">`
-    + `<div class="lb">${o.icon ? `<span class="ic">${icon(o.icon)}</span>` : ''}<span>${o.label}</span></div>`
-    + `<div class="v">${o.value}${o.cur === false ? '' : '<span class="cur">đ</span>'}</div>`
-    + `${o.sub ? `<div class="u">${o.sub}</div>` : ''}${o.extra || ''}</div>`;
+  return (
+    `<div class="tile${o.cls ? ` ${o.cls}` : ''}">` +
+    `<div class="lb">${o.icon ? `<span class="ic">${icon(o.icon)}</span>` : ''}<span>${o.label}</span></div>` +
+    `<div class="v">${o.value}${o.cur === false ? '' : '<span class="cur">đ</span>'}</div>` +
+    `${o.sub ? `<div class="u">${o.sub}</div>` : ''}${o.extra || ''}</div>`
+  );
 }
 
 export function emptyHtml(text, opt = {}) {
-  return `<div class="empty"><span class="ic">${icon('empty')}</span><span>${esc(text)}</span>`
-    + `${opt.sub ? `<span class="empty-sub">${esc(opt.sub)}</span>` : ''}`
-    + `${opt.ctaLabel ? `<button type="button" class="btn primary small" data-empty-cta="${esc(opt.ctaAction || 'add')}">${esc(opt.ctaLabel)}</button>` : ''}`
-    + '</div>';
+  return (
+    `<div class="empty"><span class="ic">${icon('empty')}</span><span>${esc(text)}</span>` +
+    `${opt.sub ? `<span class="empty-sub">${esc(opt.sub)}</span>` : ''}` +
+    `${opt.ctaLabel ? `<button type="button" class="btn primary small" data-empty-cta="${esc(opt.ctaAction || 'add')}">${esc(opt.ctaLabel)}</button>` : ''}` +
+    '</div>'
+  );
 }
 
 export function skeletonTiles(count, wideLast = false) {
@@ -136,7 +163,9 @@ export function moneyInput(input, onChange) {
     input.value = value;
     try {
       input.setSelectionRange(cursor, cursor);
-    } catch { /* bỏ qua nếu trình duyệt không hỗ trợ setSelectionRange */ }
+    } catch {
+      /* bỏ qua nếu trình duyệt không hỗ trợ setSelectionRange */
+    }
     if (onChange) onChange();
   });
 }
@@ -144,7 +173,7 @@ export function moneyInput(input, onChange) {
 let toastTimer = null;
 export function toast(text, type = 'ok') {
   const tone = type === 'err' || type === 'info' ? type : 'ok';
-  const ico = tone === 'err' ? 'close' : (tone === 'info' ? 'info' : 'check');
+  const ico = tone === 'err' ? 'close' : tone === 'info' ? 'info' : 'check';
   let t = document.getElementById('pd-toast');
   if (!t) {
     t = document.createElement('div');
@@ -157,7 +186,9 @@ export function toast(text, type = 'ok') {
   t.innerHTML = `${icon(ico)}<span>${esc(text)}</span>`;
   t.className = `toast show ${tone}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.classList.remove('show'); }, 2800);
+  toastTimer = setTimeout(() => {
+    t.classList.remove('show');
+  }, 2800);
 }
 
 let activeConfirmDialog = null;
@@ -216,7 +247,9 @@ export function confirmDialog({
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
       let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e);
+      });
       dialog.addEventListener('pointerup', (e) => {
         if (pressedOutside && outside(e)) dialog.close('');
         pressedOutside = false;
@@ -237,11 +270,15 @@ export function confirmDialog({
   okBtn.className = danger ? 'btn danger' : 'btn primary';
 
   return new Promise((resolve) => {
-    dialog.addEventListener('close', () => {
-      const confirmed = dialog.returnValue === 'confirm';
-      dialog.returnValue = '';
-      resolve(confirmed);
-    }, { once: true });
+    dialog.addEventListener(
+      'close',
+      () => {
+        const confirmed = dialog.returnValue === 'confirm';
+        dialog.returnValue = '';
+        resolve(confirmed);
+      },
+      { once: true },
+    );
     dialog.showModal();
     cancelBtn.focus({ preventScroll: true });
   });
@@ -267,7 +304,9 @@ export function sheet(sec, focusSel) {
 
   function focusables() {
     return Array.from(
-      sec.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      sec.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
     ).filter((e) => e.offsetWidth > 0 || e.offsetHeight > 0);
   }
 
@@ -286,7 +325,11 @@ export function sheet(sec, focusSel) {
     const f = focusSel && sec.querySelector(focusSel);
     if (f) {
       setTimeout(() => {
-        try { f.focus({ preventScroll: true }); } catch { f.focus(); }
+        try {
+          f.focus({ preventScroll: true });
+        } catch {
+          f.focus();
+        }
       }, 320);
     }
   }
@@ -299,7 +342,11 @@ export function sheet(sec, focusSel) {
     sec.removeAttribute('aria-modal');
     sec.removeAttribute('aria-labelledby');
     if (skipFocus !== true && lastFocus && document.contains(lastFocus)) {
-      try { lastFocus.focus(); } catch { /* bỏ qua */ }
+      try {
+        lastFocus.focus();
+      } catch {
+        /* bỏ qua */
+      }
     }
     lastFocus = null;
   }
@@ -308,17 +355,27 @@ export function sheet(sec, focusSel) {
   x.addEventListener('click', () => close());
   document.addEventListener('keydown', (e) => {
     if (!isOpen()) return;
-    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'Escape') {
+      close();
+      return;
+    }
     if (e.key !== 'Tab') return;
     const f = focusables();
     if (!f.length) return;
     const first = f[0];
     const last = f[f.length - 1];
     const a = document.activeElement;
-    if (e.shiftKey && (a === first || !sec.contains(a))) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && (a === last || !sec.contains(a))) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && (a === first || !sec.contains(a))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (a === last || !sec.contains(a))) {
+      e.preventDefault();
+      first.focus();
+    }
   });
-  window.addEventListener('resize', () => { if (isOpen() && !isMobile()) close(true); });
+  window.addEventListener('resize', () => {
+    if (isOpen() && !isMobile()) close(true);
+  });
   return { open, close, isOpen };
 }
 
@@ -345,7 +402,9 @@ export function watchChartScrollers() {
       if (sc.firstElementChild) ro.observe(sc.firstElementChild);
     }
   });
-  window.addEventListener('resize', () => { list.forEach(syncScrollFocus); });
+  window.addEventListener('resize', () => {
+    list.forEach(syncScrollFocus);
+  });
 }
 
 export function header(active) {
@@ -365,17 +424,20 @@ export function header(active) {
   };
 
   el.className = 'app-header';
-  el.innerHTML = '<div class="inner"><a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ"><img src="/assets/logo-80.webp" alt="" width="90" height="81"><span class="brand-name">PHAN ĐỨC.</span></a>'
-    + `<span class="page-name">${pages[active][1]}</span>`
-    + `<nav class="app-tabs" aria-label="Ứng dụng">${tab('chitieu')}${tab('taisanvang')}</nav>`
-    + '<div id="auth-bar" class="auth-bar"></div></div>';
+  el.innerHTML =
+    '<div class="inner"><a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ"><img src="/assets/logo-80.webp" alt="" width="90" height="81"><span class="brand-name">PHAN ĐỨC.</span></a>' +
+    `<span class="page-name">${pages[active][1]}</span>` +
+    `<nav class="app-tabs" aria-label="Ứng dụng">${tab('chitieu')}${tab('taisanvang')}</nav>` +
+    '<div id="auth-bar" class="auth-bar"></div></div>';
 
   const nav = document.createElement('nav');
   nav.className = 'bottom-nav';
   nav.setAttribute('aria-label', 'Điều hướng');
   nav.innerHTML = `${btab('chitieu')}<button type="button" class="nav-add" aria-label="Thêm số liệu">${icon('add')}</button>${btab('taisanvang')}`;
   document.body.appendChild(nav);
-  nav.querySelector('.nav-add').addEventListener('click', () => { document.dispatchEvent(new CustomEvent('pd:add')); });
+  nav.querySelector('.nav-add').addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('pd:add'));
+  });
 
   function closeAuthMenu(restoreFocus) {
     const bar = document.getElementById('auth-bar');
@@ -383,14 +445,15 @@ export function header(active) {
     const inside = bar.contains(document.activeElement);
     bar.classList.remove('open');
     const av = bar.querySelector('.avatar');
-    if (av) {
+    if (av instanceof HTMLElement) {
       av.setAttribute('aria-expanded', 'false');
       if (restoreFocus && inside) av.focus({ preventScroll: true });
     }
   }
   document.addEventListener('click', (e) => {
     const bar = document.getElementById('auth-bar');
-    if (bar && bar.classList.contains('open') && !bar.contains(e.target)) closeAuthMenu(false);
+    if (bar && bar.classList.contains('open') && e.target instanceof Node && !bar.contains(e.target))
+      closeAuthMenu(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAuthMenu(true);
@@ -400,9 +463,10 @@ export function header(active) {
 }
 
 export function backup(root, opt) {
-  root.innerHTML = `<div class="toolbar"><button type="button" class="btn secondary small" data-a="export">${icon('download')}Xuất file sao lưu</button>`
-    + `<button type="button" class="btn secondary small" data-a="import">${icon('upload')}Nhập từ file</button>`
-    + '<input type="file" accept="application/json,.json" hidden></div><p class="form-msg" aria-live="polite"></p>';
+  root.innerHTML =
+    `<div class="toolbar"><button type="button" class="btn secondary small" data-a="export">${icon('download')}Xuất file sao lưu</button>` +
+    `<button type="button" class="btn secondary small" data-a="import">${icon('upload')}Nhập từ file</button>` +
+    '<input type="file" accept="application/json,.json" hidden></div><p class="form-msg" aria-live="polite"></p>';
 
   const msg = root.querySelector('.form-msg');
   const file = root.querySelector('input[type=file]');
@@ -419,13 +483,17 @@ export function backup(root, opt) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => { URL.revokeObjectURL(a.href); }, 1000);
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+    }, 1000);
     const okTxt = `Đã xuất file ${opt.filename}`;
     say(okTxt);
     toast(okTxt, 'ok');
   });
 
-  root.querySelector('[data-a=import]').addEventListener('click', () => { file.click(); });
+  root.querySelector('[data-a=import]').addEventListener('click', () => {
+    file.click();
+  });
   file.addEventListener('change', () => {
     const f = file.files[0];
     if (!f) return;
@@ -442,9 +510,10 @@ export function backup(root, opt) {
         return;
       }
 
-      const confirmMsg = typeof opt.confirmMessage === 'function'
-        ? opt.confirmMessage(data)
-        : `Thay toàn bộ dữ liệu trên tài khoản bằng ${data.length} dòng trong file? Thao tác này không thể hoàn tác.`;
+      const confirmMsg =
+        typeof opt.confirmMessage === 'function'
+          ? opt.confirmMessage(data)
+          : `Thay toàn bộ dữ liệu trên tài khoản bằng ${data.length} dòng trong file? Thao tác này không thể hoàn tác.`;
 
       const ok = await confirmDialog({
         title: 'Nhập dữ liệu từ file?',
@@ -486,7 +555,9 @@ function safeAvatarUrl(url) {
     if (host === 'googleusercontent.com' || (host.length > suffix.length && host.endsWith(suffix))) {
       return u.href;
     }
-  } catch { /* URL không hợp lệ */ }
+  } catch {
+    /* URL không hợp lệ */
+  }
   return '';
 }
 
@@ -506,7 +577,9 @@ function fillAvatar(container, photoUrl, initial) {
     img.height = 44;
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
-    img.addEventListener('error', () => { img.remove(); });
+    img.addEventListener('error', () => {
+      img.remove();
+    });
     img.src = photoUrl;
     container.appendChild(img);
   }
@@ -519,9 +592,19 @@ export function auth(onIn, onOut) {
   const bar = document.getElementById('auth-bar');
   const msg = login.querySelector('.form-msg');
   const btn = login.querySelector('button');
-  const hideSk = () => { if (sk) sk.hidden = true; };
-  const say = (t) => { msg.textContent = t || ''; msg.className = `form-msg${t ? ' err' : ''}`; };
-  const authFail = (t) => { hideSk(); content.hidden = true; login.hidden = false; say(t); };
+  const hideSk = () => {
+    if (sk) sk.hidden = true;
+  };
+  const say = (t) => {
+    msg.textContent = t || '';
+    msg.className = `form-msg${t ? ' err' : ''}`;
+  };
+  const authFail = (t) => {
+    hideSk();
+    content.hidden = true;
+    login.hidden = false;
+    say(t);
+  };
 
   if (!window.PDCloud) {
     hideSk();
@@ -535,11 +618,17 @@ export function auth(onIn, onOut) {
   btn.addEventListener('click', () => {
     say('');
     btn.disabled = true;
-    window.PDCloud.signIn().catch((e) => {
-      if (e && e.code === 'auth/popup-blocked') say('Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.');
-      else if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) say('');
-      else say(`Đăng nhập thất bại: ${e && e.message ? e.message : e}`);
-    }).then(() => { btn.disabled = false; });
+    window.PDCloud.signIn()
+      .catch((e) => {
+        if (e && e.code === 'auth/popup-blocked')
+          say('Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.');
+        else if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request'))
+          say('');
+        else say(`Đăng nhập thất bại: ${e && e.message ? e.message : e}`);
+      })
+      .then(() => {
+        btn.disabled = false;
+      });
   });
 
   window.PDCloud.onUser((user) => {
@@ -586,7 +675,9 @@ export function auth(onIn, onOut) {
       menu.append(uBox, outBtn);
       bar.append(av, menu);
 
-      outBtn.addEventListener('click', () => { window.PDCloud.signOut(); });
+      outBtn.addEventListener('click', () => {
+        window.PDCloud.signOut();
+      });
       av.addEventListener('click', (e) => {
         e.stopPropagation();
         const o = bar.classList.toggle('open');

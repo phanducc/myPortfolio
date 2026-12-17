@@ -1,6 +1,6 @@
 // Khủng long nhảy — runner 2:1 đen trắng có cúi né chim bay, bụi chạy, bật nhảy co giãn và mốc điểm nổi.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, createFx } from './kit.js';
+import { blurActiveControl, createCanvasStage, createFx, createLoop, isControlBlocked } from './kit.js';
 
 const W = 640;
 const H = 320;
@@ -82,7 +82,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.ducking = false;
       state.squash = 0.22; // kéo giãn lên khi bật nhảy
       for (let i = 0; i < 5; i++) {
-        fx.puff(RUNNER_X + 16, GROUND_Y - 2, { vx: -70 - i * 18, vy: -18 - Math.random() * 24, life: 0.28, size: 3.6, alpha: 0.5 });
+        fx.puff(RUNNER_X + 16, GROUND_Y - 2, {
+          vx: -70 - i * 18,
+          vy: -18 - Math.random() * 24,
+          life: 0.28,
+          size: 3.6,
+          alpha: 0.5,
+        });
       }
     }
     pushHud();
@@ -149,7 +155,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       if (wasAir) {
         state.squash = -0.2; // nén nhẹ khi tiếp đất
         for (let i = 0; i < 4; i++) {
-          fx.puff(RUNNER_X + 18, GROUND_Y - 1, { vx: -90 - i * 16, vy: -12, life: 0.24, size: 3.2, alpha: 0.45 });
+          fx.puff(RUNNER_X + 18, GROUND_Y - 1, {
+            vx: -90 - i * 16,
+            vy: -12,
+            life: 0.24,
+            size: 3.2,
+            alpha: 0.45,
+          });
         }
       }
     }
@@ -159,7 +171,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.dustAcc += dt;
       if (state.dustAcc >= 0.12) {
         state.dustAcc = 0;
-        fx.puff(RUNNER_X + 10, GROUND_Y - 2, { vx: -state.speed * 0.45, vy: -14, life: 0.24, size: 2.5, alpha: 0.35 });
+        fx.puff(RUNNER_X + 10, GROUND_Y - 2, {
+          vx: -state.speed * 0.45,
+          vy: -14,
+          life: 0.24,
+          size: 2.5,
+          alpha: 0.35,
+        });
       }
     }
 
@@ -203,7 +221,13 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     if (scoreChanged) pushHud(!hitMilestone);
     if (hit) {
       state.over = true;
-      fx.burst(RUNNER_X + rw / 2, state.y - rh / 2, { count: 14, speed: 170, life: 0.42, size: 4, gravity: 320 });
+      fx.burst(RUNNER_X + rw / 2, state.y - rh / 2, {
+        count: 14,
+        speed: 170,
+        life: 0.42,
+        size: 4,
+        gravity: 320,
+      });
       fx.shake(6, 0.22);
       fx.flash(0.28);
       pushHud();

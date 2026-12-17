@@ -10,7 +10,10 @@ test('danh mục trò chơi hợp lệ và tra cứu hash chính xác', () => {
   assert.equal(new Set(ids).size, 8);
 
   for (const game of CATALOG) {
-    assert.ok(game.id && game.hash && game.title && game.icon && typeof game.formatMetric === 'function', `Thiếu thông tin ở game ${game.id}`);
+    assert.ok(
+      game.id && game.hash && game.title && game.icon && typeof game.formatMetric === 'function',
+      `Thiếu thông tin ở game ${game.id}`,
+    );
     assert.equal(findGameByHash(game.hash)?.id, game.id);
     assert.equal(findGameByHash('#' + game.id)?.id, game.id);
     assert.equal(findGameByHash(game.id)?.id, game.id);
@@ -27,7 +30,7 @@ test('danh mục trò chơi hợp lệ và tra cứu hash chính xác', () => {
 });
 
 test('2048: tạo ma trận, xoay 90 độ và gộp hàng đúng quy tắc', () => {
-  const m = createMatrix(4);
+  const m = createMatrix();
   assert.equal(m.length, 4);
   assert.ok(m.every((r) => r.length === 4 && r.every((v) => v === 0)));
 

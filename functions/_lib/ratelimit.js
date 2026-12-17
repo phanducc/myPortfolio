@@ -9,7 +9,12 @@ function getClientIp(request, trustProxy) {
   const cfIp = request.headers.get('cf-connecting-ip');
   const xff = trustProxy ? request.headers.get('x-forwarded-for') : '';
   const raw = cfIp || (xff ? xff.split(',')[0] : '') || 'anonymous';
-  return String(raw).trim().slice(0, 64).replace(/[^a-zA-Z0-9_-]/g, '_') || 'anonymous';
+  return (
+    String(raw)
+      .trim()
+      .slice(0, 64)
+      .replace(/[^a-zA-Z0-9_-]/g, '_') || 'anonymous'
+  );
 }
 
 function pruneMemory(currentWindowId) {
@@ -68,9 +73,12 @@ export async function checkRateLimit(request, opts = {}) {
   memory.set(key, { windowId, count });
 
   if (cfCache && cacheReq) {
-    const put = cfCache.put(cacheReq, new Response(JSON.stringify({ count }), {
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${windowSec}` },
-    }));
+    const put = cfCache.put(
+      cacheReq,
+      new Response(JSON.stringify({ count }), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${windowSec}` },
+      }),
+    );
     if (opts.waitUntil) opts.waitUntil(put);
     else await put;
   }

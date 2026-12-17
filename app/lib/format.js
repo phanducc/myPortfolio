@@ -67,6 +67,7 @@ export function isDay(s) {
 
 /** Thời điểm thật (ms) -> "dd/MM[/yyyy] [HH:mm]" theo giờ VN */
 export function fmtStamp(t, withTime = false) {
+  /** @type {Intl.DateTimeFormatOptions} */
   const o = { timeZone: TZ, day: '2-digit', month: '2-digit' };
   if (withTime) {
     o.year = 'numeric';
@@ -97,7 +98,9 @@ export function parseMoney(s) {
 
 /** "0,5" hoặc "0.5" -> 0.5; sai định dạng -> NaN */
 export function parseDecimal(s) {
-  const t = String(s || '').trim().replace(',', '.');
+  const t = String(s || '')
+    .trim()
+    .replace(',', '.');
   if (!/^\d*\.?\d+$/.test(t)) return NaN;
   return Number(t);
 }

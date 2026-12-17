@@ -45,7 +45,9 @@ export function createOverlayController({
   function getFocusableInModal() {
     const scope = isShortcutsOpen()
       ? shortcutsOverlayEl
-      : (overlayEl && !overlayEl.hidden ? overlayEl : panelEl);
+      : overlayEl && !overlayEl.hidden
+        ? overlayEl
+        : panelEl;
     if (!scope) return [];
     const nodes = scope.querySelectorAll(
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -169,7 +171,9 @@ export function createOverlayController({
     if (document.fullscreenElement === panelEl && typeof document.exitFullscreen === 'function') {
       try {
         await document.exitFullscreen();
-      } catch { /* bỏ qua */ }
+      } catch {
+        /* bỏ qua */
+      }
     }
     syncUtilButtons();
   }
@@ -187,7 +191,9 @@ export function createOverlayController({
         syncUtilButtons();
         playClick();
         return;
-      } catch { /* fallback sang chế độ CSS toàn màn hình */ }
+      } catch {
+        /* fallback sang chế độ CSS toàn màn hình */
+      }
     }
     cssFullscreen = true;
     syncUtilButtons();

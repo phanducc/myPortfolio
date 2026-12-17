@@ -2,13 +2,7 @@
 // Cấu hình Firebase là thông tin công khai theo thiết kế; việc bảo vệ dữ liệu nằm ở Firestore Security Rules
 // (chỉ cho đúng tài khoản Google của chủ web đọc/ghi).
 import { initializeApp } from 'firebase/app';
-import {
-  GoogleAuthProvider,
-  getAuth,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
+import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -43,7 +37,7 @@ const BATCH = 400; // Firestore cho tối đa 500 thao tác mỗi batch
 async function commitInChunks(ops) {
   for (let i = 0; i < ops.length; i += BATCH) {
     const batch = writeBatch(db);
-    ops.slice(i, i + BATCH).forEach((fn) => fn(batch));
+    for (const fn of ops.slice(i, i + BATCH)) fn(batch);
     await batch.commit();
   }
 }
@@ -83,8 +77,10 @@ window.PDCloud = {
     const keep = new Set(items.map((it) => it.id));
     const existing = await getDocs(collection(db, col));
     const ops = [];
-    items.forEach((it) => ops.push((b) => b.set(doc(db, col, it.id), it.data)));
-    existing.docs.forEach((d) => { if (!keep.has(d.id)) ops.push((b) => b.delete(d.ref)); });
+    for (const it of items) ops.push((b) => b.set(doc(db, col, it.id), it.data));
+    for (const d of existing.docs) {
+      if (!keep.has(d.id)) ops.push((b) => b.delete(d.ref));
+    }
     await commitInChunks(ops);
   },
 };

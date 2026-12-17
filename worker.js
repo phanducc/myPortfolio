@@ -1,9 +1,10 @@
 // Cloudflare Worker: xử lý 2 API giá vàng SJC có giới hạn tần suất, mọi đường khác trả về file tĩnh.
 // Cấu hình trong wrangler.jsonc ("main" + assets.run_worker_first = ["/api/*"]).
-import { onRequestGet as current } from './functions/api/sjc/current.js';
-import { onRequestGet as history } from './functions/api/sjc/history.js';
+
 import { checkRateLimit } from './functions/_lib/ratelimit.js';
 import { API_SEC_HEADERS } from './functions/_lib/sjc.js';
+import { onRequestGet as current } from './functions/api/sjc/current.js';
+import { onRequestGet as history } from './functions/api/sjc/history.js';
 
 const routes = {
   '/api/sjc/current': current,
@@ -28,7 +29,9 @@ export default {
         if (!rl.ok) {
           console.log(JSON.stringify({ event: 'rate_limited', bucket: 'sjc', path: url.pathname }));
           return new Response(
-            isHead ? null : JSON.stringify({ error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.' }),
+            isHead
+              ? null
+              : JSON.stringify({ error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.' }),
             {
               status: 429,
               headers: {
@@ -50,7 +53,11 @@ export default {
         }
         if (isHead) {
           if (res.body) {
-            try { await res.body.cancel(); } catch { /* bỏ qua */ }
+            try {
+              await res.body.cancel();
+            } catch {
+              /* bỏ qua */
+            }
           }
           return new Response(null, { status: res.status, statusText: res.statusText, headers });
         }
@@ -64,12 +71,14 @@ export default {
       }
       return env.ASSETS.fetch(request);
     } catch (err) {
-      console.error(JSON.stringify({
-        event: 'worker_error',
-        path: url.pathname,
-        method: request.method,
-        error: err instanceof Error ? err.message : String(err),
-      }));
+      console.error(
+        JSON.stringify({
+          event: 'worker_error',
+          path: url.pathname,
+          method: request.method,
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      );
       return new Response(
         request.method === 'HEAD' ? null : JSON.stringify({ error: 'Lỗi hệ thống nội bộ.' }),
         {

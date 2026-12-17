@@ -35,27 +35,48 @@ function mockSjcFetch() {
     if (!String(url).includes('sjc.com.vn')) throw new Error(`Unexpected fetch: ${url}`);
     const method = new URLSearchParams(init.body).get('method');
     if (method === 'GetCurrentGoldPrices') {
-      return new Response(JSON.stringify({
-        success: true,
-        latestDate: '17/12/2026 10:00',
-        data: [
-          { Id: 49, TypeName: 'Nhẫn SJC', BranchName: 'HCM', BuyValue: 84000000, SellValue: 85500000 },
-          { Id: 188, TypeName: 'SJC 1L', BranchName: 'Miền Trung', BuyValue: 84200000, SellValue: 86200000 },
-        ],
-      }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          latestDate: '17/12/2026 10:00',
+          data: [
+            { Id: 49, TypeName: 'Nhẫn SJC', BranchName: 'HCM', BuyValue: 84000000, SellValue: 85500000 },
+            {
+              Id: 188,
+              TypeName: 'SJC 1L',
+              BranchName: 'Miền Trung',
+              BuyValue: 84200000,
+              SellValue: 86200000,
+            },
+          ],
+        }),
+        { status: 200 },
+      );
     }
-    return new Response(JSON.stringify({
-      success: true,
-      data: [
-        { Id: 188, TypeName: 'SJC 1L', BranchName: 'Miền Trung', BuyValue: 84100000, SellValue: 86100000, GroupDate: '/Date(1795224226970)/' },
-      ],
-    }), { status: 200 });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        data: [
+          {
+            Id: 188,
+            TypeName: 'SJC 1L',
+            BranchName: 'Miền Trung',
+            BuyValue: 84100000,
+            SellValue: 86100000,
+            GroupDate: '/Date(1795224226970)/',
+          },
+        ],
+      }),
+      { status: 200 },
+    );
   };
 }
 
 test('worker trả 200, 400 (tham số sai), 404, 405 và body rỗng cho HEAD', async (t) => {
   const realFetch = globalThis.fetch;
-  t.after(() => { globalThis.fetch = realFetch; });
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
   globalThis.fetch = mockSjcFetch();
 
   const ctx = createCtx();
@@ -71,7 +92,11 @@ test('worker trả 200, 400 (tham số sai), 404, 405 và body rỗng cho HEAD',
   assert.equal(okJson.items[0].id, 49);
 
   // HEAD phải trả body rỗng
-  const headRes = await worker.fetch(new Request('https://phanduc.eu.org/api/sjc/current?ids=49', { method: 'HEAD' }), env, ctx);
+  const headRes = await worker.fetch(
+    new Request('https://phanduc.eu.org/api/sjc/current?ids=49', { method: 'HEAD' }),
+    env,
+    ctx,
+  );
   assert.equal(headRes.status, 200);
   assert.equal(await headRes.text(), '');
 
@@ -87,13 +112,21 @@ test('worker trả 200, 400 (tham số sai), 404, 405 và body rỗng cho HEAD',
     assert.equal(badRes.status, 400, `Mong đợi 400 cho ${url}`);
   }
 
-  const histRes = await worker.fetch(new Request('https://phanduc.eu.org/api/sjc/history?id=188&days=14'), env, ctx);
+  const histRes = await worker.fetch(
+    new Request('https://phanduc.eu.org/api/sjc/history?id=188&days=14'),
+    env,
+    ctx,
+  );
   assert.equal(histRes.status, 200);
   const histJson = await histRes.json();
   assert.equal(histJson.id, 188);
   assert.equal(histJson.points.length, 1);
 
-  const postRes = await worker.fetch(new Request('https://phanduc.eu.org/api/sjc/current', { method: 'POST' }), env, ctx);
+  const postRes = await worker.fetch(
+    new Request('https://phanduc.eu.org/api/sjc/current', { method: 'POST' }),
+    env,
+    ctx,
+  );
   assert.equal(postRes.status, 405);
   assert.equal(postRes.headers.get('allow'), 'GET, HEAD');
 

@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  cached,
-  getCurrent,
-  getHistory,
-  parseNetDate,
-  snapDays,
-  vnDate,
-} from '../functions/_lib/sjc.js';
+import { cached, getCurrent, getHistory, parseNetDate, snapDays, vnDate } from '../functions/_lib/sjc.js';
 
 test('snapDays chọn mức nhỏ nhất >= số ngày yêu cầu và giới hạn tối đa 90', () => {
   assert.equal(snapDays(1), 7);
@@ -35,18 +28,24 @@ test('vnDate định dạng ngày dd/MM/yyyy theo múi giờ Việt Nam', () => 
 
 test('getCurrent lọc bỏ dòng lỗi/thiếu số và làm tròn giá nguyên', async (t) => {
   const realFetch = globalThis.fetch;
-  t.after(() => { globalThis.fetch = realFetch; });
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
 
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    success: true,
-    latestDate: '17/12/2026 09:00',
-    data: [
-      { Id: 49, TypeName: 'Nhẫn SJC', BranchName: 'HCM', BuyValue: 84000000.4, SellValue: 85500000.6 },
-      { Id: null, TypeName: 'Lỗi ID', BranchName: 'HCM', BuyValue: 1, SellValue: 2 },
-      { Id: 188, TypeName: 'SJC 1L', BranchName: 'Miền Trung', BuyValue: '', SellValue: 86000000 },
-      { Id: 188, TypeName: 'SJC 1L', BranchName: 'Miền Trung', BuyValue: 84200000, SellValue: 86200000 },
-    ],
-  }), { status: 200 });
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        success: true,
+        latestDate: '17/12/2026 09:00',
+        data: [
+          { Id: 49, TypeName: 'Nhẫn SJC', BranchName: 'HCM', BuyValue: 84000000.4, SellValue: 85500000.6 },
+          { Id: null, TypeName: 'Lỗi ID', BranchName: 'HCM', BuyValue: 1, SellValue: 2 },
+          { Id: 188, TypeName: 'SJC 1L', BranchName: 'Miền Trung', BuyValue: '', SellValue: 86000000 },
+          { Id: 188, TypeName: 'SJC 1L', BranchName: 'Miền Trung', BuyValue: 84200000, SellValue: 86200000 },
+        ],
+      }),
+      { status: 200 },
+    );
 
   const res = await getCurrent();
   assert.equal(res.updatedAt, '17/12/2026 09:00');
@@ -63,16 +62,40 @@ test('getCurrent lọc bỏ dòng lỗi/thiếu số và làm tròn giá nguyên
 
 test('getHistory lọc điểm lỗi, sắp xếp tăng dần và xử lý HTTP 403 / non-JSON / success=false', async (t) => {
   const realFetch = globalThis.fetch;
-  t.after(() => { globalThis.fetch = realFetch; });
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
 
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    success: true,
-    data: [
-      { TypeName: 'SJC 1L', BranchName: 'Miền Trung', GroupDate: '/Date(2000)/', BuyValue: 82000000, SellValue: 84000000 },
-      { TypeName: 'SJC 1L', BranchName: 'Miền Trung', GroupDate: 'bad', BuyValue: 81000000, SellValue: 83000000 },
-      { TypeName: 'SJC 1L', BranchName: 'Miền Trung', GroupDate: '/Date(1000)/', BuyValue: 81500000, SellValue: 83500000 },
-    ],
-  }), { status: 200 });
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        success: true,
+        data: [
+          {
+            TypeName: 'SJC 1L',
+            BranchName: 'Miền Trung',
+            GroupDate: '/Date(2000)/',
+            BuyValue: 82000000,
+            SellValue: 84000000,
+          },
+          {
+            TypeName: 'SJC 1L',
+            BranchName: 'Miền Trung',
+            GroupDate: 'bad',
+            BuyValue: 81000000,
+            SellValue: 83000000,
+          },
+          {
+            TypeName: 'SJC 1L',
+            BranchName: 'Miền Trung',
+            GroupDate: '/Date(1000)/',
+            BuyValue: 81500000,
+            SellValue: 83500000,
+          },
+        ],
+      }),
+      { status: 200 },
+    );
 
   const hist = await getHistory(188, 30);
   assert.equal(hist.id, 188);
@@ -84,7 +107,8 @@ test('getHistory lọc điểm lỗi, sắp xếp tăng dần và xử lý HTTP 
   globalThis.fetch = async () => new Response('Forbidden', { status: 403 });
   await assert.rejects(() => getHistory(188, 7), /HTTP 403/);
 
-  globalThis.fetch = async () => new Response('<html>error</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+  globalThis.fetch = async () =>
+    new Response('<html>error</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
   await assert.rejects(() => getCurrent(), /không trả về JSON/i);
 
   globalThis.fetch = async () => new Response(JSON.stringify({ success: false }), { status: 200 });
@@ -114,9 +138,10 @@ test('cached xử lý hit, fallback stale khi upstream lỗi và ném lỗi khi 
   assert.deepEqual(stale, { value: { price: 555 }, stale: true });
 
   await assert.rejects(
-    () => cached({}, 'unit-cache-never', 60, async () => {
-      throw new Error('fatal');
-    }),
+    () =>
+      cached({}, 'unit-cache-never', 60, async () => {
+        throw new Error('fatal');
+      }),
     /fatal/,
   );
 });

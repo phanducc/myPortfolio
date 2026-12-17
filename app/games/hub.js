@@ -19,7 +19,7 @@ import {
 const DEFAULT_TITLE = 'Trò chơi | Phan Đức';
 
 const MODULES = {
-  '2048': () => import('./g2048.js'),
+  2048: () => import('./g2048.js'),
   flappy: () => import('./flappy.js'),
   snake: () => import('./snake.js'),
   dino: () => import('./dino.js'),
@@ -43,9 +43,9 @@ const extrasEl = document.getElementById('hud-extras');
 const stageFrameEl = document.getElementById('game-stage-frame');
 const stageEl = document.getElementById('game-stage');
 const controlsHintEl = document.getElementById('game-controls-hint');
-const btnPause = document.getElementById('btn-pause');
-const btnRestart = document.getElementById('btn-restart');
-const btnClose = document.getElementById('btn-close-game');
+const btnPause = /** @type {HTMLButtonElement} */ (document.getElementById('btn-pause'));
+const btnRestart = /** @type {HTMLButtonElement} */ (document.getElementById('btn-restart'));
+const btnClose = /** @type {HTMLButtonElement} */ (document.getElementById('btn-close-game'));
 const overlayEl = document.getElementById('game-overlay');
 const overlayTitleEl = document.getElementById('game-overlay-title');
 const overlayScoreEl = document.getElementById('game-overlay-score');
@@ -153,9 +153,8 @@ function renderExtras(stats) {
     lb.textContent = item.label;
     const val = document.createElement('span');
     val.className = 'hud-value';
-    val.textContent = item.of !== undefined && item.of !== null
-      ? `${item.value}/${item.of}`
-      : String(item.value);
+    val.textContent =
+      item.of !== undefined && item.of !== null ? `${item.value}/${item.of}` : String(item.value);
     tile.append(lb, val);
     extrasEl.appendChild(tile);
   }
@@ -400,14 +399,19 @@ function restartActive() {
 }
 
 gridEl.addEventListener('click', (e) => {
-  const card = e.target.closest('.game-card');
-  if (!card) return;
+  const target = e.target instanceof Element ? e.target : null;
+  const card = target ? target.closest('.game-card') : null;
+  if (!(card instanceof HTMLElement)) return;
   const meta = CATALOG.find((item) => item.id === card.dataset.gameId);
   if (meta) openGame(meta, { pushHash: true, triggerEl: card });
 });
 
-panelEl.addEventListener('pointerdown', () => { unlockAudio(); });
-panelEl.addEventListener('keydown', () => { unlockAudio(); });
+panelEl.addEventListener('pointerdown', () => {
+  unlockAudio();
+});
+panelEl.addEventListener('keydown', () => {
+  unlockAudio();
+});
 
 btnPause.addEventListener('click', () => pauseActive());
 btnRestart.addEventListener('click', restartActive);
@@ -431,7 +435,9 @@ if (btnHaptic) {
   });
 }
 if (btnFullscreen) {
-  btnFullscreen.addEventListener('click', () => { overlays.toggleFullscreen(); });
+  btnFullscreen.addEventListener('click', () => {
+    overlays.toggleFullscreen();
+  });
 }
 if (btnShortcuts) {
   btnShortcuts.addEventListener('click', () => {
@@ -492,7 +498,11 @@ window.addEventListener('keydown', (e) => {
     const first = list[0];
     const last = list[list.length - 1];
     if (e.shiftKey) {
-      if (document.activeElement === first || document.activeElement === panelEl || !panelEl.contains(document.activeElement)) {
+      if (
+        document.activeElement === first ||
+        document.activeElement === panelEl ||
+        !panelEl.contains(document.activeElement)
+      ) {
         e.preventDefault();
         last.focus();
       }
@@ -504,7 +514,7 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-  const tag = e.target && e.target.tagName;
+  const tag = e.target instanceof Element ? e.target.tagName : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
   if (e.key === 'Escape') {
@@ -558,7 +568,8 @@ window.addEventListener('keydown', (e) => {
 
   if (e.key === 'p' || e.key === 'P') {
     if (!activeMeta || !activeMeta.realTime) return;
-    if (overlays.isShortcutsOpen()) overlays.closeShortcutsOverlay({ restoreFocus: false, resumeIfAutoPaused: false });
+    if (overlays.isShortcutsOpen())
+      overlays.closeShortcutsOverlay({ restoreFocus: false, resumeIfAutoPaused: false });
     if (hudState.isPlaying) {
       e.preventDefault();
       pauseActive();

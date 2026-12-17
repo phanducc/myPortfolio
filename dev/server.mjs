@@ -2,8 +2,9 @@
 //   node dev/server.mjs            -> gọi SJC thật
 //   node dev/server.mjs --mock     -> dùng dev/sample-data.json thay cho SJC (chạy offline)
 //   DIST=1 RATE_LIMIT_MAX=5 PORT=3000 node dev/server.mjs --mock
-import http from 'node:http';
+
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build as esbuild } from 'esbuild';
@@ -41,10 +42,34 @@ if (process.argv.includes('--mock')) {
   globalThis.fetch = async (url, init) => {
     if (!String(url).includes('sjc.com.vn')) return realFetch(url, init);
     const method = new URLSearchParams(init.body).get('method');
-    const body = method === 'GetCurrentGoldPrices'
-      ? { success: true, latestDate: sample.current.updatedAt, data: sample.current.items.map((i) => ({ Id: i.id, TypeName: i.name, BranchName: i.branch, BuyValue: i.buy, SellValue: i.sell })) }
-      : { success: true, data: sample.history.points.map((p) => ({ Id: sample.history.id, TypeName: sample.history.name, BranchName: sample.history.branch, BuyValue: p.buy, SellValue: p.sell, GroupDate: `/Date(${p.t})/` })) };
-    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const body =
+      method === 'GetCurrentGoldPrices'
+        ? {
+            success: true,
+            latestDate: sample.current.updatedAt,
+            data: sample.current.items.map((i) => ({
+              Id: i.id,
+              TypeName: i.name,
+              BranchName: i.branch,
+              BuyValue: i.buy,
+              SellValue: i.sell,
+            })),
+          }
+        : {
+            success: true,
+            data: sample.history.points.map((p) => ({
+              Id: sample.history.id,
+              TypeName: sample.history.name,
+              BranchName: sample.history.branch,
+              BuyValue: p.buy,
+              SellValue: p.sell,
+              GroupDate: `/Date(${p.t})/`,
+            })),
+          };
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
   };
   console.log('Chế độ --mock: dùng dev/sample-data.json thay cho SJC');
 }
@@ -117,8 +142,8 @@ function headersForPath(rules, pathname, defaultHeaders = {}) {
 const headerRules = parseHeadersRules(path.join(web, '_headers'));
 
 const routes = {
-  '/api/sjc/current': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/current.js'))),
-  '/api/sjc/history': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/history.js'))),
+  '/api/sjc/current': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/current.js')).href),
+  '/api/sjc/history': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/history.js')).href),
 };
 
 const types = {
@@ -156,11 +181,20 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     const handler = routes[url.pathname];
     if (!handler) {
-      res.writeHead(404, { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', ...API_SEC_HEADERS });
+      res.writeHead(404, {
+        'Cache-Control': 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+        ...API_SEC_HEADERS,
+      });
       return res.end(req.method === 'HEAD' ? undefined : 'Not Found');
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { Allow: 'GET, HEAD', 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', ...API_SEC_HEADERS });
+      res.writeHead(405, {
+        Allow: 'GET, HEAD',
+        'Cache-Control': 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+        ...API_SEC_HEADERS,
+      });
       return res.end('Method Not Allowed');
     }
     const reqHeaders = new Headers();
@@ -169,7 +203,12 @@ const server = http.createServer(async (req, res) => {
       else if (Array.isArray(v)) reqHeaders.set(k, v.join(', '));
     }
     const cfReq = new Request(url, { method: req.method, headers: reqHeaders });
-    const rl = await checkRateLimit(cfReq, { bucket: 'sjc', limit: rateLimitMax, windowSec: 60, trustProxy: true });
+    const rl = await checkRateLimit(cfReq, {
+      bucket: 'sjc',
+      limit: rateLimitMax,
+      windowSec: 60,
+      trustProxy: true,
+    });
     if (!rl.ok) {
       const body = JSON.stringify({ error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.' });
       res.writeHead(429, {

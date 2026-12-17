@@ -1,6 +1,6 @@
 // 2048 — đơn sắc tương phản cao, Hoàn tác 1 bước, hiệu ứng sinh/gộp ô và đẩy bảng mượt mà.
 
-import { isControlBlocked, bindSwipe, prefersReducedMotion } from './kit.js';
+import { bindSwipe, isControlBlocked, prefersReducedMotion } from './kit.js';
 
 const N = 4;
 

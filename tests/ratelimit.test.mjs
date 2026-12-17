@@ -56,8 +56,18 @@ test('checkRateLimit fallback bộ nhớ đếm chính xác hạn mức và bỏ
   assert.deepEqual({ ok: rB.ok, remaining: rB.remaining }, { ok: true, remaining: 1 });
 
   // trustProxy = false: bỏ qua XFF, gom về 'anonymous'
-  const u1 = await checkRateLimit(reqA, { bucket: 'unit-no-proxy', limit: 1, windowSec: 60, trustProxy: false });
-  const u2 = await checkRateLimit(reqB, { bucket: 'unit-no-proxy', limit: 1, windowSec: 60, trustProxy: false });
+  const u1 = await checkRateLimit(reqA, {
+    bucket: 'unit-no-proxy',
+    limit: 1,
+    windowSec: 60,
+    trustProxy: false,
+  });
+  const u2 = await checkRateLimit(reqB, {
+    bucket: 'unit-no-proxy',
+    limit: 1,
+    windowSec: 60,
+    trustProxy: false,
+  });
   assert.equal(u1.ok, true);
   assert.equal(u2.ok, false);
 });
