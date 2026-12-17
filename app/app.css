@@ -1,13 +1,9 @@
-/* Giao diện chung cho các trang ứng dụng (/chitieu, /taisanvang, /games).
-   Nền đen sâu + hồng phấn #fccbe0 kết hợp xanh bạc hà, xanh trời, vàng kem và hồng san hô; bỏ bớt viền bao quanh, tách lớp bằng bề mặt nền tối và nút màu tương phản mạnh.
-   Điện thoại (≤ 720px): thanh tab đáy + nút "+", khung nhập trượt từ dưới lên, bảng thành danh sách thẻ. */
+/* Giao diện riêng cho /chitieu và /taisanvang (dùng chung nền tảng từ /base.css và /app/app-shell.css). */
 
 :root {
     --surface: #050507;                       /* nền biểu đồ (vòng quanh điểm dữ liệu) */
-    --ink: #f7f4f9;                           /* chữ chính */
     --ink-2: rgba(247, 244, 249, 0.72);       /* chữ phụ */
     --ink-3: rgba(247, 244, 249, 0.56);       /* chữ mờ */
-    --grid: rgba(255, 255, 255, 0.08);
     /* Tăng/giảm vừa có màu rõ ràng vừa luôn kèm mũi tên (icon) và dấu +/− (WCAG) */
     --up: #b9f2da;
     --down: #ff9eb5;
@@ -15,12 +11,7 @@
     --s1: #fccbe0;
     --s2: #c4d7ff;
     --s3: #fde0a6;
-    --safe-b: env(safe-area-inset-bottom, 0px);
 }
-
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body.app { -webkit-tap-highlight-color: transparent; }
-body.no-scroll { overflow: hidden; }
 
 /* ===== Biểu tượng SVG mask cho /chitieu và /taisanvang (không dùng style inline) ===== */
 .mi-ic-wallet    { --i: url(/assets/icons/account_balance_wallet.svg); }
@@ -57,27 +48,8 @@ body.no-scroll { overflow: hidden; }
 .c-s2 { --c: var(--s2); }
 .c-s3 { --c: var(--s3); }
 
-/* ===== Thanh trên ===== */
-#app-header { min-height: 66px; }
-.app-header {
-    position: sticky; top: 0; z-index: 100;
-    background: var(--bar-bg);
-    -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
-}
-.app-header .inner {
-    max-width: 1100px; margin: 0 auto; padding: 12px 24px;
-    /* 3 cột: logo | tab | tài khoản. Hai cột ngoài bằng nhau (1fr) nên tab luôn nằm đúng giữa */
-    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
-}
+/* ===== Tài khoản & thanh đầu trang ứng dụng ===== */
 .app-header .auth-bar { justify-self: end; min-width: 0; max-width: 100%; }
-.app-header .brand { justify-self: start; display: flex; align-items: center; gap: 10px; color: var(--text-color); text-decoration: none; font-weight: 800; letter-spacing: 1px; }
-.app-header .brand img { height: 36px; width: auto; aspect-ratio: 90 / 81; display: block; object-fit: contain; }
-.page-name { display: none; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.005em; margin-right: auto; }
-.app-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-1); }
-.app-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
-.app-tabs a .ico { width: 16px; height: 16px; }
-.app-tabs a:hover { background: var(--surface-3); color: var(--text-color); }
-.app-tabs a.active { background: var(--accent); color: var(--accent-ink); }
 
 /* Tài khoản: máy tính hiện avatar Google + email + Đăng xuất; điện thoại gom vào nút tròn */
 .auth-bar { position: relative; display: flex; align-items: center; min-height: 36px; }
@@ -91,21 +63,11 @@ body.no-scroll { overflow: hidden; }
 .auth-menu .btn { flex: none; }
 @media (max-width: 880px) and (min-width: 721px) { .auth-menu .who { display: none; } }
 
-/* ===== Nội dung ===== */
-.app-main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
-.app-title { font-size: 2rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
-.app-title span { color: var(--accent); }
-.app-lead { color: var(--ink-2); margin-bottom: 28px; font-size: 15px; }
-
-.app .glass-panel { padding: 24px; margin-bottom: 24px; }
-.app .glass-panel:hover { background: var(--surface-1); }
-.panel-title { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.005em; color: var(--ink); margin-bottom: 4px; }
-.panel-sub { color: var(--ink-2); font-size: 13px; margin-bottom: 14px; }
+/* ===== Bố cục đầu khối & form nhập ===== */
 .panel-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .panel-head .panel-sub { margin-bottom: 0; }
 .panel-head.sub-head { margin: 14px 0 10px; align-items: flex-end; }
 
-/* Form nhập */
 .entry-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end; }
 .entry-form.top { align-items: start; }
 .entry-form.top .form-actions { margin-top: 23px; }
@@ -125,11 +87,6 @@ body.no-scroll { overflow: hidden; }
 .field.computed .val { min-height: 46px; display: flex; align-items: center; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; color: var(--accent); }
 .price-row { display: grid; grid-template-columns: 1fr 108px; gap: 8px; }
 .form-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.btn.small { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
-button.btn { font-family: inherit; cursor: pointer; }
-.form-msg { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
-.form-msg:empty { display: none; margin-top: 0; }
-.form-msg.err { color: var(--rose); font-weight: 700; }
 
 /* Ô nhập tiền: số căn phải, ký hiệu đ cố định bên phải */
 .money { position: relative; }
@@ -195,9 +152,6 @@ button.btn { font-family: inherit; cursor: pointer; }
 .picker .field { min-width: 120px; }
 .picker select { min-height: 42px; padding: 6px 12px; }
 .picker .step { display: flex; gap: 6px; align-items: flex-end; }
-.btn.icon { padding: 0; width: 44px; height: 44px; font-size: 18px; line-height: 1; }
-.btn.icon .ico { width: 20px; height: 20px; margin: 0; }
-.btn.icon:disabled { opacity: 0.32; pointer-events: none; }
 .chart-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
 .chart-scroll > .chart-box { min-width: var(--cw, 0px); }
 .chart-box { position: relative; height: 320px; margin-top: 8px; }
@@ -320,11 +274,10 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
 .sv-history table.data { min-width: 360px; }
 
 /* Biểu tượng trong nút */
-.btn .ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 .tx-act .btn { gap: 6px; }
 .nav-add .ico { width: 28px; height: 28px; margin: 0; }
 .sheet-close .ico { width: 20px; height: 20px; margin: 0; }
-.mascot { display: block; width: 88px; height: auto; aspect-ratio: 176 / 158; margin: 0 0 12px; }
+.app .mascot { margin: 0 0 12px; }
 
 /* Khung nhập trượt từ dưới lên: chỉ có trên điện thoại */
 .sheet-close, .sheet-bg, .bottom-nav { display: none; }
@@ -346,10 +299,7 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
 
 /* =====================  ĐIỆN THOẠI  ===================== */
 @media (max-width: 720px) {
-    /* Thanh trên gọn: logo + tên trang + nút tài khoản */
-    .app-header .inner { padding: 8px 16px; gap: 10px; display: flex; justify-content: space-between; flex-wrap: nowrap; }
-    .app-header .brand-name, .app-tabs { display: none; }
-    .page-name { display: block; }
+    /* Tài khoản gom vào nút tròn trên thanh trên */
     .auth-bar .avatar { display: inline-flex; }
     .auth-menu { display: none; position: absolute; right: 0; top: calc(100% + 10px); flex-direction: column; align-items: stretch; gap: 10px; min-width: 220px; padding: 14px; border-radius: 18px; border: 0; background: rgba(20, 18, 28, 0.96); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 150; }
     .auth-bar.open .auth-menu { display: flex; }
@@ -358,8 +308,6 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
     .auth-menu .btn { min-height: 44px; }
 
     .app-main { padding: 16px 16px calc(104px + var(--safe-b)); }
-    .app-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* tên trang đã có trên thanh trên */
-    .app-lead { display: none; }
     /* Thứ tự theo mức quan trọng: tổng tài sản → tiết kiệm → thu chi → danh sách → biểu đồ → sao lưu */
     .page-chitieu #content { display: flex; flex-direction: column; }
     .page-chitieu #content > #summary { order: 1; }
@@ -369,10 +317,7 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
     .page-chitieu #content > #ch-panel { order: 5; }
     .page-chitieu #content > #bk-panel { order: 6; }
     .panel-head > .btn.small { align-self: flex-start; }
-    .app .glass-panel { padding: 16px; margin-bottom: 14px; border-radius: 18px; }
     .panel-head { flex-direction: column; align-items: stretch; gap: 10px; }
-    .panel-sub { margin-bottom: 10px; }
-    .btn { min-height: 44px; }
     .field input, .field select { min-height: 48px; }
 
     /* Thanh tab đáy + nút "+" màu hồng #fccbe0 ở giữa */
@@ -490,10 +435,8 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
 .tx-head:active { background: rgba(252, 203, 224, 0.08); }
 .chip, .link-btn, .app-tabs a, .bn-tab { transition: background .15s, color .15s, scale .15s; }
 .chip:active, .bn-tab:active { scale: 0.94; }
-.btn.small:active, .btn.icon:active { scale: 0.92; }
 .pill { transition: scale .2s; }
 .tx-head:hover .pill, table.data tr:hover .pill { scale: 1.05; }
-.btn .ico { transition: translate .2s; }
 .field input, .field select { transition: border-color .2s, box-shadow .2s; }
 
 /* Thanh tab đáy: biểu tượng của mục đang chọn nảy lên; nút "+" toả vòng sáng hồng nhẹ */
@@ -509,9 +452,7 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
 .link-btn::after { content: ''; position: absolute; inset: -10px 0; }   /* chỉ mở rộng chiều dọc để Sửa/Xoá không chồng lên nhau */
 .chart-scroll:focus-visible { outline-offset: -2px; }
 @media (max-width: 720px) {
-    #app-header { min-height: 60px; }
     .auth-bar .avatar { width: 44px; height: 44px; }
-    .app-header .brand { min-height: 44px; min-width: 44px; justify-content: center; }
     .chip { min-height: 44px; }
     .field.field-manual { min-width: 0; }
 }

@@ -16,6 +16,7 @@ const dist = path.join(root, 'dist');
 const PUBLIC = [
   'index.html',
   '404.html',
+  'base.css',
   'style.css',
   '_headers',
   'manifest.webmanifest',
@@ -198,7 +199,7 @@ for (const rel of tier1Files) {
 }
 
 // Tầng 2: CSS (rewrite url() -> minify -> hash) + leaf JS không import nội bộ
-const cssFiles = ['assets/fonts/fonts.css', 'style.css', 'app/app.css', 'app/games.css'];
+const cssFiles = ['assets/fonts/fonts.css', 'base.css', 'style.css', 'app/app-shell.css', 'app/app.css', 'app/games.css'];
 for (const rel of cssFiles) {
   const raw = fs.readFileSync(path.join(root, rel));
   const rewritten = rewriteCssUrls(raw.toString('utf8'), rel, manifestMap);
