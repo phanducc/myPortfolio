@@ -69,9 +69,8 @@ body.no-scroll { overflow: hidden; }
     /* 3 cột: logo | tab | tài khoản. Hai cột ngoài bằng nhau (1fr) nên tab luôn nằm đúng giữa */
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
 }
-.app-header .brand { justify-self: start; }
 .app-header .auth-bar { justify-self: end; min-width: 0; max-width: 100%; }
-.app-header .brand { display: flex; align-items: center; gap: 10px; color: var(--text-color); text-decoration: none; font-weight: 800; letter-spacing: 1px; }
+.app-header .brand { justify-self: start; display: flex; align-items: center; gap: 10px; color: var(--text-color); text-decoration: none; font-weight: 800; letter-spacing: 1px; }
 .app-header .brand img { height: 36px; width: auto; aspect-ratio: 90 / 81; display: block; object-fit: contain; }
 .page-name { display: none; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.005em; margin-right: auto; }
 .app-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-1); }

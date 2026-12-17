@@ -7,12 +7,8 @@ export function fmtPoints(value) {
   return nf.format(Math.round(value));
 }
 
-export function isBetterMetric(candidate, record, mode = 'higher-is-better') {
+export function isBetterMetric(candidate, record) {
   if (candidate === null || candidate === undefined || Number.isNaN(candidate)) return false;
-  if (mode === 'lower-is-better') {
-    if (candidate <= 0) return false;
-    return record === null || record === undefined || record <= 0 || candidate < record;
-  }
   return candidate > (record || 0);
 }
 
@@ -23,10 +19,8 @@ export const CATALOG = Object.freeze([
     title: '2048',
     icon: 'mi-grid-4x4',
     tone: 'accent',
-    tag: 'Giải đố',
     subtitle: 'Trượt và gộp các ô cùng giá trị để tạo thành ô 2048',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: false,
     controlsHint: 'Phím mũi tên hoặc WASD để trượt · Vuốt trên màn hình · Z để hoàn tác 1 bước',
@@ -42,10 +36,8 @@ export const CATALOG = Object.freeze([
     title: 'Chim bay',
     icon: 'mi-air',
     tone: 'sky',
-    tag: 'Phản xạ',
     subtitle: 'Giữ nhịp vỗ cánh vượt qua từng cặp cột hẹp',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Space, mũi tên Lên, click hoặc chạm để vỗ cánh · P để tạm dừng',
@@ -61,10 +53,8 @@ export const CATALOG = Object.freeze([
     title: 'Rắn săn mồi',
     icon: 'mi-gesture',
     tone: 'mint',
-    tag: 'Kinh điển',
     subtitle: 'Ăn mồi tăng độ dài, tránh va tường và tự cắn đuôi',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Phím mũi tên hoặc WASD để rẽ · Vuốt trên màn hình · P để tạm dừng',
@@ -80,10 +70,8 @@ export const CATALOG = Object.freeze([
     title: 'Khủng long',
     icon: 'mi-directions-run',
     tone: 'gold',
-    tag: 'Tốc độ',
     subtitle: 'Nhảy qua xương rồng và cúi né chim bay trên sa mạc',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Space / ↑ / chạm để nhảy · Giữ ↓ hoặc S để cúi thấp · P để tạm dừng',
@@ -99,10 +87,8 @@ export const CATALOG = Object.freeze([
     title: 'Xếp khối',
     icon: 'mi-dashboard',
     tone: 'accent',
-    tag: 'Chiến thuật',
     subtitle: 'Xếp khối 10×20 với bóng dự đoán và khối kế tiếp',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: '←/→ (A/D) di chuyển · ↑/X xoay · ↓/S rơi nhanh · Space thả thẳng · P tạm dừng',
@@ -120,10 +106,8 @@ export const CATALOG = Object.freeze([
     title: 'Phá gạch',
     icon: 'mi-sports-tennis',
     tone: 'rose',
-    tag: 'Arcade',
     subtitle: '6 màn thiết kế riêng với gạch giáp 2–3 lớp, tốc độ tăng dần',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: true,
     controlsHint: 'Di chuyển chuột/chạm hoặc ←/→ (A/D) điều khiển thanh đỡ · Click/Space phóng bóng',
@@ -139,10 +123,8 @@ export const CATALOG = Object.freeze([
     title: 'Dò mìn',
     icon: 'mi-flag',
     tone: 'gold',
-    tag: 'Tư duy',
     subtitle: 'Vượt màn từ lưới 7×7 đến 12×12 với mật độ mìn tăng dần',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: false,
     controlsHint: 'Click/chạm mở ô · Click ô số đã đủ cờ để mở nhanh · Chuột phải, nhấn giữ hoặc bật Cắm cờ',
@@ -158,10 +140,8 @@ export const CATALOG = Object.freeze([
     title: 'Lật thẻ',
     icon: 'mi-style',
     tone: 'sky',
-    tag: 'Trí nhớ',
     subtitle: 'Vượt màn từ 6 đến 18 cặp thẻ, chuỗi đúng cộng thưởng và giới hạn lượt sai',
     metricLabel: 'Điểm',
-    recordMode: 'higher-is-better',
     formatMetric: fmtPoints,
     realTime: false,
     controlsHint: 'Click hoặc chạm để lật 2 thẻ ghép cặp · Ghép liên tiếp nhận thưởng combo và qua màn mới',

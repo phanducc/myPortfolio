@@ -142,7 +142,6 @@ function rewriteHtmlRefs(text, manifestMap) {
 
 function isPrecacheAsset(origWebPath) {
   if (origWebPath.startsWith('/app/vendor/')) return false;
-  if (origWebPath === '/assets/logo.webp') return false;
   if (
     origWebPath === '/app/firebase.js'
     || origWebPath === '/app/common.js'

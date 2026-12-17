@@ -51,16 +51,6 @@ function mergeLeft(m) {
   return { matrix: out, merged, gained, changed };
 }
 
-function rotateBoolCW(m) {
-  const out = Array.from({ length: N }, () => new Array(N).fill(false));
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      out[c][N - 1 - r] = m[r][c];
-    }
-  }
-  return out;
-}
-
 export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
   stageEl.textContent = '';
 
@@ -219,7 +209,7 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     const back = (4 - turns) % 4;
     for (let i = 0; i < back; i++) {
       restored = rotateMatrixCW(restored);
-      restoredMerged = rotateBoolCW(restoredMerged);
+      restoredMerged = rotateMatrixCW(restoredMerged);
     }
 
     state.prev = { grid: copyMatrix(state.grid), score: state.score };

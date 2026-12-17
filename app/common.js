@@ -41,17 +41,17 @@
 
     /* ---------- Biểu tượng: Material Symbols (Outlined, FILL 1, Weight 700, Grade 200, Optical size 24) ----------
        Tệp SVG nằm ở /assets/icons/<tên>.svg; gắn bằng class CSS trong app.css nên không dùng style inline. */
-    var ICON_FILES = {
-        wallet: 'account_balance_wallet', card: 'credit_card', coins: 'savings', trend: 'trending_up', pie: 'pie_chart',
-        up: 'arrow_circle_up', down: 'arrow_circle_down', gold: 'diamond', scale: 'balance', target: 'target', empty: 'inbox',
-        chev: 'expand_more', add: 'add', close: 'close', logout: 'logout', login: 'login', edit: 'edit', del: 'delete',
-        refresh: 'refresh', download: 'download', upload: 'upload',
-        left: 'chevron_left', right: 'chevron_right', check: 'check_circle', info: 'info',
-        arrowup: 'arrow_upward', arrowdown: 'arrow_downward', flat: 'equal', to: 'arrow_forward'
+    var ICON_KEYS = {
+        wallet: 1, card: 1, coins: 1, trend: 1, pie: 1,
+        up: 1, down: 1, gold: 1, scale: 1, target: 1, empty: 1,
+        chev: 1, add: 1, close: 1, logout: 1, login: 1, edit: 1, del: 1,
+        refresh: 1, download: 1, upload: 1,
+        left: 1, right: 1, check: 1, info: 1,
+        arrowup: 1, arrowdown: 1, flat: 1, to: 1
     };
-    /** name: khoá trong ICON_FILES; cls: lớp CSS thêm (tuỳ chọn) */
+    /** name: khoá trong ICON_KEYS; cls: lớp CSS thêm (tuỳ chọn) */
     PD.icon = function (name, cls) {
-        var key = ICON_FILES[name] ? name : 'empty';
+        var key = ICON_KEYS[name] ? name : 'empty';
         return '<span class="ico mi mi-ic-' + key + (cls ? ' ' + cls : '') + '" aria-hidden="true"></span>';
     };
     /* ---------- Hiệu ứng động (tôn trọng "giảm chuyển động" của hệ điều hành) ---------- */

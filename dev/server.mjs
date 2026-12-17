@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkRateLimit } from '../functions/_lib/ratelimit.js';
+import { API_SEC_HEADERS } from '../functions/_lib/sjc.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
@@ -27,13 +28,6 @@ if (process.argv.includes('--mock')) {
   };
   console.log('Chế độ --mock: dùng dev/sample-data.json thay cho SJC');
 }
-
-const API_SEC_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-};
 
 function parseHeadersRules(headersFilePath) {
   if (!fs.existsSync(headersFilePath)) return [];

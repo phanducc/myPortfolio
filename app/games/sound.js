@@ -87,7 +87,7 @@ export function isSoundEnabled() {
   return soundEnabled;
 }
 
-export function setSoundEnabled(next) {
+function setSoundEnabled(next) {
   soundEnabled = Boolean(next);
   writeBool(SOUND_KEY, soundEnabled);
   if (soundEnabled) unlockAudio();
@@ -102,7 +102,7 @@ export function isHapticEnabled() {
   return hapticEnabled;
 }
 
-export function setHapticEnabled(next) {
+function setHapticEnabled(next) {
   hapticEnabled = Boolean(next);
   writeBool(HAPTIC_KEY, hapticEnabled);
   return hapticEnabled;
@@ -118,7 +118,7 @@ export function unlockAudio() {
   return ensureCtx();
 }
 
-export function vibrate(pattern = 12) {
+function vibrate(pattern = 12) {
   if (!hapticEnabled || prefersReducedMotion()) return;
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {

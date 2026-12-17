@@ -1,6 +1,7 @@
 // Bộ điều phối trang /games/: hiển thị bảng chọn 8 trò chơi, bật cửa sổ popup khi chọn game, quản lý vòng đời module, HUD và kỷ lục localStorage.
 
 import { CATALOG, findGameByHash, isBetterMetric } from './catalog.js';
+import { prefersReducedMotion } from './kit.js';
 import {
   isSoundEnabled,
   toggleSound,
@@ -52,10 +53,6 @@ function writeBest(id, value) {
   } catch {
     // Bỏ qua khi trình duyệt không cho phép ghi localStorage
   }
-}
-
-function prefersReducedMotion() {
-  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
 const gridEl = document.getElementById('games-grid');
@@ -172,24 +169,19 @@ function renderExtras(stats) {
   }
 }
 
-function commitRecord(value, { onlyOnWin = false, won = false } = {}) {
+function commitRecord(value) {
   if (!activeMeta) return;
-  if (onlyOnWin && !won) return;
-  if (isBetterMetric(value, savedBest, activeMeta.recordMode)) {
+  if (isBetterMetric(value, savedBest)) {
     savedBest = value;
     writeBest(activeMeta.id, savedBest);
   }
-  if (isBetterMetric(value, roundStartBest, activeMeta.recordMode)) {
+  if (isBetterMetric(value, roundStartBest)) {
     hasNewRecord = true;
   }
 }
 
 function displayBest() {
   if (!activeMeta) return '—';
-  const mode = activeMeta.recordMode;
-  if (mode === 'lower-is-better') {
-    return savedBest > 0 ? activeMeta.formatMetric(savedBest) : '—';
-  }
   const liveBest = Math.max(savedBest, metricValue);
   return liveBest > 0 ? activeMeta.formatMetric(liveBest) : '0';
 }
@@ -377,7 +369,7 @@ function syncHud(update = {}) {
   if (typeof update.score === 'number') {
     if (update.score > metricValue && update.score > 0) bumped = true;
     metricValue = update.score;
-    if (activeMeta.recordMode === 'higher-is-better' && isBetterMetric(metricValue, roundStartBest, 'higher-is-better')) {
+    if (isBetterMetric(metricValue, roundStartBest)) {
       hasNewRecord = true;
     }
   }
@@ -430,7 +422,7 @@ function syncHud(update = {}) {
 }
 
 function unmountActive() {
-  if (activeMeta && activeMeta.recordMode === 'higher-is-better') {
+  if (activeMeta) {
     commitRecord(metricValue);
   }
   if (activeHandle && typeof activeHandle.destroy === 'function') {
@@ -547,7 +539,7 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
       onStageClear({ stage, nextStage, score, summary, onContinue }) {
         if (token !== mountToken) return;
         if (typeof score === 'number') metricValue = score;
-        if (activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
+        commitRecord(metricValue);
         hudState.stageClear = true;
         hudState.isPlaying = false;
         stageContinueCb = onContinue;
@@ -561,10 +553,9 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
         hudState.stageClear = false;
         stageContinueCb = null;
         if (typeof finalValue === 'number') metricValue = finalValue;
-        const isLower = activeMeta.recordMode === 'lower-is-better';
-        commitRecord(metricValue, { onlyOnWin: isLower, won });
+        commitRecord(metricValue);
         syncHud({ isGameOver: true, isPlaying: false, isPaused: false, won });
-        if (won || (activeMeta.recordMode === 'higher-is-better' && hasNewRecord && roundStartBest > 0)) {
+        if (won || (hasNewRecord && roundStartBest > 0)) {
           playRecord();
         } else {
           playOver();
@@ -593,7 +584,7 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
 
 function pauseActive({ silent = false } = {}) {
   if (!activeMeta || !activeMeta.realTime || !activeHandle) return;
-  if (activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
+  commitRecord(metricValue);
   if (hudState.isPlaying && typeof activeHandle.pause === 'function') {
     activeHandle.pause();
     if (!silent) playPause();
@@ -612,7 +603,7 @@ function resumeActive({ silent = false } = {}) {
 function restartActive() {
   if (!activeMeta || !activeHandle) return;
   unlockAudio();
-  if (activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
+  commitRecord(metricValue);
   roundStartBest = savedBest;
   metricValue = 0;
   hasNewRecord = false;
@@ -811,12 +802,12 @@ window.addEventListener('hashchange', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pauseActive({ silent: true });
-    if (activeMeta && activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
+    if (activeMeta) commitRecord(metricValue);
   }
 });
 
 window.addEventListener('pagehide', () => {
-  if (activeMeta && activeMeta.recordMode === 'higher-is-better') commitRecord(metricValue);
+  if (activeMeta) commitRecord(metricValue);
 });
 
 syncUtilButtons();

@@ -72,7 +72,6 @@ button.btn { font-family: inherit; cursor: pointer; }
 .btn.small { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
 .btn.icon { padding: 0; width: 44px; height: 44px; font-size: 18px; line-height: 1; }
 .btn.icon .ico { width: 20px; height: 20px; margin: 0; }
-.btn.icon:disabled { opacity: 0.32; pointer-events: none; }
 .btn.small:active, .btn.icon:active { scale: 0.92; }
 .ico { width: 15px; height: 15px; flex: none; }
 .btn .ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; transition: translate .2s; }
