@@ -3,7 +3,6 @@
     'use strict';
 
     var COL = 'vang';                    // Firestore: vang/{id} = { date, chi, price (đ/chỉ) }
-    var LEGACY_KEY = 'pd.vang.v1';       // dữ liệu cũ lưu trong trình duyệt (trước khi có tài khoản)
     var API = '/api/sjc';
     var RING_ID = 49;                    // Vàng nhẫn SJC 99,99% 1 chỉ, 2 chỉ, 5 chỉ
     var HIST_ID = 188;                   // Vàng SJC 1L, 10L, 1KG – Miền Trung
@@ -461,10 +460,6 @@
         replaceAll: function (arr) { return PDCloud.replaceAll(COL, arr.map(toItem)); }
     });
 
-    function offerLegacy() {
-        PD.legacy($('legacy'), { key: LEGACY_KEY, validate: valid, col: COL, toItem: toItem });
-    }
-
     PD.auth(function () {
         resetForm();
         showLotSkeleton();
@@ -474,7 +469,6 @@
             cache = docs;
             renderLots();
             renderPL();
-            offerLegacy();
         }, function (err) {
             PD.authFail(err && err.code === 'permission-denied'
                 ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'

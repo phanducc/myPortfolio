@@ -10,7 +10,7 @@ export const GOLD_IDS = {
 
 // Chỉ cho phép đúng các loại vàng và số ngày web đang dùng, để người ngoài không lợi dụng proxy này gọi SJC tuỳ ý.
 export const ALLOWED_IDS = new Set(Object.values(GOLD_IDS));
-export const ALLOWED_DAYS = [7, 30, 90]; // số ngày được chọn = mức nhỏ nhất >= số ngày yêu cầu (tối đa 90)
+const ALLOWED_DAYS = [7, 30, 90]; // số ngày được chọn = mức nhỏ nhất >= số ngày yêu cầu (tối đa 90)
 export const snapDays = (n) => ALLOWED_DAYS.find((d) => d >= n) ?? ALLOWED_DAYS[ALLOWED_DAYS.length - 1];
 
 async function callSjc(params) {
@@ -57,18 +57,16 @@ function vnDate(d) {
   return `${get('day')}/${get('month')}/${get('year')}`;
 }
 
-/** Giá hiện tại (trang "Giá vàng online"). ids: mảng Id cần lấy, bỏ trống = tất cả */
-export async function getCurrent(ids) {
+/** Giá hiện tại (trang "Giá vàng online") */
+export async function getCurrent() {
   const json = await callSjc({ method: 'GetCurrentGoldPrices' });
-  const items = (json.data || [])
-    .filter((d) => !ids || ids.length === 0 || ids.includes(d.Id))
-    .map((d) => ({
-      id: d.Id,
-      name: d.TypeName,
-      branch: d.BranchName,
-      buy: Math.round(d.BuyValue), // VNĐ / lượng
-      sell: Math.round(d.SellValue),
-    }));
+  const items = (json.data || []).map((d) => ({
+    id: d.Id,
+    name: d.TypeName,
+    branch: d.BranchName,
+    buy: Math.round(d.BuyValue), // VNĐ / lượng
+    sell: Math.round(d.SellValue),
+  }));
   return { updatedAt: json.latestDate, items };
 }
 

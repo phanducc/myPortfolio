@@ -178,12 +178,6 @@
         return Number(t);
     };
 
-    /* ---------- Lưu trữ (localStorage của trình duyệt) ---------- */
-    PD.load = function (key) {
-        try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
-        catch (e) { return []; }
-    };
-
     /** Nút Xuất / Nhập file JSON để sao lưu hoặc chuyển dữ liệu.
      *  opt: { filename, validate(item), getAll(): mảng, replaceAll(mảng): Promise } */
     PD.backup = function (root, opt) {
@@ -230,36 +224,6 @@
                 file.value = '';
             };
             r.readAsText(f);
-        });
-    };
-
-    /** Dữ liệu cũ lưu trong trình duyệt (trước khi có tài khoản): cho phép tải lên tài khoản.
-     *  opt: { key, validate, col, toItem(row) -> {id,data}, exists(id) } */
-    PD.legacy = function (root, opt) {
-        var old = PD.load(opt.key).filter(opt.validate);
-        if (!old.length) { root.hidden = true; root.innerHTML = ''; return; }
-        root.hidden = false;
-        root.innerHTML =
-            '<h2 class="panel-title">Có dữ liệu cũ trong trình duyệt này</h2>' +
-            '<p class="panel-sub">Tìm thấy ' + old.length + ' dòng lưu trên máy này từ trước khi có tài khoản. Tải lên để dùng trên mọi thiết bị' +
-            (opt.exists ? ' (ngày đã có trên tài khoản sẽ được giữ nguyên, không bị ghi đè)' : '') + '.</p>' +
-            '<div class="toolbar"><button type="button" class="btn primary small" data-a="up">Tải lên tài khoản</button>' +
-            '<button type="button" class="btn secondary small" data-a="drop">Bỏ bản cũ</button></div>' +
-            '<p class="form-msg" aria-live="polite"></p>';
-        var msg = root.querySelector('.form-msg');
-        var finish = function () {
-            try { localStorage.setItem(opt.key + '.migrated', JSON.stringify(old)); localStorage.removeItem(opt.key); } catch (e) { /* bỏ qua */ }
-            root.hidden = true;
-        };
-        root.querySelector('[data-a=up]').addEventListener('click', function () {
-            var items = old.map(opt.toItem).filter(function (it) { return !(opt.exists && opt.exists(it.id)); });
-            msg.className = 'form-msg'; msg.textContent = 'Đang tải lên…';
-            PDCloud.putMany(opt.col, items).then(function () { finish(); PD.toast('Đã tải dữ liệu cũ lên tài khoản.', 'ok'); }).catch(function (e) {
-                msg.className = 'form-msg err'; msg.textContent = 'Tải lên thất bại: ' + e.message;
-            });
-        });
-        root.querySelector('[data-a=drop]').addEventListener('click', function () {
-            if (confirm('Bỏ dữ liệu cũ trên máy này? (Bản sao vẫn được giữ lại trong bộ nhớ trình duyệt dưới khoá ' + opt.key + '.migrated)')) finish();
         });
     };
 

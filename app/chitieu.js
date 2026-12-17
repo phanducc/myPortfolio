@@ -4,7 +4,6 @@
 
     var COL = 'chitieu';                // Firestore: chitieu/{YYYY-MM-DD} = { date, cash, bank }
     var SV = 'tietkiem';                // Firestore: tietkiem/{YYYY-MM-DD} = { date, value } (số dư tiết kiệm có hiệu lực từ ngày đó)
-    var LEGACY_KEY = 'pd.chitieu.v1';   // dữ liệu cũ lưu trong trình duyệt (trước khi có tài khoản)
     var DAYS = 30;
     var $ = function (id) { return document.getElementById(id); };
 
@@ -512,13 +511,6 @@
         }
     });
 
-    function offerLegacy() {
-        PD.legacy($('legacy'), {
-            key: LEGACY_KEY, validate: valid, col: COL, toItem: toItem,
-            exists: function (id) { return cache.some(function (r) { return r.date === id; }); }
-        });
-    }
-
     PD.auth(function () {
         resetForm();
         showSkeleton();
@@ -527,7 +519,6 @@
         unwatch = PDCloud.watch(COL, function (docs) {
             cache = docs;
             render();
-            offerLegacy();
         }, function (err) {
             PD.authFail(err && err.code === 'permission-denied'
                 ? 'Tài khoản này không có quyền truy cập dữ liệu. Hãy đăng nhập bằng đúng tài khoản Google của chủ web.'
