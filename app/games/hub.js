@@ -54,19 +54,6 @@ function writeBest(id, value) {
   }
 }
 
-function getPalette() {
-  const cs = getComputedStyle(document.documentElement);
-  const pick = (k, fb) => cs.getPropertyValue(k).trim() || fb;
-  return {
-    bg: pick('--bg-color', '#050507'),
-    ink: pick('--ink', '#f7f4f9'),
-    ink2: pick('--ink-2', 'rgba(247, 244, 249, 0.72)'),
-    ink3: pick('--ink-3', 'rgba(247, 244, 249, 0.56)'),
-    stroke: pick('--stroke', 'rgba(255, 255, 255, 0.16)'),
-    stroke2: pick('--stroke-2', 'rgba(255, 255, 255, 0.32)'),
-  };
-}
-
 function prefersReducedMotion() {
   return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -583,7 +570,6 @@ async function openGame(meta, { pushHash = true, triggerEl = null } = {}) {
           playOver();
         }
       },
-      getPalette,
     });
 
     if (!prefersReducedMotion()) {

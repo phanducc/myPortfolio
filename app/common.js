@@ -45,7 +45,7 @@
         wallet: 'account_balance_wallet', card: 'credit_card', coins: 'savings', trend: 'trending_up', pie: 'pie_chart',
         up: 'arrow_circle_up', down: 'arrow_circle_down', gold: 'diamond', scale: 'balance', target: 'target', empty: 'inbox',
         chev: 'expand_more', add: 'add', close: 'close', logout: 'logout', login: 'login', edit: 'edit', del: 'delete',
-        refresh: 'refresh', download: 'download', upload: 'upload', code: 'code', out: 'arrow_outward', mail: 'mail',
+        refresh: 'refresh', download: 'download', upload: 'upload',
         left: 'chevron_left', right: 'chevron_right', check: 'check_circle', info: 'info',
         arrowup: 'arrow_upward', arrowdown: 'arrow_downward', flat: 'equal', to: 'arrow_forward'
     };
@@ -182,10 +182,6 @@
     PD.load = function (key) {
         try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
         catch (e) { return []; }
-    };
-    PD.save = function (key, arr) {
-        try { localStorage.setItem(key, JSON.stringify(arr)); return true; }
-        catch (e) { return false; }
     };
 
     /** Nút Xuất / Nhập file JSON để sao lưu hoặc chuyển dữ liệu.

@@ -7,16 +7,6 @@ export function fmtPoints(value) {
   return nf.format(Math.round(value));
 }
 
-export function fmtSeconds(value) {
-  if (value === null || value === undefined || Number.isNaN(value) || value < 0) return '—';
-  return `${Math.round(value)}s`;
-}
-
-export function fmtMoves(value) {
-  if (value === null || value === undefined || Number.isNaN(value) || value < 0) return '—';
-  return `${nf.format(Math.round(value))} lượt`;
-}
-
 export function isBetterMetric(candidate, record, mode = 'higher-is-better') {
   if (candidate === null || candidate === undefined || Number.isNaN(candidate)) return false;
   if (mode === 'lower-is-better') {
@@ -186,8 +176,4 @@ export function findGameByHash(hash) {
   const clean = String(hash || '').replace(/^#/, '').trim().toLowerCase();
   if (!clean) return null;
   return CATALOG.find((item) => item.id === clean) || null;
-}
-
-export function resolveGameFromHash(hash) {
-  return findGameByHash(hash) || CATALOG[0];
 }
