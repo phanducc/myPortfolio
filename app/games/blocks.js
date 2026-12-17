@@ -9,7 +9,7 @@ const W = COLS * CELL;
 const H = ROWS * CELL;
 const CLEAR_FLASH_SEC = 0.18;
 
-const SHAPES = [
+export const SHAPES = [
   { id: 1, style: 'solid',   mat: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] }, // I
   { id: 2, style: 'frame',   mat: [[1,1],[1,1]] },                             // O
   { id: 3, style: 'dot',     mat: [[0,1,0],[1,1,1],[0,0,0]] },                 // T
@@ -19,10 +19,10 @@ const SHAPES = [
   { id: 7, style: 'inset',   mat: [[0,0,1],[1,1,1],[0,0,0]] },                 // L
 ];
 
-const LINE_REWARD = [0, 100, 300, 500, 800];
+export const LINE_REWARD = [0, 100, 300, 500, 800];
 const WALL_OFFSETS = [0, -1, 1, -2, 2];
 
-function rotateCW(mat) {
+export function rotateCW(mat) {
   const n = mat.length;
   const res = Array.from({ length: n }, () => new Array(n).fill(0));
   for (let r = 0; r < n; r++) {

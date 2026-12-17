@@ -85,7 +85,12 @@ function checkStaticDist() {
   assert.ok(!activeLines.includes("'unsafe-inline'"), "dist/_headers không được chứa 'unsafe-inline'");
 
   const swText = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8');
-  assert.ok(!swText.includes('__CACHE_VERSION__') && !swText.includes('__PRECACHE_URLS__'), 'dist/sw.js chưa thay placeholder precache');
+  assert.ok(
+    !swText.includes('__CACHE_VERSION__')
+      && !swText.includes('__CORE_PRECACHE_URLS__')
+      && !swText.includes('__OPTIONAL_PRECACHE_URLS__'),
+    'dist/sw.js chưa thay placeholder precache'
+  );
 
   for (const file of allDist) {
     const rel = toPosix(path.relative(dist, file));

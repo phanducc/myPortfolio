@@ -2,16 +2,20 @@
 // Khi chạy npm run build, scripts/build.mjs tự điền CACHE_VERSION và PRECACHE_URLS đầy đủ.
 const CACHE_VERSION = '__CACHE_VERSION__';
 const CACHE_NAME = 'pd-static-' + CACHE_VERSION;
-const PRECACHE_URLS = /*__PRECACHE_URLS__*/['/', '/games/', '/404.html'];
+const CORE_PRECACHE_URLS = /*__CORE_PRECACHE_URLS__*/['/', '/games/', '/404.html'];
+const OPTIONAL_PRECACHE_URLS = /*__OPTIONAL_PRECACHE_URLS__*/[];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    for (let i = 0; i < PRECACHE_URLS.length; i += 4) {
-      const results = await Promise.allSettled(PRECACHE_URLS.slice(i, i + 4).map((u) => cache.add(u)));
+    for (let i = 0; i < CORE_PRECACHE_URLS.length; i += 4) {
+      const results = await Promise.allSettled(CORE_PRECACHE_URLS.slice(i, i + 4).map((u) => cache.add(u)));
       if (results.some((r) => r.status === 'rejected')) {
-        throw new Error('Precache incomplete');
+        throw new Error('Core precache incomplete');
       }
+    }
+    for (let i = 0; i < OPTIONAL_PRECACHE_URLS.length; i += 6) {
+      await Promise.allSettled(OPTIONAL_PRECACHE_URLS.slice(i, i + 6).map((u) => cache.add(u)));
     }
     await self.skipWaiting();
   })());

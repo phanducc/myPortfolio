@@ -1,14 +1,26 @@
 // Đăng nhập Google + lưu dữ liệu trên Firestore. Gắn API vào window.PDCloud cho các trang dùng.
 // Cấu hình Firebase là thông tin công khai theo thiết kế; việc bảo vệ dữ liệu nằm ở Firestore Security Rules
 // (chỉ cho đúng tài khoản Google của chủ web đọc/ghi).
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { initializeApp } from 'firebase/app';
 import {
-  getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut,
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+  GoogleAuthProvider,
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import {
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch, getDocs,
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  initializeFirestore,
+  onSnapshot,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAUK2sYzDruluuJZVv7l4F2Al0h1-SGuYw',
@@ -55,15 +67,24 @@ window.PDCloud = {
   },
   put: (col, id, data) => setDoc(doc(db, col, id), data),
   remove: (col, id) => deleteDoc(doc(db, col, id)),
+  /** Ghi tài liệu mới và xoá tài liệu cũ nguyên tử trong 1 batch (khi đổi ngày bản ghi) */
+  async moveDoc(col, oldId, newId, data) {
+    const batch = writeBatch(db);
+    batch.set(doc(db, col, newId), data);
+    if (oldId && oldId !== newId) {
+      batch.delete(doc(db, col, oldId));
+    }
+    await batch.commit();
+  },
   /** items: [{ id, data }] */
   putMany: (col, items) => commitInChunks(items.map((it) => (b) => b.set(doc(db, col, it.id), it.data))),
-  /** Thay toàn bộ collection bằng items: xoá doc không còn, ghi lại phần còn lại */
+  /** Thay toàn bộ collection bằng items: ghi mới trước, xoá thừa sau để an toàn khi đứt mạng */
   async replaceAll(col, items) {
     const keep = new Set(items.map((it) => it.id));
     const existing = await getDocs(collection(db, col));
     const ops = [];
-    existing.docs.forEach((d) => { if (!keep.has(d.id)) ops.push((b) => b.delete(d.ref)); });
     items.forEach((it) => ops.push((b) => b.set(doc(db, col, it.id), it.data)));
+    existing.docs.forEach((d) => { if (!keep.has(d.id)) ops.push((b) => b.delete(d.ref)); });
     await commitInChunks(ops);
   },
 };

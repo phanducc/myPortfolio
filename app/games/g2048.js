@@ -4,7 +4,7 @@ import { isControlBlocked, bindSwipe, prefersReducedMotion } from './kit.js';
 
 const N = 4;
 
-function createMatrix() {
+export function createMatrix() {
   return Array.from({ length: N }, () => new Array(N).fill(0));
 }
 
@@ -12,7 +12,7 @@ function copyMatrix(m) {
   return m.map((row) => row.slice());
 }
 
-function rotateMatrixCW(m) {
+export function rotateMatrixCW(m) {
   const out = createMatrix();
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
@@ -22,7 +22,7 @@ function rotateMatrixCW(m) {
   return out;
 }
 
-function mergeLeft(m) {
+export function mergeLeft(m) {
   let gained = 0;
   let changed = false;
   const out = createMatrix();
