@@ -6,8 +6,13 @@
   "compatibility_date": "2026-12-13",
   "observability": {
     "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 0.1
     }
   },
   "assets": {

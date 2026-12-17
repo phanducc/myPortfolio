@@ -45,11 +45,14 @@ async function callSjc(params) {
   return json;
 }
 
-// "/Date(1795224226970)/" -> 1795224226970
-const parseNetDate = (s) => Number(String(s).match(/-?\d+/)[0]);
+// "/Date(1795224226970)/" -> 1795224226970 (NaN nếu chuỗi không hợp lệ)
+export const parseNetDate = (s) => {
+  const m = String(s ?? '').match(/-?\d+/);
+  return m ? Number(m[0]) : NaN;
+};
 
 // Date -> "dd/MM/yyyy" theo giờ Việt Nam
-function vnDate(d) {
+export function vnDate(d) {
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
   }).formatToParts(d);
@@ -57,17 +60,23 @@ function vnDate(d) {
   return `${get('day')}/${get('month')}/${get('year')}`;
 }
 
+const isNum = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+
 /** Giá hiện tại (trang "Giá vàng online") */
 export async function getCurrent() {
   const json = await callSjc({ method: 'GetCurrentGoldPrices' });
-  const items = (json.data || []).map((d) => ({
-    id: d.Id,
-    name: d.TypeName,
-    branch: d.BranchName,
-    buy: Math.round(d.BuyValue), // VNĐ / lượng
-    sell: Math.round(d.SellValue),
-  }));
-  return { updatedAt: json.latestDate, items };
+  const items = [];
+  for (const d of json.data || []) {
+    if (!d || !isNum(d.Id) || !isNum(d.BuyValue) || !isNum(d.SellValue)) continue;
+    items.push({
+      id: Number(d.Id),
+      name: String(d.TypeName ?? ''),
+      branch: String(d.BranchName ?? ''),
+      buy: Math.round(Number(d.BuyValue)), // VNĐ / lượng
+      sell: Math.round(Number(d.SellValue)),
+    });
+  }
+  return { updatedAt: json.latestDate ?? '', items };
 }
 
 /** Lịch sử giá (trang "Biểu đồ giá vàng") cho 1 loại vàng trong N ngày gần nhất */
@@ -80,14 +89,24 @@ export async function getHistory(id, days = 30) {
     fromDate: vnDate(from),
     toDate: vnDate(to),
   });
-  const rows = json.data || [];
+  const rows = Array.isArray(json.data) ? json.data : [];
+  const points = [];
+  for (const d of rows) {
+    if (!d || !isNum(d.BuyValue) || !isNum(d.SellValue)) continue;
+    const t = parseNetDate(d.GroupDate);
+    if (!Number.isFinite(t)) continue;
+    points.push({
+      t,
+      buy: Math.round(Number(d.BuyValue)),
+      sell: Math.round(Number(d.SellValue)),
+    });
+  }
+  points.sort((a, b) => a.t - b.t);
   return {
     id,
-    name: rows[0]?.TypeName ?? '',
-    branch: rows[0]?.BranchName ?? '',
-    points: rows
-      .map((d) => ({ t: parseNetDate(d.GroupDate), buy: Math.round(d.BuyValue), sell: Math.round(d.SellValue) }))
-      .sort((a, b) => a.t - b.t),
+    name: String(rows[0]?.TypeName ?? ''),
+    branch: String(rows[0]?.BranchName ?? ''),
+    points,
   };
 }
 
@@ -125,15 +144,27 @@ function writeCache(name, value, ttlSec, ctx) {
 /** Trả về dữ liệu còn tươi trong cache, nếu không thì gọi SJC; SJC lỗi thì dùng bản cũ. */
 export async function cached(ctx, name, ttlSec, fn) {
   const fresh = await readCache(name);
-  if (fresh) return { value: fresh, stale: false };
+  if (fresh) {
+    console.log(JSON.stringify({ event: 'sjc_cache', name, status: 'hit' }));
+    return { value: fresh, stale: false };
+  }
   try {
     const value = await fn();
     await writeCache(name, value, ttlSec, ctx);
     await writeCache(`${name}:stale`, value, STALE_TTL, ctx);
+    console.log(JSON.stringify({ event: 'sjc_cache', name, status: 'miss' }));
     return { value, stale: false };
   } catch (err) {
+    console.error(JSON.stringify({
+      event: 'sjc_upstream_error',
+      name,
+      error: err instanceof Error ? err.message : String(err),
+    }));
     const old = await readCache(`${name}:stale`);
-    if (old) return { value: old, stale: true };
+    if (old) {
+      console.log(JSON.stringify({ event: 'sjc_cache', name, status: 'stale' }));
+      return { value: old, stale: true };
+    }
     throw err;
   }
 }

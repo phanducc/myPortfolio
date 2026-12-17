@@ -6,6 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build as esbuild } from 'esbuild';
 import { checkRateLimit } from '../functions/_lib/ratelimit.js';
 import { API_SEC_HEADERS } from '../functions/_lib/sjc.js';
 
@@ -14,6 +15,25 @@ const port = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
 const rateLimitMax = Number(process.env.RATE_LIMIT_MAX) || 30;
 // DIST=1: phục vụ bản đã build trong dist/ (để thử bản nén) thay vì file gốc.
 const web = process.env.DIST ? path.join(root, 'dist') : root;
+
+let firebaseDevCache = { mtimeMs: -1, code: '' };
+async function getDevFirebaseBundle() {
+  const entry = path.join(root, 'app/firebase.js');
+  const mtimeMs = fs.statSync(entry).mtimeMs;
+  if (firebaseDevCache.mtimeMs === mtimeMs && firebaseDevCache.code) {
+    return firebaseDevCache.code;
+  }
+  const result = await esbuild({
+    entryPoints: [entry],
+    bundle: true,
+    format: 'esm',
+    target: 'es2020',
+    charset: 'utf8',
+    write: false,
+  });
+  firebaseDevCache = { mtimeMs, code: result.outputFiles[0].text };
+  return firebaseDevCache.code;
+}
 
 if (process.argv.includes('--mock')) {
   const sample = JSON.parse(fs.readFileSync(path.join(root, 'dev/sample-data.json'), 'utf8'));
@@ -106,6 +126,7 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
@@ -180,6 +201,13 @@ const server = http.createServer(async (req, res) => {
 
   if (rel === '/_headers' || rel.endsWith('/_headers')) {
     return sendNotFound(res, url.pathname, req.method);
+  }
+
+  if (!process.env.DIST && rel === '/app/firebase.js') {
+    const code = await getDevFirebaseBundle();
+    const outHeaders = headersForPath(headerRules, url.pathname, { 'Content-Type': types['.js'] });
+    res.writeHead(200, outHeaders);
+    return res.end(req.method === 'HEAD' ? undefined : code);
   }
 
   let file = path.join(web, rel);
