@@ -20,6 +20,7 @@ const PUBLIC = [
   '_headers',
   'manifest.webmanifest',
   'speculation.json',
+  'sitemap.xml',
   'robots.txt',
   'sw.js',
   'favicon.ico',
@@ -36,6 +37,7 @@ const UNHASHED_STATIC = new Set([
   '_headers',
   'manifest.webmanifest',
   'speculation.json',
+  'sitemap.xml',
   'robots.txt',
   'favicon.ico',
   'apple-touch-icon.png',
@@ -280,6 +282,7 @@ const passthroughFiles = [
   '_headers',
   'manifest.webmanifest',
   'speculation.json',
+  'sitemap.xml',
   'robots.txt',
   'favicon.ico',
   'apple-touch-icon.png',
@@ -335,11 +338,23 @@ for (const filePath of checkFiles) {
     if (strippedTags.some((t) => /\son[a-z]+\s*=/i.test(t))) {
       throw new Error(`HTML chứa sự kiện on*= nội tuyến: ${relPosix}`);
     }
-    const scriptTags = html.match(/<script\b[^>]*>/gi) || [];
-    for (const tag of scriptTags) {
-      if (!/\bsrc\s*=/i.test(tag)) {
-        throw new Error(`HTML chứa thẻ <script> nội tuyến không có src=: ${relPosix}`);
+    const openTags = html.match(/<script\b[^>]*>/gi) || [];
+    const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    if (openTags.length !== blocks.length) {
+      throw new Error(`HTML chứa thẻ <script> chưa đóng hợp lệ: ${relPosix}`);
+    }
+    for (const [, attrs, body] of blocks) {
+      if (/\bsrc\s*=/i.test(attrs)) continue;
+      const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '').toLowerCase();
+      if (scriptType === 'application/ld+json') {
+        const parsed = JSON.parse(body.trim());
+        if (!parsed || typeof parsed !== 'object') {
+          throw new Error(`JSON-LD không hợp lệ trong ${relPosix}`);
+        }
+        continue;
       }
+      throw new Error(`HTML chứa thẻ <script> nội tuyến không có src=: ${relPosix}`);
     }
   }
 }

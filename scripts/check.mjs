@@ -34,6 +34,7 @@ function checkStaticDist() {
     '_headers',
     'manifest.webmanifest',
     'speculation.json',
+    'sitemap.xml',
     'robots.txt',
     'sw.js',
     'favicon.ico',
@@ -49,6 +50,8 @@ function checkStaticDist() {
   for (const rel of required) {
     assert.ok(fs.existsSync(path.join(dist, rel)), `Thiếu tệp bắt buộc trong dist/: ${rel}`);
   }
+  const ogSize = fs.statSync(path.join(dist, 'assets/og-cover.png')).size;
+  assert.ok(ogSize <= 160 * 1024, `assets/og-cover.png quá lớn (${ogSize} bytes > 160 KB)`);
 
   const forbidden = ['.git', '.github', 'worker.js', 'functions', 'dev', 'scripts', 'firestore.rules', 'README.md', 'package.json', 'package-lock.json'];
   const allDist = Array.from(walk(dist));
@@ -63,9 +66,16 @@ function checkStaticDist() {
       assert.ok(!/\sstyle\s*=/i.test(html), `HTML chứa style= inline: ${rel}`);
       const strippedTags = (html.match(/<[a-zA-Z][^>]*>/g) || []).map((t) => t.replace(/"[^"]*"|'[^']*'/g, '""'));
       assert.ok(!strippedTags.some((t) => /\son[a-z]+\s*=/i.test(t)), `HTML chứa sự kiện on*= inline: ${rel}`);
-      const tags = html.match(/<script\b[^>]*>/gi) || [];
-      for (const t of tags) {
-        assert.ok(/\bsrc\s*=/i.test(t), `HTML chứa <script> inline không có src=: ${rel}`);
+      const openTags = html.match(/<script\b[^>]*>/gi) || [];
+      const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+      assert.equal(openTags.length, blocks.length, `HTML chứa <script> chưa đóng: ${rel}`);
+      for (const [, attrs, body] of blocks) {
+        if (/\bsrc\s*=/i.test(attrs)) continue;
+        const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+        const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '').toLowerCase();
+        assert.equal(scriptType, 'application/ld+json', `HTML chứa <script> inline không có src=: ${rel}`);
+        const parsed = JSON.parse(body.trim());
+        assert.ok(parsed && typeof parsed === 'object', `JSON-LD không hợp lệ: ${rel}`);
       }
     }
   }
