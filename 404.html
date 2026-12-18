@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#050507">
+    <title>404 — Không tìm thấy trang | Phan Văn Đức</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/webp" href="/assets/logo-80.webp">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+
+    <header class="glass-header">
+        <div class="header-container">
+            <a href="/" class="logo" aria-label="PHAN ĐỨC. — Về trang chủ">
+                <img src="/assets/logo-80.webp" alt="" class="logo-img" width="90" height="81">
+                <span>PHAN ĐỨC.</span>
+            </a>
+            <div class="nav-pill">
+                <nav class="nav-links" aria-label="Điều hướng chính">
+                    <a href="/" class="nav-item">Trang chủ</a>
+                    <a href="/#projects" class="nav-item">Dự án</a>
+                    <a href="/games/" class="nav-item">Trò chơi</a>
+                </nav>
+            </div>
+            <div class="header-right">
+                <a href="/#contact" class="btn primary">Liên hệ</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="notfound-main" tabindex="-1">
+        <section class="notfound-card glass-panel" aria-labelledby="nf-title">
+            <img class="mascot" src="/assets/logo-176.webp" alt="" width="176" height="158">
+            <p class="notfound-code">LỖI 404</p>
+            <h1 id="nf-title">Không tìm thấy trang này</h1>
+            <p class="notfound-desc">Đường dẫn bạn truy cập không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang chủ hoặc thử góc trò chơi.</p>
+            <div class="notfound-actions">
+                <a href="/" class="btn primary"><span class="mi mi-arrow-back" aria-hidden="true"></span>Về trang chủ</a>
+                <a href="/games/" class="btn secondary"><span class="mi mi-games" aria-hidden="true"></span>Mở góc trò chơi</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <p>&copy; 2026 Phan Văn Đức.</p>
+            <div class="footer-links">
+                <a href="/" class="footer-link">Trang chủ</a>
+                <a href="/games/" class="footer-link">Trò chơi</a>
+            </div>
+        </div>
+    </footer>
+
+    <script defer src="/app/sw-register.js"></script>
+</body>
+</html>

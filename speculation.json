@@ -1,0 +1,23 @@
+{
+  "prerender": [
+    {
+      "where": {
+        "or": [
+          { "href_matches": "/" },
+          { "href_matches": "/index.html" },
+          { "href_matches": "/games/" },
+          { "href_matches": "/games" }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ],
+  "prefetch": [
+    {
+      "where": {
+        "or": [{ "href_matches": "/chitieu/" }, { "href_matches": "/taisanvang/" }]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
