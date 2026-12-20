@@ -1,6 +1,25 @@
-# Ghi chú cho người và AI làm việc trong repo này
+# AGENTS.md — myPortfolio
 
 Web cá nhân `phanduc.eu.org` (repo công khai `phanducc/myPortfolio`, HTML/CSS/JS thuần) chạy trên **Cloudflare Workers + static assets** (`worker.js` chỉ xử lý `/api/*`, các đường dẫn khác phục vụ file tĩnh từ `dist/`). Gồm trang chủ `/`, `/chitieu/`, `/taisanvang/` và `/games/`. Xem `README.md` để biết cấu trúc chi tiết.
+
+## Lệnh thường dùng
+
+| Mục đích | Lệnh |
+|---|---|
+| Cài phụ thuộc | `npm ci` |
+| Chạy thử bản gốc | `npm run dev` (tức `node dev/server.mjs`, thêm `--mock` để dùng `dev/sample-data.json` khi offline) |
+| Lint, định dạng | `npm run lint`, `npm run format` (Biome) |
+| Kiểm tra kiểu | `npm run typecheck` (TypeScript checkJs trên file `.js`) |
+| Unit test | `npm test` (`node --test tests/*.test.mjs`) |
+| Build | `npm run build` |
+| Kiểm tra `dist/` | `npm run check`; thêm `node scripts/check.mjs --browser` để chạy Playwright + axe-core |
+| Toàn bộ trước khi đẩy | `npm run verify` (lint, typecheck, test, build, check) |
+
+CI (`.github/workflows/ci.yml`) chạy lint, typecheck, test, build và `node scripts/check.mjs --browser` trên mỗi PR. Chạy các lệnh tương ứng ở máy trước khi đẩy và không khẳng định đã qua nếu chưa chạy.
+
+## Skill cho agent
+
+Các quy trình lặp lại nằm ở `.agents/skills/<tên>/SKILL.md`: `add-public-file`, `verify-change`, `a11y-check`, `open-pr`. Dùng skill khớp với việc đang làm.
 
 ## Thêm file hoặc thư mục công khai (quan trọng)
 
