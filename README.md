@@ -92,3 +92,22 @@ node scripts/check.mjs --browser
 ```
 
 Cần Node 22 trở lên.
+
+## Hướng dẫn cho AI agent (Claude, Codex, Gemini)
+
+Quy tắc làm việc và skill của repo dùng chung cho mọi công cụ agent:
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `AGENTS.md` | Quy tắc chính của repo (lệnh, quy ước code, build, bảo mật, Git/PR). Nguồn duy nhất, các file dưới đây chỉ trỏ về đây |
+| `.agents/skills/<tên>/SKILL.md` | Skill theo từng quy trình, mỗi file có frontmatter `name` và `description` |
+| `CLAUDE.md` | Chỉ chứa `@AGENTS.md`, để Claude Code nạp `AGENTS.md` |
+| `GEMINI.md` | Chỉ chứa `@AGENTS.md`, để Gemini CLI nạp `AGENTS.md` |
+
+Cách mỗi công cụ đọc:
+
+- **Codex**: tự đọc `AGENTS.md` ở thư mục gốc và skill trong `.agents/skills/`.
+- **Claude Code**: tự đọc `CLAUDE.md`, file này nạp `AGENTS.md`. `AGENTS.md` liệt kê tên skill; khi cần, mở `.agents/skills/<tên>/SKILL.md` để làm theo.
+- **Gemini CLI**: tự đọc `GEMINI.md`, file này nạp `AGENTS.md`. Cách làm với skill giống Claude Code.
+
+Chỉ sửa `AGENTS.md` và `.agents/skills/`; không sao chép nội dung sang `CLAUDE.md` hay `GEMINI.md`.
