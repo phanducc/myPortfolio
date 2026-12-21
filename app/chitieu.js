@@ -135,18 +135,29 @@ function syncDateBounds() {
   el.svDate.max = d;
 }
 
+/** Ô tiền mặt có sẵn .000₫ nên giá trị nhập là nghìn đồng -> nhân 1000 để ra đồng */
+function parseCash() {
+  const v = parseMoney(el.cash.value);
+  return Number.isNaN(v) ? Number.NaN : v * 1000;
+}
+
+/** @param {number} amount */
+function setCash(amount) {
+  el.cash.value = Number.isFinite(amount) ? vnd(Math.round(amount / 1000)) : '';
+}
+
 function previewTotal() {
-  let cash = parseMoney(el.cash.value);
-  let bank = parseMoney(el.bank.value);
-  cash = Number.isNaN(cash) ? 0 : cash;
-  bank = Number.isNaN(bank) ? 0 : bank;
+  const rawCash = parseCash();
+  const rawBank = parseMoney(el.bank.value);
+  const cash = Number.isNaN(rawCash) ? 0 : rawCash;
+  const bank = Number.isNaN(rawBank) ? 0 : rawBank;
   const d = el.date.value;
   const sl = svList();
   const sav = isDay(d) ? savingsAt(sl, d) : 0;
   const total = cash + bank + sav;
   el.total.textContent = `${vnd(total)} đ`;
 
-  if (Number.isNaN(parseMoney(el.cash.value)) && Number.isNaN(parseMoney(el.bank.value))) {
+  if (Number.isNaN(rawCash) && Number.isNaN(rawBank)) {
     el.diff.textContent = '';
     return;
   }
@@ -193,13 +204,14 @@ $('f-last').addEventListener('click', () => {
     if (!isDay(d) || r.date < d) prev = r;
   }
   if (!prev) return say('Chưa có lần nhập nào trước ngày này.', true);
-  el.cash.value = vnd(prev.cash);
+  setCash(prev.cash);
   el.bank.value = vnd(prev.bank);
   previewTotal();
   say(`Đã điền số của ngày ${fmtDay(prev.date)}. Sửa lại rồi bấm Lưu.`);
 });
 
 moneyInput(el.cash, previewTotal);
+if (el.cash.parentElement) el.cash.parentElement.addEventListener('click', () => el.cash.focus());
 moneyInput(el.bank, previewTotal);
 el.date.addEventListener('change', previewTotal);
 
@@ -208,7 +220,7 @@ const entrySheet = sheet($('entry-panel'), '#f-cash');
 el.form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const date = el.date.value;
-  let cash = parseMoney(el.cash.value);
+  let cash = parseCash();
   let bank = parseMoney(el.bank.value);
   if (!isDay(date)) return say('Hãy chọn ngày.', true);
   if (date > today()) return say('Không nhập được ngày ở tương lai.', true);
@@ -284,7 +296,7 @@ async function onRowAction(e) {
     if (!r) return;
     editing = date;
     el.date.value = r.date;
-    el.cash.value = vnd(r.cash);
+    setCash(r.cash);
     el.bank.value = vnd(r.bank);
     el.submit.textContent = 'Cập nhật';
     el.cancel.hidden = false;

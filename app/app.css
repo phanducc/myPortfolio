@@ -92,6 +92,22 @@
 .money { position: relative; }
 .money input { padding-right: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .money::after { content: 'đ'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); font-size: 14px; pointer-events: none; }
+.money.money-k {
+    display: flex; align-items: center; min-height: 46px; padding-right: 14px; border-radius: 12px;
+    background: rgba(8, 7, 13, 0.78); border: 1.5px solid rgba(252, 203, 224, 0.36);
+    transition: border-color .2s, box-shadow .2s;
+}
+.money.money-k:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(252, 203, 224, 0.2); }
+.money.money-k::after { content: none; }
+.money.money-k input {
+    flex: 1 1 auto; min-width: 0; min-height: 43px; padding: 8px 0 8px 14px;
+    border: 0; background: transparent; box-shadow: none;
+}
+.money.money-k input:focus { box-shadow: none; }
+.money.money-k .money-unit {
+    flex: none; color: var(--ink-2); font-size: 16px; font-weight: 700;
+    font-variant-numeric: tabular-nums; user-select: none; pointer-events: none; white-space: nowrap;
+}
 
 /* Chip chọn nhanh không viền, màu tương phản rõ */
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
@@ -322,6 +338,8 @@ tr.sk-tr td { border-bottom: 1px solid var(--grid); padding: 14px 12px; }
     .panel-head > .btn.small { align-self: flex-start; }
     .panel-head { flex-direction: column; align-items: stretch; gap: 10px; }
     .field input, .field select { min-height: 48px; }
+    .money.money-k { min-height: 48px; }
+    .money.money-k input { min-height: 45px; }
 
     /* Thanh tab đáy + nút "+" màu hồng #fccbe0 ở giữa */
     body.authed .bottom-nav {
