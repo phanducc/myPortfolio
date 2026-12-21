@@ -256,6 +256,7 @@ recordStats(swRegRaw, swRegOut);
 // Tầng 4: Đóng gói & tree-shake ES Modules bằng esbuild (chia chunk tự động + nạp động game)
 const bundleEntries = [
   'app/home.js',
+  'app/notfound.js',
   'app/firebase.js',
   'app/chitieu.js',
   'app/taisanvang.js',
@@ -303,7 +304,7 @@ for (const [outKey, info] of Object.entries(bundleResult.metafile.outputs)) {
     const entryRel = toPosix(path.relative(root, path.resolve(root, info.entryPoint)));
     const outDistRel = toPosix(path.relative(dist, path.resolve(root, outKey)));
     manifestMap.set('/' + entryRel, '/' + outDistRel);
-    if (entryRel === 'app/home.js' || entryRel === 'app/games/hub.js') {
+    if (entryRel === 'app/home.js' || entryRel === 'app/notfound.js' || entryRel === 'app/games/hub.js') {
       publicBundleSeedKeys.add(toPosix(outKey));
     }
   }
@@ -404,12 +405,12 @@ for (const webPath of coreJsWebPaths) {
 const optionalPrecacheSet = new Set(publicCssIcons);
 for (const htmlRel of ['index.html', '404.html', 'games/index.html']) {
   const text = builtHtmlMap.get(htmlRel).toString('utf8');
-  const refs = text.match(/\/_a\/assets\/(?:icons|projects)\/[a-zA-Z0-9_.\-/]+/g) || [];
+  const refs = text.match(/\/_a\/assets\/(?:icons|projects|memes)\/[a-zA-Z0-9_.\-/]+/g) || [];
   for (const ref of refs) optionalPrecacheSet.add(ref);
 }
 for (const jsWebPath of coreJsWebPaths) {
   const text = fs.readFileSync(path.join(dist, jsWebPath.slice(1)), 'utf8');
-  const refs = text.match(/\/_a\/assets\/(?:icons|projects)\/[a-zA-Z0-9_.\-/]+/g) || [];
+  const refs = text.match(/\/_a\/assets\/(?:icons|projects|memes)\/[a-zA-Z0-9_.\-/]+/g) || [];
   for (const ref of refs) optionalPrecacheSet.add(ref);
 }
 

@@ -1,6 +1,7 @@
 // Tiện ích giao diện dùng chung cho /chitieu và /taisanvang (ES Modules, tuân thủ CSP chặt).
 
 import { esc, formatMoneyValue, num, pct, signed, vnd } from './format.js';
+import { initMemeEasterEggs, MEMES, memeImgHtml } from './memes.js';
 
 const ICON_KEYS = {
   wallet: 1,
@@ -128,8 +129,12 @@ export function tile(o) {
 }
 
 export function emptyHtml(text, opt = {}) {
+  const memeKey =
+    opt.meme === 'questioning' || (typeof text === 'string' && text.startsWith('Không tải được'))
+      ? 'questioning'
+      : 'chubby';
   return (
-    `<div class="empty"><span class="ic">${icon('empty')}</span><span>${esc(text)}</span>` +
+    `<div class="empty"><span class="empty-meme" aria-hidden="true">${memeImgHtml(memeKey, 'empty-meme-img', 64)}</span><span>${esc(text)}</span>` +
     `${opt.sub ? `<span class="empty-sub">${esc(opt.sub)}</span>` : ''}` +
     `${opt.ctaLabel ? `<button type="button" class="btn primary small" data-empty-cta="${esc(opt.ctaAction || 'add')}">${esc(opt.ctaLabel)}</button>` : ''}` +
     '</div>'
@@ -173,7 +178,7 @@ export function moneyInput(input, onChange) {
 let toastTimer = null;
 export function toast(text, type = 'ok') {
   const tone = type === 'err' || type === 'info' ? type : 'ok';
-  const ico = tone === 'err' ? 'close' : tone === 'info' ? 'info' : 'check';
+  const memeKey = tone === 'err' ? 'judging' : tone === 'info' ? 'slay' : 'thumbUp';
   let t = document.getElementById('pd-toast');
   if (!t) {
     t = document.createElement('div');
@@ -183,7 +188,7 @@ export function toast(text, type = 'ok') {
     t.setAttribute('aria-live', 'polite');
     document.body.appendChild(t);
   }
-  t.innerHTML = `${icon(ico)}<span>${esc(text)}</span>`;
+  t.innerHTML = `${memeImgHtml(memeKey, 'toast-meme', 28)}<span>${esc(text)}</span>`;
   t.className = `toast show ${tone}`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
@@ -213,6 +218,14 @@ export function confirmDialog({
     dialog.setAttribute('aria-labelledby', 'pd-confirm-title');
     dialog.setAttribute('aria-describedby', 'pd-confirm-desc');
 
+    const memeEl = document.createElement('img');
+    memeEl.className = 'confirm-dialog-meme';
+    memeEl.alt = '';
+    memeEl.setAttribute('aria-hidden', 'true');
+    memeEl.width = 60;
+    memeEl.height = 60;
+    memeEl.decoding = 'async';
+
     const titleEl = document.createElement('h2');
     titleEl.id = 'pd-confirm-title';
     titleEl.className = 'confirm-dialog-title';
@@ -237,7 +250,7 @@ export function confirmDialog({
     okBtn.className = 'btn danger';
 
     form.append(cancelBtn, okBtn);
-    dialog.append(titleEl, descEl, form);
+    dialog.append(memeEl, titleEl, descEl, form);
     document.body.appendChild(dialog);
 
     if (!lightDismissBound && !('closedBy' in HTMLDialogElement.prototype)) {
@@ -256,13 +269,15 @@ export function confirmDialog({
       });
     }
 
-    activeConfirmDialog = { dialog, titleEl, descEl, cancelBtn, okBtn };
+    activeConfirmDialog = { dialog, memeEl, titleEl, descEl, cancelBtn, okBtn };
   }
 
-  const { dialog, titleEl, descEl, cancelBtn, okBtn } = activeConfirmDialog;
+  const { dialog, memeEl, titleEl, descEl, cancelBtn, okBtn } = activeConfirmDialog;
   if (dialog.open) dialog.close('');
   dialog.returnValue = '';
 
+  const nextMeme = danger ? MEMES.judging : MEMES.questioning;
+  if (memeEl.getAttribute('src') !== nextMeme) memeEl.src = nextMeme;
   titleEl.textContent = title;
   descEl.textContent = message;
   cancelBtn.textContent = cancelLabel;
@@ -460,6 +475,7 @@ export function header(active) {
   });
 
   watchChartScrollers();
+  initMemeEasterEggs({ page: active });
 }
 
 export function backup(root, opt) {
