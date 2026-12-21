@@ -1,12 +1,168 @@
 // Bản sao tham khảo của Firestore Security Rules (không tự deploy; dán vào Firebase Console > Firestore > Rules).
 // Thay EMAIL_CUA_BAN@gmail.com bằng email Google của chủ web.
+//
+// ===============================================================
+// Mô hình dữ liệu giả định (Assumed Data Model)
+// ===============================================================
+//
+// Toàn bộ dữ liệu chỉ cho phép chủ web (đăng nhập Google, email_verified == true,
+// email == 'EMAIL_CUA_BAN@gmail.com') đọc và ghi.
+// Lưu ý: app/firebase.js (put, moveDoc, putMany, replaceAll) ghi trực tiếp payload,
+// không tự thêm updatedAt hay serverTimestamp().
+//
+// 1. Collection: chitieu
+//    Document ID: YYYY-MM-DD (độ dài 10, đúng định dạng ngày hợp lệ)
+//    Fields (bắt buộc, đúng 3 trường, không cho phép trường thừa):
+//      - date: string (bắt buộc, == docId, định dạng YYYY-MM-DD hợp lệ)
+//      - cash: number (bắt buộc, >= 0 và <= 1000000000000000)
+//      - bank: number (bắt buộc, >= 0 và <= 1000000000000000)
+//
+// 2. Collection: tietkiem
+//    Document ID: YYYY-MM-DD (độ dài 10, đúng định dạng ngày hợp lệ)
+//    Fields (bắt buộc, đúng 2 trường, không cho phép trường thừa):
+//      - date: string (bắt buộc, == docId, định dạng YYYY-MM-DD hợp lệ)
+//      - value: number (bắt buộc, >= 0 và <= 1000000000000000)
+//    (Khi nhập sao lưu, app/chitieu.js chuyển { date, savings } -> { date, value }.)
+//
+// 3. Collection: vang
+//    Document ID: chuỗi ID không rỗng (1..128 ký tự, không khoảng trắng, không '/')
+//    Fields (bắt buộc, đúng 3 trường, không cho phép trường thừa):
+//      - date: string (bắt buộc, định dạng YYYY-MM-DD hợp lệ)
+//      - chi: number (bắt buộc, > 0 và <= 1000000)
+//      - price: number (bắt buộc, > 0 và <= 1000000000000000)
+//    (app/taisanvang.js chỉ ghi { date, chi, price } vào doc.data(); id nằm ở docId.)
+//
+// ===============================================================
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null
+
+    // ===============================================================
+    // Hàm trợ giúp xác thực & kiểm tra lược đồ (Helper Functions)
+    // ===============================================================
+
+    // Kiểm tra người dùng đã đăng nhập Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Kiểm tra đúng tài khoản Google đã xác minh email của chủ web
+    function isOwner() {
+      return isAuthenticated()
+        && 'email_verified' in request.auth.token
         && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
         && request.auth.token.email == 'EMAIL_CUA_BAN@gmail.com';
+    }
+
+    // Kiểm tra tài liệu có đủ các trường bắt buộc
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Kiểm tra tài liệu chỉ chứa đúng các trường được phép (chống schema pollution)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Kiểm tra chuỗi ngày YYYY-MM-DD hợp lệ (độ dài, định dạng và số ngày theo tháng)
+    function isValidDayString(s) {
+      return s is string
+        && s.size() == 10
+        && s.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && s.matches('^\\d{4}-((0[13578]|1[02])-(0[1-9]|[12]\\d|3[01])|(0[469]|11)-(0[1-9]|[12]\\d|30)|02-(0[1-9]|[12]\\d))$');
+    }
+
+    // Kiểm tra số tiền hợp lệ: kiểu number, không âm, chặn NaN/Infinity/tràn số
+    function isNonNegativeAmount(v) {
+      return v is number && v >= 0 && v <= 1000000000000000;
+    }
+
+    // Kiểm tra số dương hợp lệ trong khoảng (0, maxVal]
+    function isPositiveNumber(v, maxVal) {
+      return v is number && v > 0 && v <= maxVal;
+    }
+
+    // Kiểm tra ID tài liệu hợp lệ (không rỗng, giới hạn độ dài, không khoảng trắng)
+    function isValidDocId(docId) {
+      return docId is string
+        && docId.size() >= 1
+        && docId.size() <= 128
+        && docId != '.'
+        && docId != '..'
+        && docId.matches('^[^\\s/]+$');
+    }
+
+    // ===============================================================
+    // Hàm kiểm tra từng collection (Domain Validators)
+    // ===============================================================
+
+    // Kiểm tra bản ghi nhật ký chi tiêu theo ngày: chitieu/{YYYY-MM-DD}
+    function isValidChitieu(data, docId) {
+      return isValidDayString(docId)
+        && hasRequiredFields(['date', 'cash', 'bank'])
+        && hasOnlyAllowedFields(['date', 'cash', 'bank'])
+        && isValidDayString(data.date)
+        && data.date == docId
+        && isNonNegativeAmount(data.cash)
+        && isNonNegativeAmount(data.bank);
+    }
+
+    // Kiểm tra mốc số dư tiết kiệm: tietkiem/{YYYY-MM-DD}
+    function isValidTietkiem(data, docId) {
+      return isValidDayString(docId)
+        && hasRequiredFields(['date', 'value'])
+        && hasOnlyAllowedFields(['date', 'value'])
+        && isValidDayString(data.date)
+        && data.date == docId
+        && isNonNegativeAmount(data.value);
+    }
+
+    // Kiểm tra lần mua vàng: vang/{docId}
+    function isValidVang(data, docId) {
+      return isValidDocId(docId)
+        && hasRequiredFields(['date', 'chi', 'price'])
+        && hasOnlyAllowedFields(['date', 'chi', 'price'])
+        && isValidDayString(data.date)
+        && isPositiveNumber(data.chi, 1000000)
+        && isPositiveNumber(data.price, 1000000000000000);
+    }
+
+    // ===============================================================
+    // Quy tắc theo từng collection (Match Rules)
+    // ===============================================================
+
+    // Từ chối mặc định mọi đường dẫn không được khai báo tường minh
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Nhật ký tiền mặt + tiền tài khoản theo ngày
+    match /chitieu/{docId} {
+      allow get: if isOwner();
+      allow list: if isOwner();
+      allow create: if isOwner() && isValidChitieu(request.resource.data, docId);
+      allow update: if isOwner() && isValidChitieu(request.resource.data, docId);
+      allow delete: if isOwner();
+    }
+
+    // Mốc số dư tiết kiệm theo ngày áp dụng
+    match /tietkiem/{docId} {
+      allow get: if isOwner();
+      allow list: if isOwner();
+      allow create: if isOwner() && isValidTietkiem(request.resource.data, docId);
+      allow update: if isOwner() && isValidTietkiem(request.resource.data, docId);
+      allow delete: if isOwner();
+    }
+
+    // Các lần mua vàng
+    match /vang/{docId} {
+      allow get: if isOwner();
+      allow list: if isOwner();
+      allow create: if isOwner() && isValidVang(request.resource.data, docId);
+      allow update: if isOwner() && isValidVang(request.resource.data, docId);
+      allow delete: if isOwner();
     }
   }
 }

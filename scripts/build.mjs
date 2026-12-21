@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { transform } from 'esbuild';
+import { build as esbuild, transform } from 'esbuild';
 import { minify as minifyHtml } from 'html-minifier-terser';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,10 +16,12 @@ const dist = path.join(root, 'dist');
 const PUBLIC = [
   'index.html',
   '404.html',
+  'base.css',
   'style.css',
   '_headers',
   'manifest.webmanifest',
   'speculation.json',
+  'sitemap.xml',
   'robots.txt',
   'sw.js',
   'favicon.ico',
@@ -31,11 +33,18 @@ const PUBLIC = [
   'assets',
 ];
 
-const HTML_ROUTES = ['index.html', '404.html', 'games/index.html', 'chitieu/index.html', 'taisanvang/index.html'];
+const HTML_ROUTES = [
+  'index.html',
+  '404.html',
+  'games/index.html',
+  'chitieu/index.html',
+  'taisanvang/index.html',
+];
 const UNHASHED_STATIC = new Set([
   '_headers',
   'manifest.webmanifest',
   'speculation.json',
+  'sitemap.xml',
   'robots.txt',
   'favicon.ico',
   'apple-touch-icon.png',
@@ -44,7 +53,22 @@ const UNHASHED_STATIC = new Set([
 const UNHASHED_PREFIXES = ['assets/pwa/'];
 
 const SKIP_MIN_RE = /(^|[\\/])vendor[\\/]|\.min\.js$/;
-const FORBIDDEN_DIST = ['.git', '.github', 'worker.js', 'functions', 'dev', 'scripts', 'firestore.rules', 'README.md', 'package.json', 'package-lock.json'];
+const FORBIDDEN_DIST = [
+  '.git',
+  '.github',
+  'worker.js',
+  'functions',
+  'dev',
+  'scripts',
+  'tests',
+  'types',
+  'firestore.rules',
+  'README.md',
+  'package.json',
+  'package-lock.json',
+  'biome.json',
+  'jsconfig.json',
+];
 
 function toPosix(p) {
   return p.split(path.sep).join('/');
@@ -107,9 +131,7 @@ function rewriteCssUrls(text, cssRelPosix, manifestMap) {
   return text.replace(/url\(\s*(['"]?)([^)'"\s]+)\1\s*\)/g, (full, quote, ref) => {
     if (/^(data:|blob:|https?:|\/\/)/i.test(ref)) return full;
     const cleanRef = ref.split('#')[0].split('?')[0];
-    const resolved = ref.startsWith('/')
-      ? cleanRef
-      : path.posix.normalize(path.posix.join(cssDir, cleanRef));
+    const resolved = ref.startsWith('/') ? cleanRef : path.posix.normalize(path.posix.join(cssDir, cleanRef));
     const mapped = manifestMap.get(resolved);
     if (!mapped) return full;
     const suffix = ref.slice(cleanRef.length);
@@ -120,16 +142,19 @@ function rewriteCssUrls(text, cssRelPosix, manifestMap) {
 function rewriteJsRefs(text, jsRelPosix, manifestMap) {
   if (SKIP_MIN_RE.test(jsRelPosix)) return text;
   const jsDir = '/' + path.posix.dirname(jsRelPosix);
-  return text.replace(/(['"])(\/(?:assets|app)\/[^'"\\]+|\.\.?\/[^'"\\]+\.(?:js|css|svg|png|webp|woff2))\1/g, (full, quote, ref) => {
-    const cleanRef = ref.split('#')[0].split('?')[0];
-    const resolved = ref.startsWith('/')
-      ? cleanRef
-      : path.posix.normalize(path.posix.join(jsDir, cleanRef));
-    const mapped = manifestMap.get(resolved);
-    if (!mapped) return full;
-    const suffix = ref.slice(cleanRef.length);
-    return `${quote}${mapped}${suffix}${quote}`;
-  });
+  return text.replace(
+    /(['"])(\/(?:assets|app)\/[^'"\\]+|\.\.?\/[^'"\\]+\.(?:js|css|svg|png|webp|woff2))\1/g,
+    (full, quote, ref) => {
+      const cleanRef = ref.split('#')[0].split('?')[0];
+      const resolved = ref.startsWith('/')
+        ? cleanRef
+        : path.posix.normalize(path.posix.join(jsDir, cleanRef));
+      const mapped = manifestMap.get(resolved);
+      if (!mapped) return full;
+      const suffix = ref.slice(cleanRef.length);
+      return `${quote}${mapped}${suffix}${quote}`;
+    },
+  );
 }
 
 function rewriteHtmlRefs(text, manifestMap) {
@@ -140,26 +165,21 @@ function rewriteHtmlRefs(text, manifestMap) {
   });
 }
 
-function isPrecacheAsset(origWebPath) {
-  if (origWebPath.startsWith('/app/vendor/')) return false;
-  if (origWebPath === '/assets/logo.webp') return false;
-  if (
-    origWebPath === '/app/firebase.js'
-    || origWebPath === '/app/common.js'
-    || origWebPath === '/app/chitieu.js'
-    || origWebPath === '/app/taisanvang.js'
-    || origWebPath === '/app/app.css'
-  ) {
-    return false;
-  }
-  if (origWebPath.endsWith('.css')) return true;
-  if (origWebPath.startsWith('/assets/fonts/')) return true;
-  if (origWebPath.startsWith('/assets/icons/')) return true;
-  if (origWebPath.startsWith('/assets/projects/')) return true;
-  if (origWebPath === '/assets/avatar.webp' || origWebPath === '/assets/logo-80.webp' || origWebPath === '/assets/logo-176.webp') return true;
-  if (origWebPath === '/app/sw-register.js' || origWebPath === '/app/home.js') return true;
-  if (origWebPath.startsWith('/app/games/')) return true;
-  return false;
+const CORE_PRECACHE_STATIC = new Set([
+  '/assets/fonts/fonts.css',
+  '/base.css',
+  '/style.css',
+  '/app/app-shell.css',
+  '/app/games.css',
+  '/assets/avatar.webp',
+  '/assets/logo-80.webp',
+  '/assets/logo-176.webp',
+  '/app/sw-register.js',
+]);
+const PUBLIC_CSS_FOR_ICONS = new Set(['base.css', 'style.css', 'app/app-shell.css', 'app/games.css']);
+
+function isCoreStaticAsset(origWebPath) {
+  return CORE_PRECACHE_STATIC.has(origWebPath) || origWebPath.startsWith('/assets/fonts/');
 }
 
 fs.rmSync(dist, { recursive: true, force: true });
@@ -179,8 +199,12 @@ function recordStats(rawBuf, outBuf) {
   afterBytes += outBuf.length;
 }
 
-const allAssets = Array.from(walk(path.join(root, 'assets'))).map((p) => toPosix(path.relative(root, p))).sort();
-const allApp = Array.from(walk(path.join(root, 'app'))).map((p) => toPosix(path.relative(root, p))).sort();
+const allAssets = Array.from(walk(path.join(root, 'assets')))
+  .map((p) => toPosix(path.relative(root, p)))
+  .sort();
+const allApp = Array.from(walk(path.join(root, 'app')))
+  .map((p) => toPosix(path.relative(root, p)))
+  .sort();
 
 // Tầng 1: tài nguyên gốc không phụ thuộc file khác (font/icon/ảnh trừ og/pwa/fonts.css + app/vendor/*.js)
 const tier1Files = [
@@ -196,11 +220,23 @@ for (const rel of tier1Files) {
   recordStats(raw, raw);
 }
 
-// Tầng 2: CSS (rewrite url() -> minify -> hash) + leaf JS không import nội bộ
-const cssFiles = ['assets/fonts/fonts.css', 'style.css', 'app/app.css', 'app/games.css'];
+// Tầng 2: CSS (rewrite url() -> minify -> hash)
+const cssFiles = [
+  'assets/fonts/fonts.css',
+  'base.css',
+  'style.css',
+  'app/app-shell.css',
+  'app/app.css',
+  'app/games.css',
+];
+const publicCssIcons = new Set();
 for (const rel of cssFiles) {
   const raw = fs.readFileSync(path.join(root, rel));
   const rewritten = rewriteCssUrls(raw.toString('utf8'), rel, manifestMap);
+  if (PUBLIC_CSS_FOR_ICONS.has(rel)) {
+    const iconRefs = rewritten.match(/\/_a\/assets\/icons\/[a-zA-Z0-9_.\-/]+/g) || [];
+    for (const ref of iconRefs) publicCssIcons.add(ref);
+  }
   const outBuf = await minifyCss(rewritten);
   const outRel = hashedRel(rel, outBuf);
   writeDist(outRel, outBuf);
@@ -208,57 +244,109 @@ for (const rel of cssFiles) {
   recordStats(raw, outBuf);
 }
 
-const leafJsFiles = ['app/games/kit.js', 'app/games/catalog.js', 'app/games/sound.js', 'app/firebase.js', 'app/sw-register.js'];
-for (const rel of leafJsFiles) {
-  const raw = fs.readFileSync(path.join(root, rel));
-  const outBuf = await minifyJs(raw.toString('utf8'), rel);
-  const outRel = hashedRel(rel, outBuf);
-  writeDist(outRel, outBuf);
-  manifestMap.set('/' + rel, '/' + outRel);
-  recordStats(raw, outBuf);
-}
+// Tầng 3: Script đăng ký Service Worker (tệp classic độc lập)
+const swRegRel = 'app/sw-register.js';
+const swRegRaw = fs.readFileSync(path.join(root, swRegRel));
+const swRegOut = await minifyJs(swRegRaw.toString('utf8'), swRegRel);
+const swRegOutRel = hashedRel(swRegRel, swRegOut);
+writeDist(swRegOutRel, swRegOut);
+manifestMap.set('/' + swRegRel, '/' + swRegOutRel);
+recordStats(swRegRaw, swRegOut);
 
-// Tầng 3: Mid JS (cài đặt module con của games + script từng trang dùng assets/vendor/leaf JS)
-const midJsFiles = [
-  ...allApp.filter((rel) => rel.startsWith('app/games/') && rel.endsWith('.js') && rel !== 'app/games/hub.js' && !leafJsFiles.includes(rel)),
-  'app/common.js',
+// Tầng 4: Đóng gói & tree-shake ES Modules bằng esbuild (chia chunk tự động + nạp động game)
+const bundleEntries = [
   'app/home.js',
+  'app/notfound.js',
+  'app/firebase.js',
   'app/chitieu.js',
   'app/taisanvang.js',
+  'app/games/hub.js',
 ];
+const rewriteAssetsPlugin = {
+  name: 'rewrite-assets',
+  setup(build) {
+    build.onLoad({ filter: /\.js$/ }, async (args) => {
+      if (args.path.includes(`${path.sep}node_modules${path.sep}`)) return null;
+      const relPosix = toPosix(path.relative(root, args.path));
+      const raw = fs.readFileSync(args.path, 'utf8');
+      const contents = rewriteJsRefs(raw, relPosix, manifestMap);
+      return { contents, loader: 'js', resolveDir: path.dirname(args.path) };
+    });
+  },
+};
 
-for (const rel of midJsFiles) {
-  const raw = fs.readFileSync(path.join(root, rel));
-  const rewritten = rewriteJsRefs(raw.toString('utf8'), rel, manifestMap);
-  const outBuf = await minifyJs(rewritten, rel);
-  const outRel = hashedRel(rel, outBuf);
-  writeDist(outRel, outBuf);
-  manifestMap.set('/' + rel, '/' + outRel);
-  recordStats(raw, outBuf);
+const bundleResult = await esbuild({
+  absWorkingDir: root,
+  entryPoints: bundleEntries.map((rel) => path.join(root, rel)),
+  outbase: path.join(root, 'app'),
+  outdir: path.join(dist, '_a/app'),
+  bundle: true,
+  splitting: true,
+  format: 'esm',
+  minify: true,
+  target: 'es2020',
+  entryNames: '[dir]/[name].[hash]',
+  chunkNames: 'chunks/[name]-[hash]',
+  legalComments: 'none',
+  charset: 'utf8',
+  metafile: true,
+  plugins: [rewriteAssetsPlugin],
+});
+
+for (const info of Object.values(bundleResult.metafile.inputs)) {
+  beforeBytes += info.bytes;
 }
 
-// Tầng 4: Top JS (hub.js dynamic import các trò chơi + catalog + sound)
-const topJsFiles = ['app/games/hub.js'];
-for (const rel of topJsFiles) {
-  const raw = fs.readFileSync(path.join(root, rel));
-  const rewritten = rewriteJsRefs(raw.toString('utf8'), rel, manifestMap);
-  const outBuf = await minifyJs(rewritten, rel);
-  const outRel = hashedRel(rel, outBuf);
-  writeDist(outRel, outBuf);
-  manifestMap.set('/' + rel, '/' + outRel);
-  recordStats(raw, outBuf);
-}
-
-// Kiểm tra không bỏ sót file app/ hay assets/ nào chưa xử lý
-const handledRel = new Set([...tier1Files, ...cssFiles, ...leafJsFiles, ...midJsFiles, ...topJsFiles]);
-for (const rel of [...allAssets, ...allApp]) {
-  if (!handledRel.has(rel) && !isUnhashedStatic(rel)) {
-    throw new Error(`Chưa phân tầng hash cho file: ${rel}`);
+const publicBundleSeedKeys = new Set();
+for (const [outKey, info] of Object.entries(bundleResult.metafile.outputs)) {
+  afterBytes += info.bytes;
+  if (info.entryPoint) {
+    const entryRel = toPosix(path.relative(root, path.resolve(root, info.entryPoint)));
+    const outDistRel = toPosix(path.relative(dist, path.resolve(root, outKey)));
+    manifestMap.set('/' + entryRel, '/' + outDistRel);
+    if (entryRel === 'app/home.js' || entryRel === 'app/notfound.js' || entryRel === 'app/games/hub.js') {
+      publicBundleSeedKeys.add(toPosix(outKey));
+    }
   }
 }
 
+// Truy vết toàn bộ chunk JS của trang công khai (trang chủ + góc trò chơi gồm chunk nạp động)
+const coreJsWebPaths = new Set();
+const bundleQueue = Array.from(publicBundleSeedKeys);
+const visitedBundleKeys = new Set(bundleQueue);
+while (bundleQueue.length > 0) {
+  const key = bundleQueue.shift();
+  const absOut = path.resolve(root, key);
+  coreJsWebPaths.add('/' + toPosix(path.relative(dist, absOut)));
+  const info = bundleResult.metafile.outputs[key];
+  if (!info) continue;
+  for (const imp of info.imports || []) {
+    const normKey = toPosix(path.relative(root, path.resolve(root, imp.path)));
+    if (bundleResult.metafile.outputs[normKey] && !visitedBundleKeys.has(normKey)) {
+      visitedBundleKeys.add(normKey);
+      bundleQueue.push(normKey);
+    }
+  }
+}
+
+// Kiểm tra không bỏ sót file app/ hay assets/ nào chưa xử lý
+const bundledInputs = new Set(
+  Object.keys(bundleResult.metafile.inputs).map((k) => toPosix(path.relative(root, path.resolve(root, k)))),
+);
+const handledRel = new Set([...tier1Files, ...cssFiles, swRegRel, ...bundleEntries]);
+for (const rel of allAssets) {
+  if (!handledRel.has(rel) && !isUnhashedStatic(rel)) {
+    throw new Error(`Chưa phân tầng hash cho file assets: ${rel}`);
+  }
+}
+for (const rel of allApp) {
+  if (handledRel.has(rel) || isUnhashedStatic(rel)) continue;
+  if (rel.endsWith('.js') && bundledInputs.has(rel)) continue;
+  throw new Error(`Tệp trong app/ không được đóng gói hoặc đưa vào bản build: ${rel}`);
+}
+
 // Tầng 5: HTML (rewrite local href/src đã hash, minify, giữ nguyên route gốc)
-const builtHtml = [];
+const builtHtmlMap = new Map();
 for (const rel of HTML_ROUTES) {
   const raw = fs.readFileSync(path.join(root, rel));
   const rewritten = rewriteHtmlRefs(raw.toString('utf8'), manifestMap);
@@ -272,7 +360,7 @@ for (const rel of HTML_ROUTES) {
   });
   const outBuf = Buffer.from(minified, 'utf8');
   writeDist(rel, outBuf);
-  builtHtml.push(outBuf);
+  builtHtmlMap.set(rel, outBuf);
   recordStats(raw, outBuf);
 }
 
@@ -281,6 +369,7 @@ const passthroughFiles = [
   '_headers',
   'manifest.webmanifest',
   'speculation.json',
+  'sitemap.xml',
   'robots.txt',
   'favicon.ico',
   'apple-touch-icon.png',
@@ -297,27 +386,55 @@ const versionHasher = crypto.createHash('sha256');
 for (const [k, v] of Array.from(manifestMap.entries()).sort()) {
   versionHasher.update(`${k}=>${v}\n`);
 }
-for (const buf of builtHtml) versionHasher.update(buf);
+for (const [outKey, info] of Object.entries(bundleResult.metafile.outputs).sort(([a], [b]) =>
+  a.localeCompare(b),
+)) {
+  versionHasher.update(`${outKey}:${info.bytes}\n`);
+}
+for (const rel of HTML_ROUTES) versionHasher.update(builtHtmlMap.get(rel));
 const cacheVersion = versionHasher.digest('hex').slice(0, 10);
 
-const precacheSet = new Set(['/', '/games/', '/404.html', '/manifest.webmanifest', '/favicon.ico']);
+const corePrecacheSet = new Set(['/', '/games/', '/404.html', '/manifest.webmanifest', '/favicon.ico']);
 for (const [origPath, hashedPath] of manifestMap.entries()) {
-  if (isPrecacheAsset(origPath)) precacheSet.add(hashedPath);
+  if (isCoreStaticAsset(origPath)) corePrecacheSet.add(hashedPath);
 }
-const precacheUrls = Array.from(precacheSet).sort();
+for (const webPath of coreJsWebPaths) {
+  corePrecacheSet.add(webPath);
+}
+
+const optionalPrecacheSet = new Set(publicCssIcons);
+for (const htmlRel of ['index.html', '404.html', 'games/index.html']) {
+  const text = builtHtmlMap.get(htmlRel).toString('utf8');
+  const refs = text.match(/\/_a\/assets\/(?:icons|projects|memes)\/[a-zA-Z0-9_.\-/]+/g) || [];
+  for (const ref of refs) optionalPrecacheSet.add(ref);
+}
+for (const jsWebPath of coreJsWebPaths) {
+  const text = fs.readFileSync(path.join(dist, jsWebPath.slice(1)), 'utf8');
+  const refs = text.match(/\/_a\/assets\/(?:icons|projects|memes)\/[a-zA-Z0-9_.\-/]+/g) || [];
+  for (const ref of refs) optionalPrecacheSet.add(ref);
+}
+
+const corePrecacheUrls = Array.from(corePrecacheSet).sort();
+const optionalPrecacheUrls = Array.from(optionalPrecacheSet)
+  .filter((u) => !corePrecacheSet.has(u))
+  .sort();
 
 const swRaw = fs.readFileSync(path.join(root, 'sw.js'));
 const swInjected = swRaw
   .toString('utf8')
   .replace("'__CACHE_VERSION__'", JSON.stringify(cacheVersion))
-  .replace("/*__PRECACHE_URLS__*/['/', '/games/', '/404.html']", JSON.stringify(precacheUrls));
+  .replace("/*__CORE_PRECACHE_URLS__*/['/', '/games/', '/404.html']", JSON.stringify(corePrecacheUrls))
+  .replace('/*__OPTIONAL_PRECACHE_URLS__*/[]', JSON.stringify(optionalPrecacheUrls));
 const swOut = await minifyJs(swInjected, 'sw.js');
 writeDist('sw.js', swOut);
 recordStats(swRaw, swOut);
 
 // Tầng 7: Kiểm tra bất biến sau khi build
 const distHeaders = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
-const activeHeaderLines = distHeaders.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith('#')).join('\n');
+const activeHeaderLines = distHeaders
+  .split(/\r?\n/)
+  .filter((l) => l.trim() && !l.trim().startsWith('#'))
+  .join('\n');
 if (activeHeaderLines.includes("'unsafe-inline'")) {
   throw new Error("dist/_headers không được chứa 'unsafe-inline'");
 }
@@ -332,15 +449,29 @@ for (const filePath of checkFiles) {
     const html = fs.readFileSync(filePath, 'utf8');
     if (/<style\b/i.test(html)) throw new Error(`HTML chứa thẻ <style> nội tuyến: ${relPosix}`);
     if (/\sstyle\s*=/i.test(html)) throw new Error(`HTML chứa thuộc tính style= nội tuyến: ${relPosix}`);
-    const strippedTags = (html.match(/<[a-zA-Z][^>]*>/g) || []).map((t) => t.replace(/"[^"]*"|'[^']*'/g, '""'));
+    const strippedTags = (html.match(/<[a-zA-Z][^>]*>/g) || []).map((t) =>
+      t.replace(/"[^"]*"|'[^']*'/g, '""'),
+    );
     if (strippedTags.some((t) => /\son[a-z]+\s*=/i.test(t))) {
       throw new Error(`HTML chứa sự kiện on*= nội tuyến: ${relPosix}`);
     }
-    const scriptTags = html.match(/<script\b[^>]*>/gi) || [];
-    for (const tag of scriptTags) {
-      if (!/\bsrc\s*=/i.test(tag)) {
-        throw new Error(`HTML chứa thẻ <script> nội tuyến không có src=: ${relPosix}`);
+    const openTags = html.match(/<script\b[^>]*>/gi) || [];
+    const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    if (openTags.length !== blocks.length) {
+      throw new Error(`HTML chứa thẻ <script> chưa đóng hợp lệ: ${relPosix}`);
+    }
+    for (const [, attrs, body] of blocks) {
+      if (/\bsrc\s*=/i.test(attrs)) continue;
+      const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '').toLowerCase();
+      if (scriptType === 'application/ld+json') {
+        const parsed = JSON.parse(body.trim());
+        if (!parsed || typeof parsed !== 'object') {
+          throw new Error(`JSON-LD không hợp lệ trong ${relPosix}`);
+        }
+        continue;
       }
+      throw new Error(`HTML chứa thẻ <script> nội tuyến không có src=: ${relPosix}`);
     }
   }
 }
@@ -366,9 +497,16 @@ for (const filePath of refSources) {
 }
 
 const swBuilt = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8');
-if (swBuilt.includes('__CACHE_VERSION__') || swBuilt.includes('__PRECACHE_URLS__') || !swBuilt.includes(cacheVersion)) {
+if (
+  swBuilt.includes('__CACHE_VERSION__') ||
+  swBuilt.includes('__CORE_PRECACHE_URLS__') ||
+  swBuilt.includes('__OPTIONAL_PRECACHE_URLS__') ||
+  !swBuilt.includes(cacheVersion)
+) {
   throw new Error('dist/sw.js chưa được nhúng CACHE_VERSION và PRECACHE_URLS hợp lệ');
 }
 
 const kb = (n) => (n / 1024).toFixed(1) + ' KB';
-console.log(`Build xong -> dist/  (${kb(beforeBytes)} -> ${kb(afterBytes)}, ${manifestMap.size} tài nguyên /_a/*, sw v=${cacheVersion})`);
+console.log(
+  `Build xong -> dist/  (${kb(beforeBytes)} -> ${kb(afterBytes)}, ${manifestMap.size} mục manifest, sw v=${cacheVersion}, core=${corePrecacheUrls.length}, opt=${optionalPrecacheUrls.length})`,
+);

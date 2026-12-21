@@ -1,6 +1,13 @@
 // Phá gạch — chơi nối tiếp qua từng màn (Màn 1 → Màn 2 → ...), không hiện thanh chọn màn bên dưới, kèm vệt bóng và hạt vỡ mượt mà.
 
-import { createCanvasStage, createLoop, isControlBlocked, blurActiveControl, roundedRectPath, createFx } from './kit.js';
+import {
+  blurActiveControl,
+  createCanvasStage,
+  createFx,
+  createLoop,
+  isControlBlocked,
+  roundedRectPath,
+} from './kit.js';
 
 const W = 480;
 const H = 480;
@@ -22,77 +29,37 @@ const LEVEL_DESIGNS = [
     name: 'Tường khởi đầu',
     speed: 300,
     paddleW: 102,
-    map: [
-      '22222222',
-      '11111111',
-      '11111111',
-      '11111111',
-      '01111110',
-    ],
+    map: ['22222222', '11111111', '11111111', '11111111', '01111110'],
   },
   {
     name: 'Kim tự tháp',
     speed: 330,
     paddleW: 96,
-    map: [
-      '00033000',
-      '00222200',
-      '02111120',
-      '21122112',
-      '11111111',
-    ],
+    map: ['00033000', '00222200', '02111120', '21122112', '11111111'],
   },
   {
     name: 'Hai pháo đài',
     speed: 358,
     paddleW: 90,
-    map: [
-      '33300333',
-      '22200222',
-      '21200212',
-      '11100111',
-      '11111111',
-      '01100110',
-    ],
+    map: ['33300333', '22200222', '21200212', '11100111', '11111111', '01100110'],
   },
   {
     name: 'Bàn cờ',
     speed: 384,
     paddleW: 86,
-    map: [
-      '30202030',
-      '02030202',
-      '20202020',
-      '01020102',
-      '10101010',
-      '01010101',
-    ],
+    map: ['30202030', '02030202', '20202020', '01020102', '10101010', '01010101'],
   },
   {
     name: 'Kim cương',
     speed: 410,
     paddleW: 82,
-    map: [
-      '00033000',
-      '00233200',
-      '02133120',
-      '21122112',
-      '02111120',
-      '00222200',
-    ],
+    map: ['00033000', '00233200', '02133120', '21122112', '02111120', '00222200'],
   },
   {
     name: 'Pháo đài thép',
     speed: 438,
     paddleW: 78,
-    map: [
-      '33333333',
-      '22122122',
-      '21222212',
-      '11133111',
-      '22011022',
-      '33000033',
-    ],
+    map: ['33333333', '22122122', '21222212', '11133111', '22011022', '33000033'],
   },
 ];
 
@@ -213,7 +180,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       fx.clear();
     } else {
       fx.flash(0.22);
-      fx.popup(W / 2, H * 0.42, `MÀN ${stageNum} · ${cfg.name.toUpperCase()}`, { size: 18, life: 1.1, dy: -22 });
+      fx.popup(W / 2, H * 0.42, `MÀN ${stageNum} · ${cfg.name.toUpperCase()}`, {
+        size: 18,
+        life: 1.1,
+        dy: -22,
+      });
       fx.burst(W * 0.3, H * 0.35, { count: 10, speed: 150, life: 0.5, size: 3.5, gravity: 180 });
       fx.burst(W * 0.7, H * 0.35, { count: 10, speed: 150, life: 0.5, size: 3.5, gravity: 180 });
     }
@@ -289,7 +260,14 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
       state.vy = -state.ballSpeed * Math.cos(bounceRad);
       state.ballY = PADDLE_Y - BALL_R - 0.5;
       state.paddleRecoil = 3.2;
-      fx.burst(state.ballX, PADDLE_Y, { count: 5, speed: 80, life: 0.22, size: 2.4, square: false, alpha: 0.65 });
+      fx.burst(state.ballX, PADDLE_Y, {
+        count: 5,
+        speed: 80,
+        life: 0.22,
+        size: 2.4,
+        square: false,
+        alpha: 0.65,
+      });
     }
 
     let remaining = 0;
@@ -409,7 +387,14 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
 
     // Thanh đỡ có độ nhún
     ctx.fillStyle = '#ffffff';
-    roundedRectPath(ctx, state.paddleX - state.paddleW / 2, PADDLE_Y + state.paddleRecoil, state.paddleW, PADDLE_H, 6);
+    roundedRectPath(
+      ctx,
+      state.paddleX - state.paddleW / 2,
+      PADDLE_Y + state.paddleRecoil,
+      state.paddleW,
+      PADDLE_H,
+      6,
+    );
     ctx.fill();
 
     // Bóng
@@ -447,7 +432,11 @@ export function mountGame(stageEl, { onHudUpdate, onGameOver }) {
     startClientX = e.clientX;
     clampPaddle(mapClientX(e.clientX));
     if (canvas.setPointerCapture) {
-      try { canvas.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* bỏ qua */
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 // Lật thẻ nhiều màn nối tiếp (Màn 1 → Màn 2 → ...), ẩn thanh chọn màn bên dưới, kèm hiệu ứng chia bài, lật 3D, sáng cặp đúng và combo.
 
-import { shuffle, prefersReducedMotion } from './kit.js';
+import { prefersReducedMotion, shuffle } from './kit.js';
 
 const ICON_POOL = [
   { cls: 'mi-memory', label: 'Vi mạch' },
@@ -24,8 +24,8 @@ const ICON_POOL = [
 ];
 
 const STAGES = [
-  { stage: 1, grid: '3x4', pairs: 6,  mistakes: 10, peekMs: 700 },
-  { stage: 2, grid: '4x4', pairs: 8,  mistakes: 12, peekMs: 640 },
+  { stage: 1, grid: '3x4', pairs: 6, mistakes: 10, peekMs: 700 },
+  { stage: 2, grid: '4x4', pairs: 8, mistakes: 12, peekMs: 640 },
   { stage: 3, grid: '4x5', pairs: 10, mistakes: 14, peekMs: 580 },
   { stage: 4, grid: '4x6', pairs: 12, mistakes: 15, peekMs: 520 },
   { stage: 5, grid: '5x6', pairs: 15, mistakes: 16, peekMs: 460 },
@@ -109,7 +109,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     toastEl.textContent = `Chuỗi ×${combo} (+${(combo - 1) * 10})`;
     boardBox.appendChild(toastEl);
     if (toastTimerId) clearTimeout(toastTimerId);
-    toastTimerId = setTimeout(() => {
+    toastTimerId = window.setTimeout(() => {
       if (toastEl) {
         toastEl.remove();
         toastEl = null;
@@ -277,7 +277,7 @@ export function mountGame(stageEl, { onHudUpdate, onStageClear, onGameOver }) {
     state.locked = true;
     render({ wrongPair: [a, b] });
     clearTimers();
-    timerId = setTimeout(() => {
+    timerId = window.setTimeout(() => {
       timerId = 0;
       state.first = null;
       state.second = null;

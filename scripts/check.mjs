@@ -34,6 +34,7 @@ function checkStaticDist() {
     '_headers',
     'manifest.webmanifest',
     'speculation.json',
+    'sitemap.xml',
     'robots.txt',
     'sw.js',
     'favicon.ico',
@@ -49,43 +50,90 @@ function checkStaticDist() {
   for (const rel of required) {
     assert.ok(fs.existsSync(path.join(dist, rel)), `Thiếu tệp bắt buộc trong dist/: ${rel}`);
   }
+  const ogSize = fs.statSync(path.join(dist, 'assets/og-cover.png')).size;
+  assert.ok(ogSize <= 160 * 1024, `assets/og-cover.png quá lớn (${ogSize} bytes > 160 KB)`);
 
-  const forbidden = ['.git', '.github', 'worker.js', 'functions', 'dev', 'scripts', 'firestore.rules', 'README.md', 'package.json', 'package-lock.json'];
+  const forbidden = [
+    '.git',
+    '.github',
+    'worker.js',
+    'functions',
+    'dev',
+    'scripts',
+    'firestore.rules',
+    'README.md',
+    'package.json',
+    'package-lock.json',
+  ];
   const allDist = Array.from(walk(dist));
   for (const file of allDist) {
     const rel = toPosix(path.relative(dist, file));
     for (const f of forbidden) {
-      assert.ok(rel !== f && !rel.startsWith(f + '/'), `Phát hiện tệp không được phép công khai trong dist/: ${rel}`);
+      assert.ok(
+        rel !== f && !rel.startsWith(f + '/'),
+        `Phát hiện tệp không được phép công khai trong dist/: ${rel}`,
+      );
     }
     if (rel.endsWith('.html')) {
       const html = fs.readFileSync(file, 'utf8');
       assert.ok(!/<style\b/i.test(html), `HTML chứa <style> inline: ${rel}`);
       assert.ok(!/\sstyle\s*=/i.test(html), `HTML chứa style= inline: ${rel}`);
-      const strippedTags = (html.match(/<[a-zA-Z][^>]*>/g) || []).map((t) => t.replace(/"[^"]*"|'[^']*'/g, '""'));
-      assert.ok(!strippedTags.some((t) => /\son[a-z]+\s*=/i.test(t)), `HTML chứa sự kiện on*= inline: ${rel}`);
-      const tags = html.match(/<script\b[^>]*>/gi) || [];
-      for (const t of tags) {
-        assert.ok(/\bsrc\s*=/i.test(t), `HTML chứa <script> inline không có src=: ${rel}`);
+      const strippedTags = (html.match(/<[a-zA-Z][^>]*>/g) || []).map((t) =>
+        t.replace(/"[^"]*"|'[^']*'/g, '""'),
+      );
+      assert.ok(
+        !strippedTags.some((t) => /\son[a-z]+\s*=/i.test(t)),
+        `HTML chứa sự kiện on*= inline: ${rel}`,
+      );
+      const openTags = html.match(/<script\b[^>]*>/gi) || [];
+      const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+      assert.equal(openTags.length, blocks.length, `HTML chứa <script> chưa đóng: ${rel}`);
+      for (const [, attrs, body] of blocks) {
+        if (/\bsrc\s*=/i.test(attrs)) continue;
+        const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+        const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '').toLowerCase();
+        assert.equal(scriptType, 'application/ld+json', `HTML chứa <script> inline không có src=: ${rel}`);
+        const parsed = JSON.parse(body.trim());
+        assert.ok(parsed && typeof parsed === 'object', `JSON-LD không hợp lệ: ${rel}`);
       }
     }
   }
 
   const headersTxt = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
-  const activeLines = headersTxt.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith('#')).join('\n');
+  const activeLines = headersTxt
+    .split(/\r?\n/)
+    .filter((l) => l.trim() && !l.trim().startsWith('#'))
+    .join('\n');
   assert.ok(!activeLines.includes("'unsafe-inline'"), "dist/_headers không được chứa 'unsafe-inline'");
 
   const swText = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8');
-  assert.ok(!swText.includes('__CACHE_VERSION__') && !swText.includes('__PRECACHE_URLS__'), 'dist/sw.js chưa thay placeholder precache');
+  assert.ok(
+    !swText.includes('__CACHE_VERSION__') &&
+      !swText.includes('__CORE_PRECACHE_URLS__') &&
+      !swText.includes('__OPTIONAL_PRECACHE_URLS__'),
+    'dist/sw.js chưa thay placeholder precache',
+  );
 
   for (const file of allDist) {
     const rel = toPosix(path.relative(dist, file));
-    if (!rel.endsWith('.html') && rel !== 'sw.js' && !(rel.startsWith('_a/') && !rel.startsWith('_a/app/vendor/') && (rel.endsWith('.css') || rel.endsWith('.js')))) {
+    if (
+      !rel.endsWith('.html') &&
+      rel !== 'sw.js' &&
+      !(
+        rel.startsWith('_a/') &&
+        !rel.startsWith('_a/app/vendor/') &&
+        (rel.endsWith('.css') || rel.endsWith('.js'))
+      )
+    ) {
       continue;
     }
     const content = fs.readFileSync(file, 'utf8');
     const refs = content.match(/\/_a\/[a-zA-Z0-9_.\-/]+/g) || [];
     for (const ref of refs) {
-      assert.ok(fs.existsSync(path.join(dist, ref.slice(1))), `Tham chiếu /_a/ không tồn tại (${ref}) trong ${rel}`);
+      assert.ok(
+        fs.existsSync(path.join(dist, ref.slice(1))),
+        `Tham chiếu /_a/ không tồn tại (${ref}) trong ${rel}`,
+      );
     }
   }
   console.log('✓ Kiểm tra tĩnh dist/ đạt (0 lỗi)');
@@ -112,7 +160,9 @@ function startDistServer() {
         resolve({ proc, baseUrl: `http://localhost:${m[1]}` });
       }
     });
-    proc.stderr.on('data', (chunk) => { logs += chunk.toString('utf8'); });
+    proc.stderr.on('data', (chunk) => {
+      logs += chunk.toString('utf8');
+    });
     proc.on('exit', (code) => {
       if (code !== null && code !== 0) {
         clearTimeout(timer);
@@ -131,16 +181,37 @@ async function checkHttp(baseUrl) {
 
     const csp = res.headers.get('content-security-policy') || '';
     assert.ok(csp.includes("style-src 'self'"), `${pagePath} thiếu style-src 'self'`);
-    assert.ok(csp.includes('https://*.googleusercontent.com'), `${pagePath} CSP thiếu wildcard googleusercontent.com cho avatar Google`);
+    assert.ok(
+      csp.includes('https://*.googleusercontent.com'),
+      `${pagePath} CSP thiếu wildcard googleusercontent.com cho avatar Google`,
+    );
     assert.ok(!csp.includes("'unsafe-inline'"), `${pagePath} CSP không được chứa 'unsafe-inline'`);
-    assert.ok((res.headers.get('strict-transport-security') || '').includes('preload'), `${pagePath} thiếu HSTS preload`);
-    assert.equal(res.headers.get('cross-origin-opener-policy'), 'same-origin-allow-popups', `${pagePath} sai COOP`);
+    assert.ok(
+      (res.headers.get('strict-transport-security') || '').includes('preload'),
+      `${pagePath} thiếu HSTS preload`,
+    );
+    assert.equal(
+      res.headers.get('cross-origin-opener-policy'),
+      'same-origin-allow-popups',
+      `${pagePath} sai COOP`,
+    );
     assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-origin', `${pagePath} sai CORP`);
     assert.equal(res.headers.get('x-frame-options'), 'DENY', `${pagePath} sai X-Frame-Options`);
-    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', `${pagePath} sai X-Content-Type-Options`);
-    assert.equal(res.headers.get('speculation-rules'), '"/speculation.json"', `${pagePath} thiếu Speculation-Rules`);
+    assert.equal(
+      res.headers.get('x-content-type-options'),
+      'nosniff',
+      `${pagePath} sai X-Content-Type-Options`,
+    );
+    assert.equal(
+      res.headers.get('speculation-rules'),
+      '"/speculation.json"',
+      `${pagePath} thiếu Speculation-Rules`,
+    );
     const cc = res.headers.get('cache-control') || '';
-    assert.ok(cc.includes('max-age=0') && cc.includes('must-revalidate'), `${pagePath} sai Cache-Control (${cc})`);
+    assert.ok(
+      cc.includes('max-age=0') && cc.includes('must-revalidate'),
+      `${pagePath} sai Cache-Control (${cc})`,
+    );
   }
 
   // Tài nguyên /_a/* phải cache immutable 1 năm
@@ -154,7 +225,11 @@ async function checkHttp(baseUrl) {
   // /assets/og-cover.png phải tách same-origin khỏi CORP bằng dấu !
   const ogRes = await fetch(baseUrl + '/assets/og-cover.png');
   assert.equal(ogRes.status, 200);
-  assert.equal(ogRes.headers.get('cross-origin-resource-policy'), 'cross-origin', 'og-cover.png CORP phải là cross-origin duy nhất');
+  assert.equal(
+    ogRes.headers.get('cross-origin-resource-policy'),
+    'cross-origin',
+    'og-cover.png CORP phải là cross-origin duy nhất',
+  );
 
   const swRes = await fetch(baseUrl + '/sw.js');
   assert.equal(swRes.status, 200);
@@ -172,13 +247,32 @@ async function checkHttp(baseUrl) {
   const spec = await specRes.json();
   assert.ok(Array.isArray(spec.prefetch), 'speculation.json thiếu prefetch');
 
-  assert.equal((await fetch(baseUrl + '/robots.txt')).status, 200);
+  const robotsRes = await fetch(baseUrl + '/robots.txt');
+  assert.equal(robotsRes.status, 200);
+  const robotsTxt = await robotsRes.text();
+  assert.ok(
+    robotsTxt.includes('Sitemap: https://phanduc.eu.org/sitemap.xml'),
+    'robots.txt thiếu dòng Sitemap:',
+  );
+
+  const smRes = await fetch(baseUrl + '/sitemap.xml');
+  assert.equal(smRes.status, 200);
+  assert.ok((smRes.headers.get('content-type') || '').includes('xml'), '/sitemap.xml thiếu content-type XML');
+  const smXml = await smRes.text();
+  assert.ok(
+    smXml.includes('https://phanduc.eu.org/') && smXml.includes('https://phanduc.eu.org/games/'),
+    '/sitemap.xml thiếu URL công khai',
+  );
+
   assert.equal((await fetch(baseUrl + '/_headers')).status, 404, '/_headers phải bị ẩn (404)');
 
   const nfRes = await fetch(baseUrl + '/khong-ton-tai-check');
   assert.equal(nfRes.status, 404);
   const nfHtml = await nfRes.text();
-  assert.ok(nfHtml.includes('404') && nfHtml.includes('Trang chủ'), '404.html chưa được phục vụ cho đường dẫn không tồn tại');
+  assert.ok(
+    nfHtml.includes('404') && nfHtml.includes('Trang chủ'),
+    '404.html chưa được phục vụ cho đường dẫn không tồn tại',
+  );
 
   // Kiểm tra rate limit trên /api/sjc/* (RATE_LIMIT_MAX=5); tránh ranh giới giây thứ 60 làm reset cửa sổ giữa burst
   const secInWindow = Math.floor(Date.now() / 1000) % 60;
@@ -199,8 +293,27 @@ async function checkHttp(baseUrl) {
   const limitedBody = await limited.json();
   assert.ok(limitedBody && typeof limitedBody.error === 'string' && limitedBody.error.length > 0);
 
-  const badId = await fetch(baseUrl + '/api/sjc/current?ids=999', { headers: { 'x-forwarded-for': '10.0.0.2' } });
+  const headRes = await fetch(baseUrl + '/api/sjc/current?ids=49', {
+    method: 'HEAD',
+    headers: { 'x-forwarded-for': '10.0.0.3' },
+  });
+  assert.equal(headRes.status, 200, 'HEAD /api/sjc/current phải trả 200');
+  assert.equal(await headRes.text(), '', 'HEAD /api/sjc/current phải trả body rỗng');
+
+  const badId = await fetch(baseUrl + '/api/sjc/current?ids=999', {
+    headers: { 'x-forwarded-for': '10.0.0.2' },
+  });
   assert.equal(badId.status, 400, 'ID vàng không hợp lệ phải trả 400');
+
+  const mixedBadId = await fetch(baseUrl + '/api/sjc/current?ids=49,999', {
+    headers: { 'x-forwarded-for': '10.0.0.2' },
+  });
+  assert.equal(mixedBadId.status, 400, 'ids trộn giá trị không hợp lệ phải trả 400');
+
+  const badHistId = await fetch(baseUrl + '/api/sjc/history?id=abc', {
+    headers: { 'x-forwarded-for': '10.0.0.2' },
+  });
+  assert.equal(badHistId.status, 400, 'history id không hợp lệ phải trả 400');
 
   const postRes = await fetch(baseUrl + '/api/sjc/current?ids=49', { method: 'POST' });
   assert.equal(postRes.status, 405, 'POST tới /api/sjc/current phải trả 405');
@@ -231,7 +344,9 @@ function resolveChromePath(chromium) {
   try {
     const pwExec = chromium.executablePath();
     if (pwExec && fs.existsSync(pwExec)) return undefined;
-  } catch { /* fallback sang trình duyệt hệ thống nếu có */ }
+  } catch {
+    /* fallback sang trình duyệt hệ thống nếu có */
+  }
   if (fs.existsSync('/usr/bin/google-chrome')) return '/usr/bin/google-chrome';
   return undefined;
 }
@@ -283,7 +398,11 @@ async function checkBrowser(baseUrl) {
           const text = msg.text();
           if (route.expect404 && /status of 404/i.test(text)) return;
           // Trang quản trị dùng Firebase SDK ngoài; nếu môi trường CI/sandbox chặn mạng ngoài thì bỏ qua lỗi tải từ gstatic
-          if (route.checkExternalSafe && /gstatic\.com|googleapis\.com|ERR_NAME_NOT_RESOLVED|Failed to load resource/i.test(text)) return;
+          if (
+            route.checkExternalSafe &&
+            /gstatic\.com|googleapis\.com|ERR_NAME_NOT_RESOLVED|Failed to load resource/i.test(text)
+          )
+            return;
           consoleErrors.push(text);
         };
         const onResponse = (res) => {
@@ -305,13 +424,53 @@ async function checkBrowser(baseUrl) {
           clientWidth: document.documentElement.clientWidth,
           csp: window.__cspErrors || [],
         }));
-        assert.equal(overflow.clientWidth, vp.width, `Viewport chưa áp dụng tại ${route.path}: ${overflow.clientWidth} !== ${vp.width}`);
-        assert.ok(overflow.scrollWidth <= overflow.clientWidth + 1, `Tràn ngang tại ${route.path} (${vp.width}×${vp.height}): ${overflow.scrollWidth} > ${overflow.clientWidth}`);
+        assert.equal(
+          overflow.clientWidth,
+          vp.width,
+          `Viewport chưa áp dụng tại ${route.path}: ${overflow.clientWidth} !== ${vp.width}`,
+        );
+        assert.ok(
+          overflow.scrollWidth <= overflow.clientWidth + 1,
+          `Tràn ngang tại ${route.path} (${vp.width}×${vp.height}): ${overflow.scrollWidth} > ${overflow.clientWidth}`,
+        );
         cspViolations.push(...overflow.csp);
-        assert.equal(badAssets.length, 0, `Tài nguyên lỗi tại ${route.path} (${vp.width}): ${badAssets.join('; ')}`);
-        assert.equal(cspViolations.length, 0, `Vi phạm CSP tại ${route.path} (${vp.width}): ${cspViolations.join('; ')}`);
-        assert.equal(pageErrors.length, 0, `Lỗi JS chưa bắt tại ${route.path} (${vp.width}): ${pageErrors.join('; ')}`);
-        assert.equal(consoleErrors.length, 0, `Lỗi console tại ${route.path} (${vp.width}): ${consoleErrors.join('; ')}`);
+        assert.equal(
+          badAssets.length,
+          0,
+          `Tài nguyên lỗi tại ${route.path} (${vp.width}): ${badAssets.join('; ')}`,
+        );
+        assert.equal(
+          cspViolations.length,
+          0,
+          `Vi phạm CSP tại ${route.path} (${vp.width}): ${cspViolations.join('; ')}`,
+        );
+        assert.equal(
+          pageErrors.length,
+          0,
+          `Lỗi JS chưa bắt tại ${route.path} (${vp.width}): ${pageErrors.join('; ')}`,
+        );
+        assert.equal(
+          consoleErrors.length,
+          0,
+          `Lỗi console tại ${route.path} (${vp.width}): ${consoleErrors.join('; ')}`,
+        );
+
+        if (vp.width === 1280 && (route.path === '/' || route.path === '/games/')) {
+          const ldItems = await page.evaluate(() =>
+            Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(
+              (el) => el.textContent || '',
+            ),
+          );
+          assert.ok(ldItems.length >= 1, `Thiếu JSON-LD trên ${route.path}`);
+          for (const raw of ldItems) {
+            const parsed = JSON.parse(raw);
+            assert.equal(
+              parsed['@context'],
+              'https://schema.org',
+              `JSON-LD @context không hợp lệ trên ${route.path}`,
+            );
+          }
+        }
 
         if (route.path === '/' && (vp.width === 1280 || vp.width === 390)) {
           await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
@@ -326,32 +485,48 @@ async function checkBrowser(baseUrl) {
             };
           });
           assert.ok(!headerCheck.hasHide, `Header không được gắn .hide khi cuộn (${vp.width})`);
-          assert.ok(headerCheck.top >= -1 && headerCheck.bottom >= 40, `Header bị ẩn khỏi màn hình khi cuộn (${vp.width}): top=${headerCheck.top}, bottom=${headerCheck.bottom}`);
+          assert.ok(
+            headerCheck.top >= -1 && headerCheck.bottom >= 40,
+            `Header bị ẩn khỏi màn hình khi cuộn (${vp.width}): top=${headerCheck.top}, bottom=${headerCheck.bottom}`,
+          );
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         }
 
         if (route.path === '/' && vp.width === 1280) {
           const imgsOk = await page.evaluate(() => {
-            const imgs = Array.from(document.querySelectorAll('.project-thumb img'));
-            return imgs.length === 6 && imgs.every((img) => {
-              img.loading = 'eager';
-              return img.complete ? img.naturalWidth > 0 : true;
-            });
+            const imgs = /** @type {HTMLImageElement[]} */ (
+              Array.from(document.querySelectorAll('.project-thumb img'))
+            );
+            return (
+              imgs.length === 6 &&
+              imgs.every((img) => {
+                img.loading = 'eager';
+                return img.complete ? img.naturalWidth > 0 : true;
+              })
+            );
           });
           assert.ok(imgsOk, 'Trang chủ phải có đủ 6 ảnh thu nhỏ dự án hợp lệ');
-          await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+          await page.evaluate(() =>
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+          );
           await page.waitForTimeout(650);
           const layoutCheck = await page.evaluate(() => {
-            const loaded = Array.from(document.querySelectorAll('.project-thumb img')).filter((i) => i.naturalWidth > 0).length;
+            const loaded = /** @type {HTMLImageElement[]} */ (
+              Array.from(document.querySelectorAll('.project-thumb img'))
+            ).filter((i) => i.naturalWidth > 0).length;
             const wide = document.querySelector('.project-card.wide').getBoundingClientRect();
             const med = document.querySelector('.project-card.medium').getBoundingClientRect();
-            const skillRects = Array.from(document.querySelectorAll('.skills-list .skill-row')).map((el) => el.getBoundingClientRect());
-            const horizTransforms = Array.from(document.querySelectorAll('.project-card, .skill-row')).map((el) => {
-              const tf = getComputedStyle(el).transform;
-              if (!tf || tf === 'none') return 0;
-              const m = new DOMMatrixReadOnly(tf);
-              return Math.abs(m.m41);
-            });
+            const skillRects = Array.from(document.querySelectorAll('.skills-list .skill-row')).map((el) =>
+              el.getBoundingClientRect(),
+            );
+            const horizTransforms = Array.from(document.querySelectorAll('.project-card, .skill-row')).map(
+              (el) => {
+                const tf = getComputedStyle(el).transform;
+                if (!tf || tf === 'none') return 0;
+                const m = new DOMMatrixReadOnly(tf);
+                return Math.abs(m.m41);
+              },
+            );
             return {
               loaded,
               wideW: wide.width,
@@ -362,20 +537,32 @@ async function checkBrowser(baseUrl) {
             };
           });
           assert.equal(layoutCheck.loaded, 6, 'Cả 6 ảnh dự án phải tải thành công');
-          assert.ok(Math.abs(layoutCheck.wideW - layoutCheck.medW) <= 2, `2 thẻ dự án hàng 2 bị lệch độ rộng: ${layoutCheck.wideW} vs ${layoutCheck.medW}`);
-          assert.ok(Math.max(...layoutCheck.skillTops) - Math.min(...layoutCheck.skillTops) <= 2, `3 ô kỹ năng không thẳng hàng ngang: ${layoutCheck.skillTops.join(', ')}`);
-          assert.ok(Math.max(...layoutCheck.skillWidths) - Math.min(...layoutCheck.skillWidths) <= 2, `3 ô kỹ năng không đều độ rộng: ${layoutCheck.skillWidths.join(', ')}`);
-          assert.ok(layoutCheck.maxHorizOffset <= 1, `Thẻ dự án/kỹ năng bị dịch ngang bất thường: ${layoutCheck.maxHorizOffset}px`);
+          assert.ok(
+            Math.abs(layoutCheck.wideW - layoutCheck.medW) <= 2,
+            `2 thẻ dự án hàng 2 bị lệch độ rộng: ${layoutCheck.wideW} vs ${layoutCheck.medW}`,
+          );
+          assert.ok(
+            Math.max(...layoutCheck.skillTops) - Math.min(...layoutCheck.skillTops) <= 2,
+            `3 ô kỹ năng không thẳng hàng ngang: ${layoutCheck.skillTops.join(', ')}`,
+          );
+          assert.ok(
+            Math.max(...layoutCheck.skillWidths) - Math.min(...layoutCheck.skillWidths) <= 2,
+            `3 ô kỹ năng không đều độ rộng: ${layoutCheck.skillWidths.join(', ')}`,
+          );
+          assert.ok(
+            layoutCheck.maxHorizOffset <= 1,
+            `Thẻ dự án/kỹ năng bị dịch ngang bất thường: ${layoutCheck.maxHorizOffset}px`,
+          );
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
           await page.click('.btn-detail');
           await page.waitForSelector('#case-backdrop:not([hidden])');
           await page.waitForFunction(() => {
-            const img = document.getElementById('case-img');
+            const img = /** @type {HTMLImageElement | null} */ (document.getElementById('case-img'));
             return Boolean(img && img.complete && img.naturalWidth > 0);
           });
           const modalCheck = await page.evaluate(() => {
-            const img = document.getElementById('case-img');
+            const img = /** @type {HTMLImageElement | null} */ (document.getElementById('case-img'));
             const rect = img ? img.getBoundingClientRect() : { width: 0, height: 0 };
             return {
               hasFocus: document.getElementById('case-modal').contains(document.activeElement),
@@ -386,7 +573,10 @@ async function checkBrowser(baseUrl) {
           });
           assert.ok(modalCheck.hasFocus, 'Case Study modal phải nhận focus');
           assert.ok(modalCheck.imgOk, `Ảnh Case Study chưa tải được (${modalCheck.imgSrc})`);
-          assert.ok(modalCheck.imgH > 150, `Ảnh Case Study bị co chiều cao bất thường (${modalCheck.imgH}px)`);
+          assert.ok(
+            modalCheck.imgH > 150,
+            `Ảnh Case Study bị co chiều cao bất thường (${modalCheck.imgH}px)`,
+          );
           await page.keyboard.press('Escape');
           await page.waitForSelector('#case-backdrop', { state: 'hidden' });
         }
@@ -398,12 +588,18 @@ async function checkBrowser(baseUrl) {
       await page.close();
     }
 
-    // Kiểm tra chi tiết /games/ trên điện thoại 390×844 và 320×568
-    for (const gVp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+    // Kiểm tra chi tiết /games/ trên điện thoại 390×844 (đủ 8/8 game) và 320×568
+    for (const gVp of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
       const gPage = await strictCtx.newPage();
       await gPage.setViewportSize(gVp);
       await gPage.goto(baseUrl + '/games/', { waitUntil: 'networkidle' });
-      const gameIds = gVp.width === 390 ? ['blocks', 'miner', 'pairs', '2048', 'dino'] : ['dino'];
+      const gameIds =
+        gVp.width === 390
+          ? ['2048', 'flappy', 'snake', 'dino', 'blocks', 'bricks', 'miner', 'pairs']
+          : ['dino'];
       for (const id of gameIds) {
         await gPage.click(`#card-${id}`);
         await gPage.waitForSelector(`#game-modal-backdrop:not([hidden])`);
@@ -413,7 +609,15 @@ async function checkBrowser(baseUrl) {
           const panel = document.getElementById('game-panel');
           const utils = Array.from(document.querySelectorAll('.game-util-btn')).map((b) => {
             const r = b.getBoundingClientRect();
-            return { id: b.id, left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+            return {
+              id: b.id,
+              left: r.left,
+              right: r.right,
+              top: r.top,
+              bottom: r.bottom,
+              width: r.width,
+              height: r.height,
+            };
           });
           return {
             scrollH: panel.scrollHeight,
@@ -423,12 +627,21 @@ async function checkBrowser(baseUrl) {
             utils,
           };
         });
-        assert.ok(metrics.scrollH <= metrics.clientH + 2, `Modal #${id} trên ${gVp.width}×${gVp.height} bị tràn dọc: ${metrics.scrollH} > ${metrics.clientH}`);
-        assert.ok(metrics.scrollW <= metrics.clientW + 1, `Modal #${id} trên ${gVp.width}×${gVp.height} bị tràn ngang: ${metrics.scrollW} > ${metrics.clientW}`);
+        assert.ok(
+          metrics.scrollH <= metrics.clientH + 2,
+          `Modal #${id} trên ${gVp.width}×${gVp.height} bị tràn dọc: ${metrics.scrollH} > ${metrics.clientH}`,
+        );
+        assert.ok(
+          metrics.scrollW <= metrics.clientW + 1,
+          `Modal #${id} trên ${gVp.width}×${gVp.height} bị tràn ngang: ${metrics.scrollW} > ${metrics.clientW}`,
+        );
         assert.equal(metrics.utils.length, 4, 'Thiếu nút tiện ích trong game modal');
         for (let i = 0; i < metrics.utils.length; i++) {
           const u = metrics.utils[i];
-          assert.ok(u.width >= 44 && u.height >= 44, `Nút #${u.id} trên điện thoại nhỏ hơn 44px (${u.width}×${u.height})`);
+          assert.ok(
+            u.width >= 44 && u.height >= 44,
+            `Nút #${u.id} trên điện thoại nhỏ hơn 44px (${u.width}×${u.height})`,
+          );
           for (let j = i + 1; j < metrics.utils.length; j++) {
             assert.ok(!rectsOverlap(u, metrics.utils[j]), `Nút #${u.id} chồng lên #${metrics.utils[j].id}`);
           }
@@ -437,7 +650,11 @@ async function checkBrowser(baseUrl) {
         if (id === '2048') {
           const beforeSound = await gPage.getAttribute('#btn-sound', 'aria-pressed');
           await gPage.click('#btn-sound');
-          assert.notEqual(await gPage.getAttribute('#btn-sound', 'aria-pressed'), beforeSound, 'Nút âm thanh không đổi trạng thái');
+          assert.notEqual(
+            await gPage.getAttribute('#btn-sound', 'aria-pressed'),
+            beforeSound,
+            'Nút âm thanh không đổi trạng thái',
+          );
           await gPage.click('#btn-sound');
 
           await gPage.keyboard.press('?');
@@ -446,7 +663,11 @@ async function checkBrowser(baseUrl) {
           assert.ok(rowsCount >= 5, 'Bảng phím tắt phải liệt kê đầy đủ phím game + toàn cục');
           await gPage.keyboard.press('Escape');
           await gPage.waitForSelector('#game-shortcuts-overlay', { state: 'hidden' });
-          assert.equal(await gPage.getAttribute('#game-modal-backdrop', 'hidden'), null, 'Escape đầu tiên chỉ được đóng bảng phím tắt');
+          assert.equal(
+            await gPage.getAttribute('#game-modal-backdrop', 'hidden'),
+            null,
+            'Escape đầu tiên chỉ được đóng bảng phím tắt',
+          );
         }
 
         if (id === 'dino') {
@@ -472,9 +693,18 @@ async function checkBrowser(baseUrl) {
               cBottom: cr.bottom,
             };
           });
-          assert.ok(pauseBounds.cTop >= pauseBounds.pTop - 1 && pauseBounds.cBottom <= pauseBounds.pBottom + 1, `Overlay tạm dừng dino (${gVp.width}) bị cắt/lệch khỏi khung modal`);
-          assert.ok(pauseBounds.panelScrollH <= pauseBounds.panelClientH + 2, `Modal dino khi hiện overlay (${gVp.width}) bị tràn dọc`);
-          assert.ok(pauseBounds.overlayScrollH <= pauseBounds.overlayClientH + 2, `Overlay tạm dừng dino (${gVp.width}) bị cuộn`);
+          assert.ok(
+            pauseBounds.cTop >= pauseBounds.pTop - 1 && pauseBounds.cBottom <= pauseBounds.pBottom + 1,
+            `Overlay tạm dừng dino (${gVp.width}) bị cắt/lệch khỏi khung modal`,
+          );
+          assert.ok(
+            pauseBounds.panelScrollH <= pauseBounds.panelClientH + 2,
+            `Modal dino khi hiện overlay (${gVp.width}) bị tràn dọc`,
+          );
+          assert.ok(
+            pauseBounds.overlayScrollH <= pauseBounds.overlayClientH + 2,
+            `Overlay tạm dừng dino (${gVp.width}) bị cuộn`,
+          );
 
           await gPage.keyboard.press('?');
           await gPage.waitForSelector('#game-shortcuts-overlay:not([hidden])');
@@ -494,8 +724,14 @@ async function checkBrowser(baseUrl) {
               cBottom: cr.bottom,
             };
           });
-          assert.ok(scBounds.cTop >= scBounds.pTop - 1 && scBounds.cBottom <= scBounds.pBottom + 1, `Bảng phím tắt dino (${gVp.width}) bị cắt khỏi modal`);
-          assert.ok(scBounds.panelScrollH <= scBounds.panelClientH + 2, `Modal dino khi mở phím tắt (${gVp.width}) bị tràn dọc`);
+          assert.ok(
+            scBounds.cTop >= scBounds.pTop - 1 && scBounds.cBottom <= scBounds.pBottom + 1,
+            `Bảng phím tắt dino (${gVp.width}) bị cắt khỏi modal`,
+          );
+          assert.ok(
+            scBounds.panelScrollH <= scBounds.panelClientH + 2,
+            `Modal dino khi mở phím tắt (${gVp.width}) bị tràn dọc`,
+          );
           await gPage.keyboard.press('Escape');
           await gPage.waitForSelector('#game-shortcuts-overlay', { state: 'hidden' });
         }
@@ -515,14 +751,17 @@ async function checkBrowser(baseUrl) {
     await swPage.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
-    await swPage.waitForFunction(async () => {
-      const keys = await caches.keys();
-      const k = keys.find((x) => x.startsWith('pd-static-'));
-      if (!k) return false;
-      const c = await caches.open(k);
-      const list = await c.keys();
-      return list.length >= 10;
-    }, { timeout: 10000 });
+    await swPage.waitForFunction(
+      async () => {
+        const keys = await caches.keys();
+        const k = keys.find((x) => x.startsWith('pd-static-'));
+        if (!k) return false;
+        const c = await caches.open(k);
+        const list = await c.keys();
+        return list.length >= 10;
+      },
+      { timeout: 10000 },
+    );
 
     await strictCtx.setOffline(true);
     await swPage.reload({ waitUntil: 'domcontentloaded' });
@@ -533,7 +772,11 @@ async function checkBrowser(baseUrl) {
       visibleMain: Boolean(document.querySelector('main') && document.querySelector('main').offsetHeight > 0),
     }));
     assert.ok(homeOffline.visibleMain, 'Trang chủ không hiển thị khi ngoại tuyến');
-    assert.equal(homeOffline.bg, 'rgb(5, 5, 7)', `Trang chủ ngoại tuyến thiếu CSS nền đen (${homeOffline.bg})`);
+    assert.equal(
+      homeOffline.bg,
+      'rgb(5, 5, 7)',
+      `Trang chủ ngoại tuyến thiếu CSS nền đen (${homeOffline.bg})`,
+    );
 
     await swPage.goto(baseUrl + '/games/', { waitUntil: 'domcontentloaded' });
     await swPage.waitForTimeout(250);
@@ -546,8 +789,65 @@ async function checkBrowser(baseUrl) {
     await swPage.close();
     await strictCtx.close();
 
-    // Kiểm tra avatar tài khoản Google trên /chitieu/ (desktop) và /taisanvang/ (mobile) dưới CSP thật
+    // Kiểm tra avatar, tương tác CRUD (/chitieu/ & /taisanvang/), moveDoc, moneyInput & hộp thoại <dialog> dưới CSP thật
     const avatarBytes = fs.readFileSync(path.join(root, 'assets/avatar.webp'));
+    const MOCK_FIREBASE_JS = `(() => {
+  const store = { chitieu: {}, tietkiem: {}, vang: {} };
+  const watchers = [];
+  const notify = (col) => {
+    const rows = Object.entries(store[col] || {}).map(([id, data]) => ({ ...data, id }));
+    for (const w of watchers) if (w.col === col) w.cb(rows);
+  };
+  window.__PDTestLog = { moveCalls: [] };
+  window.PDCloud = {
+    onUser: (cb) => {
+      const t = setTimeout(() => cb({
+        email: 'phanduc.2915@gmail.com',
+        displayName: 'Phan Văn Đức',
+        photoURL: 'https://lh3.googleusercontent.com/a/ci-avatar-test',
+      }), 20);
+      return () => clearTimeout(t);
+    },
+    signIn: async () => {},
+    signOut: async () => {},
+    watch: (col, cb) => {
+      const entry = { col, cb };
+      watchers.push(entry);
+      queueMicrotask(() => notify(col));
+      return () => {
+        const idx = watchers.indexOf(entry);
+        if (idx >= 0) watchers.splice(idx, 1);
+      };
+    },
+    put: async (col, id, data) => {
+      store[col] = store[col] || {};
+      store[col][id] = { ...data };
+      notify(col);
+    },
+    remove: async (col, id) => {
+      if (store[col]) delete store[col][id];
+      notify(col);
+    },
+    moveDoc: async (col, oldId, newId, data) => {
+      window.__PDTestLog.moveCalls.push({ col, oldId, newId });
+      store[col] = store[col] || {};
+      if (oldId && oldId !== newId) delete store[col][oldId];
+      store[col][newId] = { ...data };
+      notify(col);
+    },
+    putMany: async (col, items) => {
+      store[col] = store[col] || {};
+      for (const it of items) store[col][it.id] = { ...it.data };
+      notify(col);
+    },
+    replaceAll: async (col, items) => {
+      store[col] = {};
+      for (const it of items) store[col][it.id] = { ...it.data };
+      notify(col);
+    },
+  };
+})();`;
+
     const avCtx = await browser.newContext({ bypassCSP: false });
     await avCtx.route('https://lh3.googleusercontent.com/**', (route) => {
       route.fulfill({ status: 200, contentType: 'image/webp', body: avatarBytes });
@@ -556,71 +856,186 @@ async function checkBrowser(baseUrl) {
       route.fulfill({
         status: 200,
         contentType: 'application/javascript; charset=utf-8',
-        body: `window.PDCloud = { onUser: (cb) => setTimeout(() => cb({ email: 'phanduc.2915@gmail.com', displayName: 'Phan Văn Đức', photoURL: 'https://lh3.googleusercontent.com/a/ci-avatar-test' }), 30), signIn: async () => {}, signOut: async () => {}, watch: () => () => {}, put: async () => {}, remove: async () => {}, putMany: async () => {}, replaceAll: async () => {} };`,
+        body: MOCK_FIREBASE_JS,
       });
     });
+
     const avDesk = await avCtx.newPage();
     await avDesk.setViewportSize({ width: 1280, height: 800 });
     const avCsp = [];
+    const avDeskErrors = [];
+    avDesk.on('pageerror', (err) => avDeskErrors.push(String(err)));
     await avDesk.addInitScript(() => {
       window.__avCsp = [];
       document.addEventListener('securitypolicyviolation', (e) => window.__avCsp.push(e.violatedDirective));
     });
     await avDesk.goto(baseUrl + '/chitieu/', { waitUntil: 'domcontentloaded' });
+    await avDesk.waitForFunction(
+      () => {
+        const i = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('.auth-photo img.avatar-img')
+        );
+        return Boolean(i && i.complete && i.naturalWidth > 0);
+      },
+      { timeout: 10000 },
+    );
+    await avDesk.waitForSelector('#content:not([hidden])');
+
+    // Kiểm tra moneyInput giữ con trỏ chính xác khi chèn chữ số ở giữa
+    await avDesk.click('#f-cash');
+    await avDesk.keyboard.type('1000000');
+    await avDesk.keyboard.press('Home');
+    await avDesk.keyboard.press('ArrowRight');
+    await avDesk.keyboard.press('ArrowRight');
+    await avDesk.keyboard.type('5');
+    const cursorState = await avDesk.evaluate(() => {
+      const inp = /** @type {HTMLInputElement} */ (document.getElementById('f-cash'));
+      return { value: inp.value, start: inp.selectionStart, end: inp.selectionEnd };
+    });
+    assert.deepEqual(
+      cursorState,
+      { value: '15.000.000', start: 2, end: 2 },
+      'moneyInput phải giữ đúng vị trí con trỏ khi chèn giữa chuỗi',
+    );
+
+    // Kiểm tra CRUD /chitieu/: Thêm -> Sửa đổi ngày (moveDoc) -> Xoá qua <dialog>
+    await avDesk.fill('#f-date', '2026-05-01');
+    await avDesk.fill('#f-cash', '500000');
+    await avDesk.fill('#f-bank', '1500000');
+    await avDesk.click('#f-submit');
+    await avDesk.waitForFunction(() =>
+      (document.getElementById('tbody')?.textContent || '').includes('01/05/2026'),
+    );
+
+    await avDesk.click('#tbody button[data-a="edit"][data-d="2026-05-01"]');
+    assert.equal(await avDesk.inputValue('#f-date'), '2026-05-01');
+    await avDesk.fill('#f-date', '2026-05-02');
+    await avDesk.click('#f-submit');
     await avDesk.waitForFunction(() => {
-      const i = document.querySelector('.auth-photo img.avatar-img');
-      return Boolean(i && i.complete && i.naturalWidth > 0);
-    }, { timeout: 10000 });
-    avCsp.push(...await avDesk.evaluate(() => window.__avCsp || []));
-    assert.equal(avCsp.length, 0, `CSP chặn ảnh avatar Google: ${avCsp.join(', ')}`);
+      const text = document.getElementById('tbody')?.textContent || '';
+      return text.includes('02/05/2026') && !text.includes('01/05/2026');
+    });
+    const moveCalls = await avDesk.evaluate(() => window['__PDTestLog']?.moveCalls || []);
+    assert.deepEqual(
+      moveCalls,
+      [{ col: 'chitieu', oldId: '2026-05-01', newId: '2026-05-02' }],
+      'Sửa đổi ngày /chitieu/ phải gọi PDCloud.moveDoc',
+    );
+
+    await avDesk.click('#tbody button[data-a="del"][data-d="2026-05-02"]');
+    await avDesk.waitForSelector('dialog.confirm-dialog[open]');
+    const dlgModalOk = await avDesk.evaluate(() => {
+      const dlg = /** @type {HTMLDialogElement | null} */ (document.querySelector('dialog.confirm-dialog'));
+      return Boolean(dlg && dlg.open && dlg.matches(':modal'));
+    });
+    assert.ok(dlgModalOk, 'Hộp thoại xác nhận phải dùng native <dialog>.showModal()');
+    await avDesk.click('dialog.confirm-dialog button[value="confirm"]');
+    await avDesk.waitForSelector('dialog.confirm-dialog', { state: 'hidden' });
+    await avDesk.waitForFunction(
+      () => !(document.getElementById('tbody')?.textContent || '').includes('02/05/2026'),
+    );
+
+    avCsp.push(...(await avDesk.evaluate(() => window.__avCsp || [])));
+    assert.equal(avCsp.length, 0, `CSP chặn tài nguyên trên /chitieu/: ${avCsp.join(', ')}`);
+    assert.equal(avDeskErrors.length, 0, `Lỗi JS trên /chitieu/ tương tác: ${avDeskErrors.join('; ')}`);
     await avDesk.close();
 
     const avMob = await avCtx.newPage();
     await avMob.setViewportSize({ width: 390, height: 844 });
     await avMob.goto(baseUrl + '/taisanvang/', { waitUntil: 'domcontentloaded' });
-    await avMob.waitForFunction(() => {
-      const i = document.querySelector('button.avatar img.avatar-img');
-      return Boolean(i && i.complete && i.naturalWidth > 0);
-    }, { timeout: 10000 });
+    await avMob.waitForFunction(
+      () => {
+        const i = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('button.avatar img.avatar-img')
+        );
+        return Boolean(i && i.complete && i.naturalWidth > 0);
+      },
+      { timeout: 10000 },
+    );
     await avMob.click('button.avatar');
     await avMob.waitForSelector('#auth-bar.open');
     assert.equal(await avMob.getAttribute('button.avatar', 'aria-expanded'), 'true');
     await avMob.keyboard.press('Escape');
     assert.equal(await avMob.getAttribute('button.avatar', 'aria-expanded'), 'false');
     await avMob.close();
+
+    // Kiểm tra /taisanvang/ khi API SJC trả 502 + nhập giá thủ công + thêm/xoá lần mua qua <dialog>
+    const goldPage = await avCtx.newPage();
+    await goldPage.setViewportSize({ width: 1280, height: 800 });
+    const goldErrors = [];
+    goldPage.on('pageerror', (err) => goldErrors.push(String(err)));
+    await goldPage.route('**/api/sjc/**', (route) => {
+      route.fulfill({
+        status: 502,
+        contentType: 'application/json; charset=utf-8',
+        body: JSON.stringify({ error: 'SJC lỗi' }),
+      });
+    });
+    await goldPage.goto(baseUrl + '/taisanvang/', { waitUntil: 'domcontentloaded' });
+    await goldPage.waitForSelector('#content:not([hidden])');
+    await goldPage.waitForSelector('#sjc-err:not([hidden])');
+    await goldPage.fill('#pl-manual', '85000000');
+    await goldPage.fill('#f-date', '2026-05-01');
+    await goldPage.fill('#f-qty', '1,5');
+    await goldPage.fill('#f-price', '8000000');
+    await goldPage.click('#f-submit');
+    await goldPage.waitForFunction(() =>
+      (document.getElementById('lots-body')?.textContent || '').includes('01/05/2026'),
+    );
+    await goldPage.waitForFunction(() => {
+      const sub = document.getElementById('pl-sub')?.textContent || '';
+      const plBody = document.getElementById('pl-body')?.textContent || '';
+      return sub.includes('85.000.000') && plBody.includes('01/05/2026');
+    });
+    await goldPage.click('#lots-body button[data-a="del"]');
+    await goldPage.waitForSelector('dialog.confirm-dialog[open]');
+    await goldPage.click('dialog.confirm-dialog button[value="confirm"]');
+    await goldPage.waitForSelector('dialog.confirm-dialog', { state: 'hidden' });
+    await goldPage.waitForFunction(
+      () => !(document.getElementById('lots-body')?.textContent || '').includes('01/05/2026'),
+    );
+    assert.equal(goldErrors.length, 0, `Lỗi JS trên /taisanvang/ fallback 502: ${goldErrors.join('; ')}`);
+    await goldPage.close();
     await avCtx.close();
 
     // 2. Ngữ cảnh audit axe-core WCAG 2.1 AA (bypassCSP để nạp axe.min.js sạch)
     const axeCtx = await browser.newContext({ bypassCSP: true });
-    for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    for (const vp of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
       const page = await axeCtx.newPage();
       await page.setViewportSize(vp);
       for (const route of ['/', '/games/', '/chitieu/', '/taisanvang/', '/khong-ton-tai-404']) {
         await page.goto(baseUrl + route, { waitUntil: 'domcontentloaded' });
         await page.waitForTimeout(250);
         await page.addScriptTag({ content: axeSource });
-        const result = await page.evaluate(() => window.axe.run({
-          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-        }));
+        const result = await page.evaluate(() =>
+          window.axe.run({
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+          }),
+        );
         assert.equal(
           result.violations.length,
           0,
           `Vi phạm axe WCAG 2.1 AA tại ${route} (${vp.width}): ` +
-            result.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')
+            result.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
         );
 
         if (route === '/games/') {
           await page.click('#card-2048');
           await page.waitForSelector('#game-modal-backdrop:not([hidden]) .m2048-board');
           await page.waitForTimeout(250);
-          const modalRes = await page.evaluate(() => window.axe.run({
-            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-          }));
+          const modalRes = await page.evaluate(() =>
+            window.axe.run({
+              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+            }),
+          );
           assert.equal(
             modalRes.violations.length,
             0,
             `Vi phạm axe WCAG 2.1 AA khi mở modal /games/#2048 (${vp.width}): ` +
-              modalRes.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')
+              modalRes.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
           );
           await page.keyboard.press('Escape');
           await page.waitForSelector('#game-modal-backdrop', { state: 'hidden' });
@@ -628,9 +1043,48 @@ async function checkBrowser(baseUrl) {
       }
       await page.close();
     }
+
+    // Kiểm tra WCAG 2.1 AA cho màn hình đã đăng nhập + hộp thoại <dialog class="confirm-dialog"> đang mở
+    const axeDlgPage = await axeCtx.newPage();
+    await axeDlgPage.setViewportSize({ width: 1280, height: 800 });
+    await axeDlgPage.route('https://lh3.googleusercontent.com/**', (route) => {
+      route.fulfill({ status: 200, contentType: 'image/webp', body: avatarBytes });
+    });
+    await axeDlgPage.route('**/_a/app/firebase.*.js', (route) => {
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript; charset=utf-8',
+        body: MOCK_FIREBASE_JS,
+      });
+    });
+    await axeDlgPage.goto(baseUrl + '/chitieu/', { waitUntil: 'domcontentloaded' });
+    await axeDlgPage.waitForSelector('#content:not([hidden])');
+    await axeDlgPage.fill('#f-date', '2026-05-01');
+    await axeDlgPage.fill('#f-cash', '500000');
+    await axeDlgPage.fill('#f-bank', '1500000');
+    await axeDlgPage.click('#f-submit');
+    await axeDlgPage.waitForSelector('#tbody button[data-a="del"][data-d="2026-05-01"]');
+    await axeDlgPage.click('#tbody button[data-a="del"][data-d="2026-05-01"]');
+    await axeDlgPage.waitForSelector('dialog.confirm-dialog[open]');
+    await axeDlgPage.addScriptTag({ content: axeSource });
+    const dlgAxeRes = await axeDlgPage.evaluate(() =>
+      window.axe.run({
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      }),
+    );
+    assert.equal(
+      dlgAxeRes.violations.length,
+      0,
+      'Vi phạm axe WCAG 2.1 AA trên /chitieu/ + <dialog class="confirm-dialog">: ' +
+        dlgAxeRes.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
+    );
+    await axeDlgPage.click('dialog.confirm-dialog button[value="cancel"]');
+    await axeDlgPage.close();
     await axeCtx.close();
 
-    console.log('✓ Kiểm tra trình duyệt: 0 lỗi tràn ngang, 0 lỗi CSP/JS, axe WCAG 2.1 AA đạt 100%, /games/ mobile 0 cuộn dọc, PWA offline hoạt động');
+    console.log(
+      '✓ Kiểm tra trình duyệt: 0 lỗi tràn ngang, 0 lỗi CSP/JS, axe WCAG 2.1 AA đạt 100%, CRUD/moveDoc/dialog, 8/8 /games/ mobile 0 cuộn dọc, PWA offline hoạt động',
+    );
   } finally {
     await browser.close();
   }

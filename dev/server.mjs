@@ -2,11 +2,14 @@
 //   node dev/server.mjs            -> gọi SJC thật
 //   node dev/server.mjs --mock     -> dùng dev/sample-data.json thay cho SJC (chạy offline)
 //   DIST=1 RATE_LIMIT_MAX=5 PORT=3000 node dev/server.mjs --mock
-import http from 'node:http';
+
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build as esbuild } from 'esbuild';
 import { checkRateLimit } from '../functions/_lib/ratelimit.js';
+import { API_SEC_HEADERS } from '../functions/_lib/sjc.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
@@ -14,26 +17,62 @@ const rateLimitMax = Number(process.env.RATE_LIMIT_MAX) || 30;
 // DIST=1: phục vụ bản đã build trong dist/ (để thử bản nén) thay vì file gốc.
 const web = process.env.DIST ? path.join(root, 'dist') : root;
 
+let firebaseDevCache = { mtimeMs: -1, code: '' };
+async function getDevFirebaseBundle() {
+  const entry = path.join(root, 'app/firebase.js');
+  const mtimeMs = fs.statSync(entry).mtimeMs;
+  if (firebaseDevCache.mtimeMs === mtimeMs && firebaseDevCache.code) {
+    return firebaseDevCache.code;
+  }
+  const result = await esbuild({
+    entryPoints: [entry],
+    bundle: true,
+    format: 'esm',
+    target: 'es2020',
+    charset: 'utf8',
+    write: false,
+  });
+  firebaseDevCache = { mtimeMs, code: result.outputFiles[0].text };
+  return firebaseDevCache.code;
+}
+
 if (process.argv.includes('--mock')) {
   const sample = JSON.parse(fs.readFileSync(path.join(root, 'dev/sample-data.json'), 'utf8'));
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (!String(url).includes('sjc.com.vn')) return realFetch(url, init);
     const method = new URLSearchParams(init.body).get('method');
-    const body = method === 'GetCurrentGoldPrices'
-      ? { success: true, latestDate: sample.current.updatedAt, data: sample.current.items.map((i) => ({ Id: i.id, TypeName: i.name, BranchName: i.branch, BuyValue: i.buy, SellValue: i.sell })) }
-      : { success: true, data: sample.history.points.map((p) => ({ Id: sample.history.id, TypeName: sample.history.name, BranchName: sample.history.branch, BuyValue: p.buy, SellValue: p.sell, GroupDate: `/Date(${p.t})/` })) };
-    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const body =
+      method === 'GetCurrentGoldPrices'
+        ? {
+            success: true,
+            latestDate: sample.current.updatedAt,
+            data: sample.current.items.map((i) => ({
+              Id: i.id,
+              TypeName: i.name,
+              BranchName: i.branch,
+              BuyValue: i.buy,
+              SellValue: i.sell,
+            })),
+          }
+        : {
+            success: true,
+            data: sample.history.points.map((p) => ({
+              Id: sample.history.id,
+              TypeName: sample.history.name,
+              BranchName: sample.history.branch,
+              BuyValue: p.buy,
+              SellValue: p.sell,
+              GroupDate: `/Date(${p.t})/`,
+            })),
+          };
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
   };
   console.log('Chế độ --mock: dùng dev/sample-data.json thay cho SJC');
 }
-
-const API_SEC_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-};
 
 function parseHeadersRules(headersFilePath) {
   if (!fs.existsSync(headersFilePath)) return [];
@@ -103,8 +142,8 @@ function headersForPath(rules, pathname, defaultHeaders = {}) {
 const headerRules = parseHeadersRules(path.join(web, '_headers'));
 
 const routes = {
-  '/api/sjc/current': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/current.js'))),
-  '/api/sjc/history': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/history.js'))),
+  '/api/sjc/current': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/current.js')).href),
+  '/api/sjc/history': () => import(pathToFileURL(path.join(root, 'functions/api/sjc/history.js')).href),
 };
 
 const types = {
@@ -112,6 +151,7 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
@@ -141,11 +181,20 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     const handler = routes[url.pathname];
     if (!handler) {
-      res.writeHead(404, { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', ...API_SEC_HEADERS });
+      res.writeHead(404, {
+        'Cache-Control': 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+        ...API_SEC_HEADERS,
+      });
       return res.end(req.method === 'HEAD' ? undefined : 'Not Found');
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { Allow: 'GET, HEAD', 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', ...API_SEC_HEADERS });
+      res.writeHead(405, {
+        Allow: 'GET, HEAD',
+        'Cache-Control': 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+        ...API_SEC_HEADERS,
+      });
       return res.end('Method Not Allowed');
     }
     const reqHeaders = new Headers();
@@ -154,7 +203,12 @@ const server = http.createServer(async (req, res) => {
       else if (Array.isArray(v)) reqHeaders.set(k, v.join(', '));
     }
     const cfReq = new Request(url, { method: req.method, headers: reqHeaders });
-    const rl = await checkRateLimit(cfReq, { bucket: 'sjc', limit: rateLimitMax, windowSec: 60, trustProxy: true });
+    const rl = await checkRateLimit(cfReq, {
+      bucket: 'sjc',
+      limit: rateLimitMax,
+      windowSec: 60,
+      trustProxy: true,
+    });
     if (!rl.ok) {
       const body = JSON.stringify({ error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.' });
       res.writeHead(429, {
@@ -186,6 +240,13 @@ const server = http.createServer(async (req, res) => {
 
   if (rel === '/_headers' || rel.endsWith('/_headers')) {
     return sendNotFound(res, url.pathname, req.method);
+  }
+
+  if (!process.env.DIST && rel === '/app/firebase.js') {
+    const code = await getDevFirebaseBundle();
+    const outHeaders = headersForPath(headerRules, url.pathname, { 'Content-Type': types['.js'] });
+    res.writeHead(200, outHeaders);
+    return res.end(req.method === 'HEAD' ? undefined : code);
   }
 
   let file = path.join(web, rel);

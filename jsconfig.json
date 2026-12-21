@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "maxNodeModuleJsDepth": 0,
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "include": [
+    "app/**/*.js",
+    "functions/**/*.js",
+    "scripts/**/*.mjs",
+    "tests/**/*.mjs",
+    "dev/**/*.mjs",
+    "worker.js",
+    "types/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "app/vendor"]
+}
