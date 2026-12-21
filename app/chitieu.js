@@ -68,15 +68,24 @@
         });
     }
 
+    /** Ô tiền mặt có sẵn .000₫ nên giá trị nhập là nghìn đồng -> nhân 1000 để ra đồng */
+    function parseCash() {
+        var v = PD.parseMoney(el.cash.value);
+        return isNaN(v) ? NaN : v * 1000;
+    }
+    function setCash(amount) {
+        el.cash.value = isFinite(amount) ? PD.vnd(Math.round(amount / 1000)) : '';
+    }
+
     /* ---------- Form ---------- */
     function previewTotal() {
-        var cash = PD.parseMoney(el.cash.value), bank = PD.parseMoney(el.bank.value);
-        cash = isNaN(cash) ? 0 : cash; bank = isNaN(bank) ? 0 : bank;
+        var rawCash = parseCash(), rawBank = PD.parseMoney(el.bank.value);
+        var cash = isNaN(rawCash) ? 0 : rawCash, bank = isNaN(rawBank) ? 0 : rawBank;
         var d = el.date.value, sav = PD.isDay(d) ? savingsAt(d) : 0;
         var total = cash + bank + sav;
         el.total.textContent = PD.vnd(total) + ' đ';
         // Chênh lệch so với lần nhập liền trước ngày đang chọn
-        if (isNaN(PD.parseMoney(el.cash.value)) && isNaN(PD.parseMoney(el.bank.value))) { el.diff.textContent = ''; return; }
+        if (isNaN(rawCash) && isNaN(rawBank)) { el.diff.textContent = ''; return; }
         var prev = null;
         rows().forEach(function (r) { if (PD.isDay(d) && r.date < d) prev = r; });
         var note = sav > 0 ? 'Đã gồm tiết kiệm ' + PD.vnd(sav) + ' đ. ' : '';
@@ -104,17 +113,18 @@
         var d = el.date.value, prev = null;
         rows().forEach(function (r) { if (!PD.isDay(d) || r.date < d) prev = r; });
         if (!prev) return say('Chưa có lần nhập nào trước ngày này.', true);
-        el.cash.value = PD.vnd(prev.cash); el.bank.value = PD.vnd(prev.bank); previewTotal();
+        setCash(prev.cash); el.bank.value = PD.vnd(prev.bank); previewTotal();
         say('Đã điền số của ngày ' + PD.fmtDay(prev.date) + '. Sửa lại rồi bấm Lưu.');
     });
     PD.moneyInput(el.cash, previewTotal);
+    if (el.cash.parentNode) el.cash.parentNode.addEventListener('click', function () { el.cash.focus(); });
     PD.moneyInput(el.bank, previewTotal);
     el.date.addEventListener('change', previewTotal);
 
     el.form.addEventListener('submit', function (e) {
         e.preventDefault();
         var date = el.date.value;
-        var cash = PD.parseMoney(el.cash.value), bank = PD.parseMoney(el.bank.value);
+        var cash = parseCash(), bank = PD.parseMoney(el.bank.value);
         if (!PD.isDay(date)) return say('Hãy chọn ngày.', true);
         if (date > PD.today()) return say('Không nhập được ngày ở tương lai.', true);
         if (isNaN(cash) && isNaN(bank)) return say('Nhập ít nhất một khoản tiền.', true);
@@ -151,7 +161,7 @@
             if (!r) return;
             editing = date;
             el.date.value = r.date;
-            el.cash.value = PD.vnd(r.cash); el.bank.value = PD.vnd(r.bank);
+            setCash(r.cash); el.bank.value = PD.vnd(r.bank);
             el.submit.textContent = 'Cập nhật';
             el.cancel.hidden = false;
             previewTotal();
