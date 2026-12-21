@@ -69,6 +69,13 @@ dialog.confirm-dialog::backdrop {
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
 }
+.confirm-dialog-meme {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    margin: 0 auto 2px;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+}
 .confirm-dialog-title {
     font-size: 1.15rem;
     font-weight: 800;

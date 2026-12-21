@@ -1,5 +1,6 @@
 // Quản lý các lớp phủ (Tạm dừng, Qua màn, Kết thúc, Phím tắt) và trạng thái nút tiện ích của /games/.
 
+import { MEMES } from '../lib/memes.js';
 import { isHapticEnabled, isSoundEnabled, playClick } from './sound.js';
 
 export const GLOBAL_SHORTCUTS = Object.freeze([
@@ -13,6 +14,7 @@ export function createOverlayController({
   backdropEl,
   panelEl,
   overlayEl,
+  overlayMemeEl,
   overlayTitleEl,
   overlayScoreEl,
   overlayRecordEl,
@@ -33,6 +35,13 @@ export function createOverlayController({
 }) {
   let cssFullscreen = false;
   let pausedByShortcuts = false;
+
+  function setOverlayMeme(key) {
+    if (!(overlayMemeEl instanceof HTMLImageElement)) return;
+    const src = Object.hasOwn(MEMES, key) ? MEMES[key] : MEMES.slay;
+    if (overlayMemeEl.getAttribute('src') !== src) overlayMemeEl.src = src;
+    overlayMemeEl.hidden = false;
+  }
 
   function isShortcutsOpen() {
     return Boolean(shortcutsOverlayEl && !shortcutsOverlayEl.hidden);
@@ -102,6 +111,7 @@ export function createOverlayController({
   }
 
   function showPauseOverlay() {
+    setOverlayMeme('slay');
     overlayTitleEl.textContent = 'Tạm dừng';
     overlayScoreEl.hidden = true;
     overlayRecordEl.hidden = true;
@@ -117,6 +127,7 @@ export function createOverlayController({
     const { activeMeta, metricValue } = getContext();
     if (!activeMeta) return;
     const fmt = activeMeta.formatMetric;
+    setOverlayMeme('thumbUp');
     overlayTitleEl.textContent = `Hoàn thành Màn ${stage}!`;
     overlayScoreEl.textContent = `${activeMeta.metricLabel}: ${fmt(metricValue)}`;
     overlayScoreEl.hidden = false;
@@ -140,6 +151,7 @@ export function createOverlayController({
     const { activeMeta, metricValue, savedBest, hasNewRecord } = getContext();
     if (!activeMeta) return;
     const fmt = activeMeta.formatMetric;
+    setOverlayMeme(hasNewRecord ? 'metal' : won ? 'thumbUp' : 'judging');
     overlayTitleEl.textContent = won ? 'Chiến thắng!' : 'Kết thúc';
     overlayScoreEl.textContent = `${activeMeta.metricLabel}: ${fmt(metricValue)}`;
     overlayScoreEl.hidden = false;
@@ -238,6 +250,7 @@ export function createOverlayController({
   function resetOverlays() {
     pausedByShortcuts = false;
     overlayEl.hidden = true;
+    if (overlayMemeEl instanceof HTMLImageElement) overlayMemeEl.hidden = true;
     if (shortcutsOverlayEl) shortcutsOverlayEl.hidden = true;
   }
 

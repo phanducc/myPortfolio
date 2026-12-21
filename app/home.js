@@ -1,6 +1,7 @@
 // Trang chủ: điều hướng cuộn, lọc dự án, hộp thoại chi tiết dự án (Case Study) và hiệu ứng cuộn CSS/IntersectionObserver.
 
 import { CASE_STUDIES } from './data/projects.js';
+import { initMemeEasterEggs } from './lib/memes.js';
 
 const reduceMotion = Boolean(
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -283,3 +284,6 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
     window.addEventListener('scroll', revealRemainingAtBottom, { passive: true });
   }
 }
+
+// 6. Kích hoạt easter eggs meme mèo
+initMemeEasterEggs({ page: 'home' });

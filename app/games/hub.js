@@ -1,5 +1,6 @@
 // Bộ điều phối trang /games/: hiển thị bảng chọn 8 trò chơi, bật cửa sổ popup khi chọn game, quản lý vòng đời module, HUD và kỷ lục.
 
+import { initMemeEasterEggs } from '../lib/memes.js';
 import { CATALOG, findGameByHash, isBetterMetric } from './catalog.js';
 import { prefersReducedMotion } from './kit.js';
 import { createOverlayController } from './overlays.js';
@@ -47,6 +48,7 @@ const btnPause = /** @type {HTMLButtonElement} */ (document.getElementById('btn-
 const btnRestart = /** @type {HTMLButtonElement} */ (document.getElementById('btn-restart'));
 const btnClose = /** @type {HTMLButtonElement} */ (document.getElementById('btn-close-game'));
 const overlayEl = document.getElementById('game-overlay');
+const overlayMemeEl = document.getElementById('game-overlay-meme');
 const overlayTitleEl = document.getElementById('game-overlay-title');
 const overlayScoreEl = document.getElementById('game-overlay-score');
 const overlayRecordEl = document.getElementById('game-overlay-record');
@@ -123,6 +125,7 @@ const overlays = createOverlayController({
   backdropEl,
   panelEl,
   overlayEl,
+  overlayMemeEl,
   overlayTitleEl,
   overlayScoreEl,
   overlayRecordEl,
@@ -602,6 +605,7 @@ window.addEventListener('pagehide', () => {
 
 overlays.syncUtilButtons();
 refreshLauncherRecords(gridEl);
+initMemeEasterEggs({ page: 'games' });
 
 const initialMeta = findGameByHash(window.location.hash);
 if (initialMeta) {

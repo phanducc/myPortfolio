@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CASE_STUDIES } from '../app/data/projects.js';
 import { CATALOG } from '../app/games/catalog.js';
+import { MEMES } from '../app/lib/memes.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -90,5 +91,34 @@ test('sitemap.xml và PUBLIC trong build.mjs hợp lệ', () => {
   ]) {
     const pubMatch = buildSrc.match(/const PUBLIC\s*=\s*\[([\s\S]*?)\];/);
     assert.ok(pubMatch && !pubMatch[1].includes(forbidden), `PUBLIC không được chứa ${forbidden}`);
+  }
+});
+
+test('bộ 9 sticker meme mèo trong MEMES đều tồn tại trên đĩa và tối ưu WebP <= 30 KB', () => {
+  const entries = Object.entries(MEMES);
+  assert.equal(entries.length, 9, 'MEMES phải có đủ 9 sticker mèo');
+
+  const expectedKeys = [
+    'thumbUp',
+    'slay',
+    'pointing',
+    'judging',
+    'metal',
+    'chubby',
+    'hardworking',
+    'cool',
+    'questioning',
+  ];
+  assert.deepEqual(new Set(Object.keys(MEMES)), new Set(expectedKeys), 'Danh sách khoá MEMES bị lệch');
+
+  for (const [key, webPath] of entries) {
+    assert.ok(
+      webPath.startsWith('/assets/memes/') && webPath.endsWith('.webp'),
+      `Đường dẫn meme ${key} phải là /assets/memes/*.webp: ${webPath}`,
+    );
+    const diskPath = path.join(root, webPath.slice(1));
+    assert.ok(fs.existsSync(diskPath), `Thiếu ảnh meme trên đĩa: ${webPath}`);
+    const size = fs.statSync(diskPath).size;
+    assert.ok(size > 0 && size <= 30 * 1024, `Ảnh meme ${webPath} có kích thước bất thường: ${size} bytes`);
   }
 });
