@@ -1111,6 +1111,13 @@ async function checkBrowser(baseUrl) {
     await axeDlgPage.waitForSelector('#content:not([hidden])');
     const keptPrivacy = await axeDlgPage.evaluate(() => document.body.classList.contains('privacy-on'));
     assert.equal(keptPrivacy, true, 'Chế độ che số riêng tư không được lưu lại sau khi tải lại trang');
+    // Chờ hiệu ứng vào trang (.fx-in / rise opacity 0 -> 1) kết thúc để axe không báo sai lỗi tương phản
+    await axeDlgPage.evaluate(async () => {
+      const anims = document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming?.().iterations !== Number.POSITIVE_INFINITY);
+      await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+    });
     await axeDlgPage.addScriptTag({ content: axeSource });
     const privAxeRes = await axeDlgPage.evaluate(() =>
       window.axe.run({
