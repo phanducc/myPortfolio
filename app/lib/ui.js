@@ -99,10 +99,11 @@ function syncPrivacyButton() {
   const btn = document.getElementById('privacy-toggle');
   if (!btn) return;
   const on = document.body.classList.contains('privacy-on');
+  const label = on ? 'Hiện lại số tiền' : 'Che số riêng tư';
   btn.setAttribute('aria-pressed', String(on));
-  btn.setAttribute('aria-label', on ? 'Hiện lại số tiền' : 'Che số riêng tư');
-  btn.title = on ? 'Hiện lại số tiền' : 'Che số riêng tư';
-  btn.innerHTML = icon(on ? 'eyeoff' : 'eye');
+  btn.removeAttribute('aria-label');
+  btn.title = label;
+  btn.innerHTML = `${icon(on ? 'eyeoff' : 'eye')}<span>${label}</span>`;
 }
 
 export function setPrivacy(on) {
@@ -483,14 +484,19 @@ export function header(active) {
     `<nav class="app-tabs" aria-label="Ứng dụng">${tab('chitieu')}${tab('taisanvang')}</nav>` +
     '<div class="header-actions">' +
     `<button type="button" class="header-icon-btn" id="cmdk-open" aria-label="Mở bảng lệnh nhanh (Ctrl+K)" title="Lệnh nhanh (Ctrl+K)">${icon('search')}</button>` +
-    `<button type="button" class="header-icon-btn privacy-btn" id="privacy-toggle" aria-pressed="false" aria-label="Che số riêng tư" title="Che số riêng tư">${icon('eye')}</button>` +
     '<div id="auth-bar" class="auth-bar"></div></div></div>';
 
-  const privacyOn = isPrivacyOn();
-  document.body.classList.toggle('privacy-on', privacyOn);
-  syncPrivacyButton();
-  const privBtn = document.getElementById('privacy-toggle');
-  if (privBtn) {
+  const contentEl = document.getElementById('content');
+  if (contentEl && !document.getElementById('privacy-toggle')) {
+    const privBar = document.createElement('div');
+    privBar.className = 'privacy-bar';
+    const privBtn = document.createElement('button');
+    privBtn.type = 'button';
+    privBtn.className = 'btn secondary small privacy-btn';
+    privBtn.id = 'privacy-toggle';
+    privBtn.setAttribute('aria-pressed', 'false');
+    privBar.appendChild(privBtn);
+    contentEl.insertBefore(privBar, contentEl.firstChild);
     privBtn.addEventListener('click', () => {
       togglePrivacy();
       toast(
@@ -501,6 +507,10 @@ export function header(active) {
       );
     });
   }
+
+  const privacyOn = isPrivacyOn();
+  document.body.classList.toggle('privacy-on', privacyOn);
+  syncPrivacyButton();
 
   const nav = document.createElement('nav');
   nav.className = 'bottom-nav';

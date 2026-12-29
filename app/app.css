@@ -62,7 +62,36 @@
     max-width: 100%;
 }
 .app-header .auth-bar { min-width: 0; max-width: 100%; }
-body:not(.authed) .privacy-btn { display: none; }
+
+/* Thanh công tắc che số riêng tư đặt ngay đầu #content (thoáng header PC & mobile) */
+.privacy-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 14px;
+    order: 0;
+}
+.privacy-bar .privacy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.privacy-bar .privacy-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+.privacy-bar .privacy-btn .ico { width: 17px; height: 17px; }
+@media (max-width: 720px) {
+    .privacy-bar {
+        margin-bottom: 12px;
+    }
+    .privacy-bar .privacy-btn {
+        min-height: 44px;
+        width: 100%;
+        justify-content: center;
+    }
+}
 
 /* Chế độ che số riêng tư: dùng filter blur giữ nguyên độ tương phản gốc để tránh sai báo WCAG */
 body.privacy-on .tile .v,

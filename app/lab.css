@@ -6,6 +6,9 @@
     align-items: center;
     gap: 8px;
 }
+.header-switch-btn {
+    display: none;
+}
 
 .lab-main {
     max-width: 1080px;
@@ -19,13 +22,17 @@
     margin-bottom: 0;
 }
 
-/* Thanh tab chọn công cụ với viên thuốc trượt mượt 2D */
+/* Thanh tab chọn công cụ căn giữa trên PC với viên thuốc trượt mượt 2D */
+.lab-tabs-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
 .lab-tabs {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
     padding: 4px;
-    margin-bottom: 20px;
     border-radius: 14px;
     background: var(--surface-1);
     max-width: 100%;
@@ -87,12 +94,20 @@
 .lab-seg-btn:hover { background: var(--surface-3); color: var(--text-color); }
 .lab-seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
+.lab-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 18px;
+    background: rgba(10, 9, 16, 0.52);
+}
+
 .lab-presets {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-bottom: 18px;
 }
 .lab-presets-label {
     font-size: 12.5px;
@@ -346,13 +361,12 @@
     outline-offset: 1px;
     border-color: var(--accent);
 }
-.lab-swap-wrap {
-    display: flex;
-    align-items: flex-end;
+.lab-form-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .lab-swap-btn {
-    width: 100%;
-    min-height: 44px;
+    min-height: 40px;
+    white-space: nowrap;
 }
 
 .lab-footer-note {
@@ -364,7 +378,8 @@
 
 /* Responsive */
 @media (max-width: 820px) {
-    .lab-stage-grid {
+    .lab-stage-grid,
+    .lab-form-3 {
         grid-template-columns: 1fr;
     }
 }
@@ -374,35 +389,37 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 8px 12px;
-        gap: 6px;
+        padding: 8px 14px;
+        gap: 8px;
     }
     .page-lab .app-tabs.lab-top-nav {
-        display: flex;
-        flex: 0 1 auto;
-        min-width: 0;
-    }
-    .page-lab .app-tabs.lab-top-nav a {
-        padding: 6px 10px;
-        min-height: 44px;
-        font-size: 13px;
-    }
-    .page-lab .app-tabs.lab-top-nav a.active {
         display: none;
+    }
+    .page-lab .page-name {
+        font-size: 1.05rem;
+    }
+    .header-switch-btn {
+        display: inline-flex;
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 13px;
+        gap: 6px;
+        white-space: nowrap;
     }
     .lab-main { padding: 16px 14px calc(36px + var(--safe-b)); }
     .lab-panel { padding: 18px 16px; }
+    .lab-controls { padding: 14px; }
+    .lab-seg { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab-seg-btn { min-height: 44px; width: 100%; }
+    .lab-swap-btn { min-height: 44px; width: 100%; }
     .lab-tab { min-height: 44px; padding: 8px 12px; font-size: 13px; }
-    .lab-seg-btn { min-height: 44px; }
     .lab-chip { min-height: 44px; padding: 8px 12px; }
     .band-btn { min-height: 44px; }
     .band-selectors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .band-options { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 480px) {
-    .page-lab .page-name { display: none; }
-    .page-lab .app-tabs.lab-top-nav a { padding: 6px 8px; font-size: 12.5px; }
+@media (max-width: 520px) {
     .lab-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
     .lab-tab { padding: 8px 6px; font-size: 12.5px; white-space: normal; text-align: center; line-height: 1.25; }
 }

@@ -1022,24 +1022,40 @@ async function checkBrowser(baseUrl) {
             result.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
         );
 
-        if (route === '/' && vp.width === 1280) {
+        if (route === '/' && (vp.width === 1280 || vp.width === 390)) {
+          const cmdkVisible = await page.locator('#cmdk-open').isVisible();
+          assert.equal(cmdkVisible, true, `Nút #cmdk-open phải hiển thị trên / (${vp.width}px)`);
           await page.click('#cmdk-open');
           await page.waitForSelector('dialog#pd-cmdk[open]');
-          await page.fill('#pd-cmdk-input', 'điện trở');
-          await page.waitForFunction(() =>
-            (document.getElementById('pd-cmdk-list')?.textContent || '').includes('Góc công cụ Điện tử'),
-          );
-          const cmdkAxe = await page.evaluate(() =>
-            window.axe.run({
-              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-            }),
-          );
+          if (vp.width === 1280) {
+            await page.fill('#pd-cmdk-input', 'điện trở');
+            await page.waitForFunction(() =>
+              (document.getElementById('pd-cmdk-list')?.textContent || '').includes('Góc công cụ Điện tử'),
+            );
+            const cmdkAxe = await page.evaluate(() =>
+              window.axe.run({
+                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+              }),
+            );
+            assert.equal(
+              cmdkAxe.violations.length,
+              0,
+              'Vi phạm axe WCAG 2.1 AA khi mở #pd-cmdk: ' +
+                cmdkAxe.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
+            );
+          }
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => !document.getElementById('pd-cmdk')?.hasAttribute('open'));
+        }
+
+        if (route === '/lab/' && vp.width === 390) {
           assert.equal(
-            cmdkAxe.violations.length,
-            0,
-            'Vi phạm axe WCAG 2.1 AA khi mở #pd-cmdk: ' +
-              cmdkAxe.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
+            await page.locator('#cmdk-open').isVisible(),
+            true,
+            'Nút #cmdk-open phải hiển thị trên /lab/ (390px)',
           );
+          await page.click('#cmdk-open');
+          await page.waitForSelector('dialog#pd-cmdk[open]');
           await page.keyboard.press('Escape');
           await page.waitForFunction(() => !document.getElementById('pd-cmdk')?.hasAttribute('open'));
         }
@@ -1105,7 +1121,8 @@ async function checkBrowser(baseUrl) {
     await axeDlgPage.waitForFunction(
       () =>
         document.body.classList.contains('privacy-on') &&
-        document.getElementById('privacy-toggle')?.getAttribute('aria-pressed') === 'true',
+        document.getElementById('privacy-toggle')?.getAttribute('aria-pressed') === 'true' &&
+        (document.getElementById('privacy-toggle')?.textContent || '').includes('Hiện lại số tiền'),
     );
     await axeDlgPage.reload({ waitUntil: 'domcontentloaded' });
     await axeDlgPage.waitForSelector('#content:not([hidden])');
@@ -1130,8 +1147,27 @@ async function checkBrowser(baseUrl) {
       'Vi phạm axe WCAG 2.1 AA trên /chitieu/ khi bật che số riêng tư: ' +
         privAxeRes.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
     );
+    await axeDlgPage.setViewportSize({ width: 390, height: 844 });
+    const mobPrivVisible = await axeDlgPage.locator('#privacy-toggle').isVisible();
+    assert.equal(mobPrivVisible, true, 'Nút #privacy-toggle phải hiển thị trên /chitieu/ (390px)');
+    const mobPrivAxe = await axeDlgPage.evaluate(() =>
+      window.axe.run({
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      }),
+    );
+    assert.equal(
+      mobPrivAxe.violations.length,
+      0,
+      'Vi phạm axe WCAG 2.1 AA trên /chitieu/ (390px) khi bật che số riêng tư: ' +
+        mobPrivAxe.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
+    );
+    await axeDlgPage.setViewportSize({ width: 1280, height: 800 });
     await axeDlgPage.click('#privacy-toggle');
-    await axeDlgPage.waitForFunction(() => !document.body.classList.contains('privacy-on'));
+    await axeDlgPage.waitForFunction(
+      () =>
+        !document.body.classList.contains('privacy-on') &&
+        (document.getElementById('privacy-toggle')?.textContent || '').includes('Che số riêng tư'),
+    );
 
     await axeDlgPage.fill('#f-date', '2026-05-01');
     await axeDlgPage.fill('#f-cash', '500000');
