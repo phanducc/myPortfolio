@@ -218,7 +218,11 @@ button.btn { font-family: inherit; cursor: pointer; }
 .mi-arrow-back     { --i: url(/assets/icons/arrow_back.svg); }
 .mi-games          { --i: url(/assets/icons/sports_esports.svg); }
 .mi-close          { --i: url(/assets/icons/close.svg); }
-.mi-info           { --i: url(/assets/icons/info.svg); }
+.mi-info            { --i: url(/assets/icons/info.svg); }
+.mi-search          { --i: url(/assets/icons/search.svg); }
+.mi-visibility      { --i: url(/assets/icons/visibility.svg); }
+.mi-visibility-off  { --i: url(/assets/icons/visibility_off.svg); }
+.mi-bolt            { --i: url(/assets/icons/bolt.svg); }
 
 /* Huy hiệu biểu tượng không viền, tô nền sắc độ mềm */
 .badge {
@@ -352,6 +356,329 @@ button.btn { font-family: inherit; cursor: pointer; }
 .meme-toast-close:hover { background: var(--rose); color: var(--accent-ink); }
 .meme-toast-close .mi { width: 17px; height: 17px; vertical-align: 0; }
 
+/* ===================== Hiệu ứng thuần 2D dùng chung ===================== */
+@property --border-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+@keyframes border-sweep {
+    to { --border-angle: 360deg; }
+}
+
+.glow-border {
+    position: relative;
+    isolation: isolate;
+}
+.glow-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    z-index: 2;
+    background: conic-gradient(
+        from var(--border-angle),
+        transparent 0deg 268deg,
+        rgba(252, 203, 224, 0.88) 322deg,
+        rgba(196, 215, 255, 0.78) 346deg,
+        transparent 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: border-sweep 6s linear infinite;
+}
+
+/* Sao băng 2D thưa thớt trên nền trời đêm */
+.shooting-sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+.shooting-star {
+    position: absolute;
+    width: 84px;
+    height: 1.6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, var(--star-color, #fccbe0) 86%, #fff 100%);
+    opacity: 0;
+    transform-origin: right center;
+    will-change: transform, opacity;
+}
+
+/* Viên thuốc chọn mục trượt mượt 2D */
+.has-pill-indicator {
+    position: relative;
+}
+.pill-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        transform 280ms cubic-bezier(.22, 1, .36, 1),
+        width 280ms cubic-bezier(.22, 1, .36, 1),
+        height 280ms cubic-bezier(.22, 1, .36, 1),
+        opacity 160ms ease;
+    will-change: transform, width, height;
+}
+.has-pill-indicator > :not(.pill-indicator) {
+    position: relative;
+    z-index: 1;
+}
+.has-pill-indicator > .active,
+.has-pill-indicator > [aria-pressed="true"],
+.has-pill-indicator > [aria-selected="true"] {
+    background: transparent !important;
+    color: var(--accent-ink) !important;
+}
+
+/* Số lăn Odometer 2D */
+.odo-slot {
+    display: inline-block;
+    overflow: hidden;
+    height: 1.18em;
+    line-height: 1.18em;
+    vertical-align: -0.16em;
+}
+.odo-track {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.18em;
+}
+.odo-track > span {
+    display: block;
+    height: 1.18em;
+}
+.odo-slot.odo-up .odo-track {
+    animation: odo-up 340ms cubic-bezier(.22, 1, .36, 1) var(--odo-delay, 0ms) both;
+}
+.odo-slot.odo-down .odo-track {
+    animation: odo-down 340ms cubic-bezier(.22, 1, .36, 1) var(--odo-delay, 0ms) both;
+}
+@keyframes odo-up {
+    from { transform: translateY(0%); }
+    to { transform: translateY(-50%); }
+}
+@keyframes odo-down {
+    from { transform: translateY(-50%); }
+    to { transform: translateY(0%); }
+}
+
+/* Canvas 2D tạm thời bắn hạt sao 4 cánh */
+.star-burst-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9000;
+}
+
+/* ===================== Nút mở lệnh nhanh & Thanh lệnh nhanh (Ctrl+K) ===================== */
+.header-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background .18s, color .18s, scale .15s;
+}
+.header-icon-btn:hover { background: var(--surface-3); color: var(--text-color); }
+.header-icon-btn:active { scale: 0.94; }
+.header-icon-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.header-icon-btn .mi { width: 19px; height: 19px; vertical-align: 0; }
+
+.cmdk-trigger {
+    gap: 7px;
+    padding: 8px 12px;
+    min-height: 38px;
+    border-radius: 11px;
+    font-size: 13px;
+}
+.cmdk-trigger .mi { width: 17px; height: 17px; vertical-align: 0; }
+.cmdk-kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(5, 5, 7, 0.35);
+    color: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+dialog.cmdk-dialog {
+    margin: min(12vh, 96px) auto auto;
+    width: min(560px, calc(100vw - 24px));
+    max-width: none;
+    max-height: min(76vh, 620px);
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: #14121d;
+    color: var(--text-color);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(252, 203, 224, 0.18);
+    overflow: hidden;
+}
+dialog.cmdk-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+dialog.cmdk-dialog:modal {
+    overscroll-behavior: contain;
+}
+dialog.cmdk-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(3, 3, 6, 0.76);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+.cmdk-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cmdk-head .mi-search { width: 20px; height: 20px; color: var(--accent); flex: none; vertical-align: 0; }
+.cmdk-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    outline: none;
+    padding: 6px 0;
+}
+.cmdk-input::placeholder { color: var(--ink-3); font-weight: 600; }
+.cmdk-close {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface-3);
+    color: var(--text-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .18s, color .18s;
+}
+.cmdk-close:hover { background: var(--rose); color: var(--accent-ink); }
+.cmdk-close .mi { width: 18px; height: 18px; vertical-align: 0; }
+.cmdk-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.cmdk-group-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 10px 12px 4px;
+}
+.cmdk-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background .14s, color .14s;
+}
+.cmdk-item:hover,
+.cmdk-item.is-active {
+    background: rgba(252, 203, 224, 0.16);
+    color: var(--text-color);
+}
+.cmdk-item .cmdk-item-ico {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.cmdk-item.is-active .cmdk-item-ico {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+.cmdk-item .cmdk-item-ico .mi { width: 18px; height: 18px; vertical-align: 0; }
+.cmdk-item-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.cmdk-item-title {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cmdk-item-sub {
+    font-size: 12.5px;
+    color: var(--ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cmdk-empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--ink-3);
+    font-size: 14px;
+}
+.cmdk-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    color: var(--ink-3);
+}
+
 /* Thanh cuộn */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-color); }
@@ -360,6 +687,13 @@ button.btn { font-family: inherit; cursor: pointer; }
 
 @media (max-width: 720px) {
     .btn { min-height: 44px; }
+    .header-icon-btn { width: 44px; height: 44px; }
+    .cmdk-trigger { min-width: 44px; min-height: 44px; padding: 0; }
+    .cmdk-kbd { display: none; }
+    .cmdk-close { width: 44px; height: 44px; }
+    .cmdk-item { min-height: 48px; }
+    .cmdk-foot { display: none; }
+    dialog.cmdk-dialog { margin: 16px auto auto; max-height: calc(100dvh - 32px); }
     .meme-toast {
         inset: auto 12px calc(16px + var(--safe-b)) 12px;
         width: auto;
@@ -382,4 +716,8 @@ button.btn { font-family: inherit; cursor: pointer; }
     .logo:hover .logo-img, .brand:hover img { animation: none; }
     .btn .mi, .btn .ico { transition: none; }
     .meme-toast { transition-duration: 0.1s; }
+    .glow-border::before { animation: none; background: rgba(252, 203, 224, 0.28); }
+    .pill-indicator { transition: none; }
+    .shooting-sky, .star-burst-canvas { display: none; }
+    .odo-slot.odo-up .odo-track, .odo-slot.odo-down .odo-track { animation: none; }
 }

@@ -1,6 +1,8 @@
 // Trang chủ: điều hướng cuộn, lọc dự án, hộp thoại chi tiết dự án (Case Study) và hiệu ứng cuộn CSS/IntersectionObserver.
 
 import { CASE_STUDIES } from './data/projects.js';
+import { initCommandPalette } from './lib/cmdk.js';
+import { initShootingStars, initSlidingPill } from './lib/fx.js';
 import { initMemeEasterEggs } from './lib/memes.js';
 
 const reduceMotion = Boolean(
@@ -15,6 +17,9 @@ const navTargets = /** @type {HTMLElement[]} */ (
 const observedSections = /** @type {HTMLElement[]} */ (
   navTargets.map((link) => document.getElementById(link.dataset.section || '')).filter(Boolean)
 );
+
+const navLinksEl = /** @type {HTMLElement | null} */ (document.querySelector('.nav-links'));
+const navPill = initSlidingPill(navLinksEl, '.nav-item.active');
 
 function updateScrollUI() {
   const currentScroll = window.scrollY;
@@ -36,6 +41,7 @@ function updateScrollUI() {
     if (isActive) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
+  navPill.update();
 }
 window.addEventListener('scroll', updateScrollUI, { passive: true });
 updateScrollUI();
@@ -285,5 +291,19 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   }
 }
 
-// 6. Kích hoạt easter eggs meme mèo
+// 6. Kích hoạt easter eggs meme mèo, bảng lệnh nhanh và sao băng 2D
 initMemeEasterEggs({ page: 'home' });
+initCommandPalette({
+  onOpenProject(projectId) {
+    openCase(projectId, null);
+  },
+});
+initShootingStars();
+
+const initialProject = new URLSearchParams(window.location.search).get('project');
+if (initialProject && Object.hasOwn(CASE_STUDIES, initialProject)) {
+  openCase(initialProject, null);
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete('project');
+  window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+}

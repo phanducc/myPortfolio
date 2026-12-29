@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Góc công cụ Điện tử | Phan Đức</title>
+    <meta name="description" content="Bộ công cụ tính toán Điện tử thuần JavaScript và SVG 2D: đọc mã màu điện trở 4/5 vạch, tính điện trở hạn dòng LED và cầu chia áp.">
+    <meta name="theme-color" content="#050507">
+    <link rel="canonical" href="https://phanduc.eu.org/lab/">
+    <meta property="og:title" content="Góc công cụ Điện tử | Phan Đức">
+    <meta property="og:description" content="Đọc mã màu điện trở 4/5 vạch, tính điện trở cho LED và cầu chia áp tức thì ngay trên trình duyệt.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://phanduc.eu.org/lab/">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:image" content="https://phanduc.eu.org/assets/og-cover.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/webp" href="/assets/logo-80.webp">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preload" href="/assets/fonts/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/app/app-shell.css">
+    <link rel="stylesheet" href="/app/lab.css">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Góc công cụ Điện tử | Phan Đức",
+      "url": "https://phanduc.eu.org/lab/",
+      "inLanguage": "vi",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web",
+      "description": "Đọc mã màu điện trở 4/5 vạch, tính điện trở hạn dòng cho LED và tính cầu chia áp ngay trên trình duyệt.",
+      "author": {
+        "@type": "Person",
+        "name": "Phan Văn Đức",
+        "url": "https://phanduc.eu.org/"
+      }
+    }
+    </script>
+</head>
+<body class="app page-lab">
+    <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+
+    <header class="app-header">
+        <div class="inner">
+            <a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ">
+                <img src="/assets/logo-80.webp" alt="" width="90" height="81" decoding="async">
+                <span class="brand-name">PHAN ĐỨC.</span>
+            </a>
+            <span class="page-name">Công cụ</span>
+            <nav class="app-tabs lab-top-nav" aria-label="Điều hướng">
+                <a href="/"><span class="ico mi mi-arrow-back" aria-hidden="true"></span><span>Trang chủ</span></a>
+                <a href="/games/"><span class="ico mi mi-games" aria-hidden="true"></span><span>Trò chơi</span></a>
+                <a href="/lab/" class="active" aria-current="page"><span class="ico mi mi-bolt" aria-hidden="true"></span><span>Công cụ</span></a>
+            </nav>
+            <div class="lab-header-actions">
+                <button type="button" class="header-icon-btn" id="cmdk-open" aria-label="Mở bảng lệnh nhanh (Ctrl+K)" title="Lệnh nhanh (Ctrl+K)"><span class="mi mi-search" aria-hidden="true"></span></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main lab-main" id="main" tabindex="-1">
+        <div class="lab-intro">
+            <h1 class="app-title">Công cụ <span>Điện tử</span></h1>
+            <p class="app-lead">Tiện ích nhỏ cho sinh viên Điện tử – Viễn thông và người thích làm mạch: đọc mã màu điện trở, chọn trở hạn dòng cho LED và tính cầu chia áp.</p>
+        </div>
+
+        <div class="lab-tabs" role="tablist" aria-label="Chọn công cụ điện tử">
+            <button type="button" class="lab-tab" role="tab" id="tab-resistor" aria-selected="true" aria-controls="panel-resistor" tabindex="0">Mã màu điện trở</button>
+            <button type="button" class="lab-tab" role="tab" id="tab-led" aria-selected="false" aria-controls="panel-led" tabindex="-1">Điện trở LED</button>
+            <button type="button" class="lab-tab" role="tab" id="tab-divider" aria-selected="false" aria-controls="panel-divider" tabindex="-1">Cầu chia áp</button>
+        </div>
+
+        <!-- TAB 1: MÃ MÀU ĐIỆN TRỞ -->
+        <section class="glass-panel lab-panel" id="panel-resistor" role="tabpanel" aria-labelledby="tab-resistor">
+            <div class="lab-panel-head">
+                <div>
+                    <h2 class="panel-title">Đọc mã màu điện trở</h2>
+                    <p class="panel-sub">Chọn từng vạch màu theo chuẩn IEC 60062 để xem trị số, dải sai số và giá trị E12 gần nhất.</p>
+                </div>
+                <div class="lab-seg" role="group" aria-label="Số vạch màu">
+                    <button type="button" class="lab-seg-btn" id="btn-4band" aria-pressed="true">4 vạch</button>
+                    <button type="button" class="lab-seg-btn" id="btn-5band" aria-pressed="false">5 vạch</button>
+                </div>
+            </div>
+
+            <div class="lab-presets" aria-label="Giá trị thông dụng">
+                <span class="lab-presets-label">Chọn nhanh:</span>
+                <button type="button" class="lab-chip" data-res-preset="220">220 Ω</button>
+                <button type="button" class="lab-chip" data-res-preset="330">330 Ω</button>
+                <button type="button" class="lab-chip" data-res-preset="1k">1 kΩ</button>
+                <button type="button" class="lab-chip" data-res-preset="4k7">4,7 kΩ</button>
+                <button type="button" class="lab-chip" data-res-preset="10k">10 kΩ</button>
+            </div>
+
+            <div class="lab-stage-grid">
+                <div class="lab-visual">
+                    <svg class="lab-svg" viewBox="0 0 420 120" role="img" aria-label="Minh hoạ vạch màu trên thân điện trở">
+                        <line class="res-lead" x1="12" y1="60" x2="96" y2="60"></line>
+                        <line class="res-lead" x1="324" y1="60" x2="408" y2="60"></line>
+                        <rect id="res-body" class="res-body" x="92" y="24" width="236" height="72" rx="30"></rect>
+                        <rect id="svg-band-1" class="res-band band-brown" x="128" y="24" width="18" height="72"></rect>
+                        <rect id="svg-band-2" class="res-band band-black" x="164" y="24" width="18" height="72"></rect>
+                        <rect id="svg-band-3" class="res-band band-black" x="200" y="24" width="18" height="72" hidden></rect>
+                        <rect id="svg-band-m" class="res-band band-red" x="234" y="24" width="18" height="72"></rect>
+                        <rect id="svg-band-t" class="res-band band-gold" x="282" y="24" width="18" height="72"></rect>
+                    </svg>
+                </div>
+
+                <div class="lab-result-box glow-border" aria-live="polite">
+                    <span class="lab-res-label">Trị số điện trở</span>
+                    <div class="lab-res-main" id="res-value">1 kΩ</div>
+                    <div class="lab-res-sub" id="res-tol">Sai số ±5%</div>
+                    <div class="lab-res-grid">
+                        <div class="lab-stat">
+                            <span class="lab-stat-k">Dải thực tế</span>
+                            <span class="lab-stat-v sky" id="res-range">950 Ω – 1,05 kΩ</span>
+                        </div>
+                        <div class="lab-stat">
+                            <span class="lab-stat-k">Chuẩn E12 gần nhất</span>
+                            <span class="lab-stat-v mint" id="res-e12">1 kΩ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="band-selectors" id="band-selectors"></div>
+        </section>
+
+        <!-- TAB 2: ĐIỆN TRỞ HẠN DÒNG LED -->
+        <section class="glass-panel lab-panel" id="panel-led" role="tabpanel" aria-labelledby="tab-led" hidden>
+            <div class="lab-panel-head">
+                <div>
+                    <h2 class="panel-title">Tính điện trở hạn dòng cho LED</h2>
+                    <p class="panel-sub">Áp dụng định luật Ohm: R = (Vcc − n·Vf) / If, gợi ý điện trở chuẩn E12 lớn hơn gần nhất.</p>
+                </div>
+            </div>
+
+            <div class="lab-presets" aria-label="Chọn nhanh nguồn điện áp">
+                <span class="lab-presets-label">Nguồn Vcc:</span>
+                <button type="button" class="lab-chip" data-vcc-preset="3.3">3,3 V</button>
+                <button type="button" class="lab-chip" data-vcc-preset="5">5 V</button>
+                <button type="button" class="lab-chip" data-vcc-preset="9">9 V</button>
+                <button type="button" class="lab-chip" data-vcc-preset="12">12 V</button>
+            </div>
+
+            <div class="lab-presets" aria-label="Chọn nhanh màu LED">
+                <span class="lab-presets-label">Màu LED:</span>
+                <button type="button" class="lab-chip" data-vf-preset="2.0">Đỏ (2,0 V)</button>
+                <button type="button" class="lab-chip" data-vf-preset="2.1">Vàng (2,1 V)</button>
+                <button type="button" class="lab-chip" data-vf-preset="2.2">Xanh lá (2,2 V)</button>
+                <button type="button" class="lab-chip" data-vf-preset="3.2">Trắng/Lam (3,2 V)</button>
+                <button type="button" class="lab-chip" data-vf-preset="3.3">Hồng (3,3 V)</button>
+            </div>
+
+            <div class="lab-stage-grid">
+                <div class="lab-visual">
+                    <svg class="lab-svg lab-schematic" viewBox="0 0 360 120" role="img" aria-label="Sơ đồ mạch nối tiếp nguồn Vcc, điện trở R và LED về GND">
+                        <line class="sch-wire" x1="26" y1="60" x2="96" y2="60"></line>
+                        <rect class="sch-box" x="96" y="44" width="68" height="32" rx="6"></rect>
+                        <line class="sch-wire" x1="164" y1="60" x2="216" y2="60"></line>
+                        <polygon class="sch-led" points="216,42 216,78 248,60"></polygon>
+                        <line class="sch-wire" x1="248" y1="42" x2="248" y2="78"></line>
+                        <line class="sch-wire" x1="248" y1="60" x2="314" y2="60"></line>
+                        <line class="sch-wire" x1="314" y1="60" x2="314" y2="82"></line>
+                        <line class="sch-wire" x1="300" y1="82" x2="328" y2="82"></line>
+                        <line class="sch-wire" x1="305" y1="89" x2="323" y2="89"></line>
+                        <line class="sch-wire" x1="310" y1="96" x2="318" y2="96"></line>
+                        <line class="sch-ray" x1="228" y1="36" x2="240" y2="20"></line>
+                        <line class="sch-ray" x1="240" y1="40" x2="252" y2="24"></line>
+                        <text class="sch-label" x="26" y="46">Vcc</text>
+                        <text class="sch-val" id="sch-led-vcc" x="26" y="80">5 V</text>
+                        <text class="sch-label" x="124" y="34">R</text>
+                        <text class="sch-val-mint" id="sch-led-r" x="130" y="96" text-anchor="middle">150 Ω</text>
+                        <text class="sch-label" x="232" y="98" text-anchor="middle">LED</text>
+                        <text class="sch-val-sky" id="sch-led-i" x="190" y="48" text-anchor="middle">20 mA</text>
+                    </svg>
+                </div>
+
+                <div class="lab-result-box" aria-live="polite">
+                    <span class="lab-res-label">Điện trở E12 khuyến nghị</span>
+                    <div class="lab-res-main" id="led-r-e12">150 Ω</div>
+                    <div class="lab-res-sub" id="led-r-exact">Lý thuyết: 150 Ω</div>
+                    <div class="lab-res-grid">
+                        <div class="lab-stat">
+                            <span class="lab-stat-k">Dòng thực tế</span>
+                            <span class="lab-stat-v mint" id="led-if-actual">20 mA</span>
+                        </div>
+                        <div class="lab-stat">
+                            <span class="lab-stat-k">Công suất trở</span>
+                            <span class="lab-stat-v gold" id="led-power">60 mW · 1/4 W (0,25 W)</span>
+                        </div>
+                    </div>
+                    <p class="lab-alert" id="led-alert" hidden></p>
+                </div>
+            </div>
+
+            <div class="lab-form-grid">
+                <div class="lab-field">
+                    <label for="led-vcc">Nguồn điện áp Vcc (V)</label>
+                    <input class="lab-input" type="number" id="led-vcc" min="0.1" step="0.1" value="5" inputmode="decimal">
+                </div>
+                <div class="lab-field">
+                    <label for="led-vf">Áp rơi LED Vf (V)</label>
+                    <input class="lab-input" type="number" id="led-vf" min="0.1" step="0.1" value="2" inputmode="decimal">
+                </div>
+                <div class="lab-field">
+                    <label for="led-if">Dòng LED If (mA)</label>
+                    <input class="lab-input" type="number" id="led-if" min="0.5" step="1" value="20" inputmode="decimal">
+                </div>
+                <div class="lab-field">
+                    <label for="led-count">Số LED nối tiếp</label>
+                    <input class="lab-input" type="number" id="led-count" min="1" max="20" step="1" value="1" inputmode="numeric">
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: CẦU CHIA ÁP -->
+        <section class="glass-panel lab-panel" id="panel-divider" role="tabpanel" aria-labelledby="tab-divider" hidden>
+            <div class="lab-panel-head">
+                <div>
+                    <h2 class="panel-title">Tính cầu chia áp</h2>
+                    <p class="panel-sub">Công thức không tải: Vout = Vin × R2 / (R1 + R2).</p>
+                </div>
+            </div>
+
+            <div class="lab-presets" aria-label="Cấu hình gợi ý">
+                <span class="lab-presets-label">Gợi ý nhanh:</span>
+                <button type="button" class="lab-chip" data-div-preset="5-3v3">5 V → 3,3 V (ESP32)</button>
+                <button type="button" class="lab-chip" data-div-preset="12-3v3">12 V → 3,3 V (ADC)</button>
+                <button type="button" class="lab-chip" data-div-preset="9-5">9 V → 4,5 V (chia đôi)</button>
+            </div>
+
+            <div class="lab-stage-grid">
+                <div class="lab-visual">
+                    <svg class="lab-svg lab-schematic" viewBox="0 0 360 150" role="img" aria-label="Sơ đồ cầu chia áp gồm Vin, R1, nút Vout, R2 và GND">
+                        <line class="sch-wire" x1="70" y1="22" x2="145" y2="22"></line>
+                        <line class="sch-wire" x1="145" y1="22" x2="145" y2="34"></line>
+                        <rect class="sch-box" x="129" y="34" width="32" height="36" rx="5"></rect>
+                        <line class="sch-wire" x1="145" y1="70" x2="145" y2="90"></line>
+                        <circle class="sch-node" cx="145" cy="80" r="4.5"></circle>
+                        <line class="sch-wire" x1="145" y1="80" x2="238" y2="80"></line>
+                        <rect class="sch-box-sky" x="129" y="90" width="32" height="36" rx="5"></rect>
+                        <line class="sch-wire" x1="145" y1="126" x2="145" y2="136"></line>
+                        <line class="sch-wire" x1="131" y1="136" x2="159" y2="136"></line>
+                        <line class="sch-wire" x1="137" y1="142" x2="153" y2="142"></line>
+                        <text class="sch-label" x="62" y="26" text-anchor="end">Vin</text>
+                        <text class="sch-val" id="sch-div-vin" x="62" y="42" text-anchor="end">5 V</text>
+                        <text class="sch-label" x="120" y="56" text-anchor="end">R1</text>
+                        <text class="sch-val" id="sch-div-r1" x="172" y="56">1 kΩ</text>
+                        <text class="sch-label" x="120" y="112" text-anchor="end">R2</text>
+                        <text class="sch-val-sky" id="sch-div-r2" x="172" y="112">2 kΩ</text>
+                        <text class="sch-label" x="246" y="84">Vout</text>
+                        <text class="sch-val-mint" id="sch-div-vout" x="246" y="102">3,333 V</text>
+                    </svg>
+                </div>
+
+                <div class="lab-result-box" aria-live="polite">
+                    <span class="lab-res-label">Điện áp ngõ ra (Vout)</span>
+                    <div class="lab-res-main" id="div-vout">3,333 V</div>
+                    <div class="lab-res-sub" id="div-ratio">Tỉ lệ: 66,7%</div>
+                    <div class="lab-res-grid">
+                        <div class="lab-stat">
+                            <span class="lab-stat-k">Dòng không tải</span>
+                            <span class="lab-stat-v sky" id="div-current">1,67 mA</span>
+                        </div>
+                        <div class="lab-stat">
+                            <span class="lab-stat-k">Tổng công suất</span>
+                            <span class="lab-stat-v gold" id="div-power">8,33 mW</span>
+                        </div>
+                    </div>
+                    <p class="lab-alert" id="div-alert" hidden></p>
+                </div>
+            </div>
+
+            <div class="lab-form-grid">
+                <div class="lab-field">
+                    <label for="div-vin">Điện áp vào Vin (V)</label>
+                    <input class="lab-input" type="number" id="div-vin" min="0.1" step="0.1" value="5" inputmode="decimal">
+                </div>
+                <div class="lab-field">
+                    <label for="div-r1">Điện trở R1</label>
+                    <div class="lab-input-row">
+                        <input class="lab-input" type="number" id="div-r1" min="0.1" step="0.1" value="1" inputmode="decimal">
+                        <select class="lab-select" id="div-r1-unit" aria-label="Đơn vị R1">
+                            <option value="1">Ω</option>
+                            <option value="1000" selected>kΩ</option>
+                            <option value="1000000">MΩ</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="lab-field">
+                    <label for="div-r2">Điện trở R2</label>
+                    <div class="lab-input-row">
+                        <input class="lab-input" type="number" id="div-r2" min="0.1" step="0.1" value="2" inputmode="decimal">
+                        <select class="lab-select" id="div-r2-unit" aria-label="Đơn vị R2">
+                            <option value="1">Ω</option>
+                            <option value="1000" selected>kΩ</option>
+                            <option value="1000000">MΩ</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="lab-swap-wrap">
+                    <button type="button" class="btn secondary lab-swap-btn" id="div-swap">Đảo R1 ↔ R2</button>
+                </div>
+            </div>
+        </section>
+
+        <p class="lab-footer-note">Mẹo: nhấn Ctrl+K (hoặc biểu tượng kính lúp ở góc trên) để nhảy nhanh tới bất kỳ công cụ, dự án hay trò chơi nào.</p>
+    </main>
+
+    <script type="module" src="/app/lab.js"></script>
+    <script defer src="/app/sw-register.js"></script>
+</body>
+</html>

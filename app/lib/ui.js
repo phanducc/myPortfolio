@@ -1,6 +1,8 @@
 // Tiện ích giao diện dùng chung cho /chitieu và /taisanvang (ES Modules, tuân thủ CSP chặt).
 
+import { initCommandPalette } from './cmdk.js';
 import { esc, formatMoneyValue, num, pct, signed, vnd } from './format.js';
+import { initShootingStars, rollNumberText } from './fx.js';
 import { initMemeEasterEggs, MEMES, memeImgHtml } from './memes.js';
 
 const ICON_KEYS = {
@@ -33,6 +35,10 @@ const ICON_KEYS = {
   arrowdown: 1,
   flat: 1,
   to: 1,
+  eye: 1,
+  eyeoff: 1,
+  search: 1,
+  bolt: 1,
 };
 
 export function icon(name, cls = '') {
@@ -79,6 +85,42 @@ export function fxFirst(el, key) {
   el.classList.toggle('fx-in', now - firstAt[key] < 1200);
 }
 
+const PRIVACY_KEY = 'pd_privacy_v1';
+
+export function isPrivacyOn() {
+  try {
+    return window.localStorage.getItem(PRIVACY_KEY) === '1';
+  } catch {
+    return document.body.classList.contains('privacy-on');
+  }
+}
+
+function syncPrivacyButton() {
+  const btn = document.getElementById('privacy-toggle');
+  if (!btn) return;
+  const on = document.body.classList.contains('privacy-on');
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', on ? 'Hiện lại số tiền' : 'Che số riêng tư');
+  btn.title = on ? 'Hiện lại số tiền' : 'Che số riêng tư';
+  btn.innerHTML = icon(on ? 'eyeoff' : 'eye');
+}
+
+export function setPrivacy(on) {
+  const next = Boolean(on);
+  document.body.classList.toggle('privacy-on', next);
+  try {
+    window.localStorage.setItem(PRIVACY_KEY, next ? '1' : '0');
+  } catch {
+    /* bỏ qua khi trình duyệt chặn localStorage */
+  }
+  syncPrivacyButton();
+  document.dispatchEvent(new CustomEvent('pd:privacy', { detail: { on: next } }));
+}
+
+export function togglePrivacy() {
+  setPrivacy(!document.body.classList.contains('privacy-on'));
+}
+
 const numPrev = {};
 export function animateNums(root) {
   if (!root) return;
@@ -89,19 +131,15 @@ export function animateNums(root) {
     if (!/^[\d.]+$/.test(txt)) return;
     const to = Number(txt.replace(/\./g, ''));
     const k = `${root.id || 'x'}:${i}`;
-    const from = numPrev[k] === undefined ? 0 : numPrev[k];
+    const from = numPrev[k] === undefined ? null : numPrev[k];
     numPrev[k] = to;
-    if (from === to || reduceMotion()) return;
-    let t0 = null;
-    const dur = 750;
-    node.nodeValue = vnd(from);
-    requestAnimationFrame(function step(ts) {
-      if (t0 === null) t0 = ts;
-      const p = Math.min((ts - t0) / dur, 1);
-      const e = 1 - (1 - p) ** 3;
-      node.nodeValue = vnd(from + (to - from) * e);
-      if (p < 1) requestAnimationFrame(step);
-    });
+    if (from === null || from === to || reduceMotion() || document.body.classList.contains('privacy-on')) {
+      return;
+    }
+    const wrap = document.createElement('span');
+    wrap.className = 'odo-val';
+    v.replaceChild(wrap, node);
+    rollNumberText(wrap, vnd(to), vnd(from));
   });
 }
 
@@ -443,7 +481,26 @@ export function header(active) {
     '<div class="inner"><a class="brand" href="/" aria-label="PHAN ĐỨC. — Trang chủ"><img src="/assets/logo-80.webp" alt="" width="90" height="81"><span class="brand-name">PHAN ĐỨC.</span></a>' +
     `<span class="page-name">${pages[active][1]}</span>` +
     `<nav class="app-tabs" aria-label="Ứng dụng">${tab('chitieu')}${tab('taisanvang')}</nav>` +
-    '<div id="auth-bar" class="auth-bar"></div></div>';
+    '<div class="header-actions">' +
+    `<button type="button" class="header-icon-btn" id="cmdk-open" aria-label="Mở bảng lệnh nhanh (Ctrl+K)" title="Lệnh nhanh (Ctrl+K)">${icon('search')}</button>` +
+    `<button type="button" class="header-icon-btn privacy-btn" id="privacy-toggle" aria-pressed="false" aria-label="Che số riêng tư" title="Che số riêng tư">${icon('eye')}</button>` +
+    '<div id="auth-bar" class="auth-bar"></div></div></div>';
+
+  const privacyOn = isPrivacyOn();
+  document.body.classList.toggle('privacy-on', privacyOn);
+  syncPrivacyButton();
+  const privBtn = document.getElementById('privacy-toggle');
+  if (privBtn) {
+    privBtn.addEventListener('click', () => {
+      togglePrivacy();
+      toast(
+        document.body.classList.contains('privacy-on')
+          ? 'Đã bật chế độ che số riêng tư.'
+          : 'Đã hiện lại số tiền.',
+        'info',
+      );
+    });
+  }
 
   const nav = document.createElement('nav');
   nav.className = 'bottom-nav';
@@ -476,6 +533,8 @@ export function header(active) {
 
   watchChartScrollers();
   initMemeEasterEggs({ page: active });
+  initCommandPalette();
+  initShootingStars();
 }
 
 export function backup(root, opt) {

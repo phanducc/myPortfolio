@@ -6,7 +6,9 @@
           { "href_matches": "/" },
           { "href_matches": "/index.html" },
           { "href_matches": "/games/" },
-          { "href_matches": "/games" }
+          { "href_matches": "/games" },
+          { "href_matches": "/lab/" },
+          { "href_matches": "/lab" }
         ]
       },
       "eagerness": "moderate"

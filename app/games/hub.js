@@ -1,5 +1,7 @@
 // Bộ điều phối trang /games/: hiển thị bảng chọn 8 trò chơi, bật cửa sổ popup khi chọn game, quản lý vòng đời module, HUD và kỷ lục.
 
+import { initCommandPalette } from '../lib/cmdk.js';
+import { burstStars, initShootingStars, rollNumberText } from '../lib/fx.js';
 import { initMemeEasterEggs } from '../lib/memes.js';
 import { CATALOG, findGameByHash, isBetterMetric } from './catalog.js';
 import { prefersReducedMotion } from './kit.js';
@@ -172,6 +174,7 @@ function displayBest() {
 function syncHud(update = {}) {
   if (!activeMeta) return;
   const wasNewRecord = hasNewRecord;
+  const prevFormatted = activeMeta.formatMetric(metricValue);
   let bumped = false;
   if (typeof update.score === 'number') {
     if (update.score > metricValue && update.score > 0) bumped = true;
@@ -185,19 +188,25 @@ function syncHud(update = {}) {
   if (typeof update.isGameOver === 'boolean') hudState.isOver = update.isGameOver;
   if (typeof update.won === 'boolean') hudState.didWin = update.won;
 
-  metricValEl.textContent = activeMeta.formatMetric(metricValue);
+  const nextFormatted = activeMeta.formatMetric(metricValue);
   if (bumped && !prefersReducedMotion()) {
+    rollNumberText(metricValEl, nextFormatted, prevFormatted);
     metricValEl.classList.remove('is-bumped');
     void metricValEl.offsetWidth;
     metricValEl.classList.add('is-bumped');
+  } else {
+    rollNumberText(metricValEl, nextFormatted);
   }
   bestValEl.textContent = displayBest();
   bestTileEl.classList.toggle('is-record', hasNewRecord);
+  bestTileEl.classList.toggle('glow-border', hasNewRecord);
 
   if (bumped && !hudState.isOver && !hudState.stageClear) {
     if (!wasNewRecord && hasNewRecord && roundStartBest > 0 && !playedRecordSfxThisRound) {
       playedRecordSfxThisRound = true;
       playRecord();
+      const rect = bestTileEl.getBoundingClientRect();
+      burstStars({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, count: 24 });
     } else if (!update.silentScore) {
       playScore();
     }
@@ -606,6 +615,8 @@ window.addEventListener('pagehide', () => {
 overlays.syncUtilButtons();
 refreshLauncherRecords(gridEl);
 initMemeEasterEggs({ page: 'games' });
+initCommandPalette();
+initShootingStars();
 
 const initialMeta = findGameByHash(window.location.hash);
 if (initialMeta) {

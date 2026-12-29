@@ -18,6 +18,10 @@
   Cache-Control: public, max-age=0, must-revalidate
   Speculation-Rules: "/speculation.json"
 
+/lab/
+  Cache-Control: public, max-age=0, must-revalidate
+  Speculation-Rules: "/speculation.json"
+
 /chitieu/
   Cache-Control: public, max-age=0, must-revalidate
   Speculation-Rules: "/speculation.json"

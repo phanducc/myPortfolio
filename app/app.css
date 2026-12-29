@@ -43,13 +43,47 @@
 .mi-ic-to        { --i: url(/assets/icons/arrow_forward.svg); }
 .mi-ic-check     { --i: url(/assets/icons/check_circle.svg); }
 .mi-ic-info      { --i: url(/assets/icons/info.svg); }
+.mi-ic-eye       { --i: url(/assets/icons/visibility.svg); }
+.mi-ic-eyeoff    { --i: url(/assets/icons/visibility_off.svg); }
+.mi-ic-search    { --i: url(/assets/icons/search.svg); }
+.mi-ic-bolt      { --i: url(/assets/icons/bolt.svg); }
 
 .c-s1 { --c: var(--s1); }
 .c-s2 { --c: var(--s2); }
 .c-s3 { --c: var(--s3); }
 
 /* ===== Tài khoản & thanh đầu trang ứng dụng ===== */
-.app-header .auth-bar { justify-self: end; min-width: 0; max-width: 100%; }
+.app-header .header-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+.app-header .auth-bar { min-width: 0; max-width: 100%; }
+body:not(.authed) .privacy-btn { display: none; }
+
+/* Chế độ che số riêng tư: dùng filter blur giữ nguyên độ tương phản gốc để tránh sai báo WCAG */
+body.privacy-on .tile .v,
+body.privacy-on .tile .u,
+body.privacy-on #sv-now,
+body.privacy-on #f-total,
+body.privacy-on #f-diff,
+body.privacy-on .tx-total,
+body.privacy-on .tx-sub,
+body.privacy-on .data tbody td:not(:first-child):not(:last-child),
+body.privacy-on .data tfoot td:not(:first-child),
+body.privacy-on .comp .pct,
+body.privacy-on .dwrap,
+body.privacy-on .chart-box canvas,
+body.privacy-on #tc-sub,
+body.privacy-on #sv-sub,
+body.privacy-on #pl-sub {
+    filter: blur(7px);
+    user-select: none;
+    transition: filter .18s ease;
+}
 
 /* Tài khoản: máy tính hiện avatar Google + email + Đăng xuất; điện thoại gom vào nút tròn */
 .auth-bar { position: relative; display: flex; align-items: center; min-height: 36px; }
