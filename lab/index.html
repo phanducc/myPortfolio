@@ -58,7 +58,8 @@
                 <a href="/lab/" class="active" aria-current="page"><span class="ico mi mi-bolt" aria-hidden="true"></span><span>Công cụ</span></a>
             </nav>
             <div class="lab-header-actions">
-                <button type="button" class="header-icon-btn" id="cmdk-open" aria-label="Mở bảng lệnh nhanh (Ctrl+K)" title="Lệnh nhanh (Ctrl+K)"><span class="mi mi-search" aria-hidden="true"></span></button>
+                <a href="/games/" class="btn secondary small header-switch-btn"><span class="ico mi mi-games" aria-hidden="true"></span><span>Trò chơi</span></a>
+                <button type="button" class="btn secondary cmdk-trigger" id="cmdk-open" title="Lệnh nhanh (Ctrl+K)"><span class="mi mi-search" aria-hidden="true"></span><span class="sr-only">Mở bảng lệnh nhanh </span><span class="cmdk-kbd">Ctrl K</span></button>
             </div>
         </div>
     </header>
@@ -69,10 +70,12 @@
             <p class="app-lead">Tiện ích nhỏ cho sinh viên Điện tử – Viễn thông và người thích làm mạch: đọc mã màu điện trở, chọn trở hạn dòng cho LED và tính cầu chia áp.</p>
         </div>
 
-        <div class="lab-tabs" role="tablist" aria-label="Chọn công cụ điện tử">
-            <button type="button" class="lab-tab" role="tab" id="tab-resistor" aria-selected="true" aria-controls="panel-resistor" tabindex="0">Mã màu điện trở</button>
-            <button type="button" class="lab-tab" role="tab" id="tab-led" aria-selected="false" aria-controls="panel-led" tabindex="-1">Điện trở LED</button>
-            <button type="button" class="lab-tab" role="tab" id="tab-divider" aria-selected="false" aria-controls="panel-divider" tabindex="-1">Cầu chia áp</button>
+        <div class="lab-tabs-wrap">
+            <div class="lab-tabs" role="tablist" aria-label="Chọn công cụ điện tử">
+                <button type="button" class="lab-tab" role="tab" id="tab-resistor" aria-selected="true" aria-controls="panel-resistor" tabindex="0">Mã màu điện trở</button>
+                <button type="button" class="lab-tab" role="tab" id="tab-led" aria-selected="false" aria-controls="panel-led" tabindex="-1">Điện trở LED</button>
+                <button type="button" class="lab-tab" role="tab" id="tab-divider" aria-selected="false" aria-controls="panel-divider" tabindex="-1">Cầu chia áp</button>
+            </div>
         </div>
 
         <!-- TAB 1: MÃ MÀU ĐIỆN TRỞ -->
@@ -86,15 +89,6 @@
                     <button type="button" class="lab-seg-btn" id="btn-4band" aria-pressed="true">4 vạch</button>
                     <button type="button" class="lab-seg-btn" id="btn-5band" aria-pressed="false">5 vạch</button>
                 </div>
-            </div>
-
-            <div class="lab-presets" aria-label="Giá trị thông dụng">
-                <span class="lab-presets-label">Chọn nhanh:</span>
-                <button type="button" class="lab-chip" data-res-preset="220">220 Ω</button>
-                <button type="button" class="lab-chip" data-res-preset="330">330 Ω</button>
-                <button type="button" class="lab-chip" data-res-preset="1k">1 kΩ</button>
-                <button type="button" class="lab-chip" data-res-preset="4k7">4,7 kΩ</button>
-                <button type="button" class="lab-chip" data-res-preset="10k">10 kΩ</button>
             </div>
 
             <div class="lab-stage-grid">
@@ -128,7 +122,17 @@
                 </div>
             </div>
 
-            <div class="band-selectors" id="band-selectors"></div>
+            <div class="lab-controls">
+                <div class="lab-presets" aria-label="Giá trị thông dụng">
+                    <span class="lab-presets-label">Chọn nhanh:</span>
+                    <button type="button" class="lab-chip" data-res-preset="220">220 Ω</button>
+                    <button type="button" class="lab-chip" data-res-preset="330">330 Ω</button>
+                    <button type="button" class="lab-chip" data-res-preset="1k">1 kΩ</button>
+                    <button type="button" class="lab-chip" data-res-preset="4k7">4,7 kΩ</button>
+                    <button type="button" class="lab-chip" data-res-preset="10k">10 kΩ</button>
+                </div>
+                <div class="band-selectors" id="band-selectors"></div>
+            </div>
         </section>
 
         <!-- TAB 2: ĐIỆN TRỞ HẠN DÒNG LED -->
@@ -138,23 +142,6 @@
                     <h2 class="panel-title">Tính điện trở hạn dòng cho LED</h2>
                     <p class="panel-sub">Áp dụng định luật Ohm: R = (Vcc − n·Vf) / If, gợi ý điện trở chuẩn E12 lớn hơn gần nhất.</p>
                 </div>
-            </div>
-
-            <div class="lab-presets" aria-label="Chọn nhanh nguồn điện áp">
-                <span class="lab-presets-label">Nguồn Vcc:</span>
-                <button type="button" class="lab-chip" data-vcc-preset="3.3">3,3 V</button>
-                <button type="button" class="lab-chip" data-vcc-preset="5">5 V</button>
-                <button type="button" class="lab-chip" data-vcc-preset="9">9 V</button>
-                <button type="button" class="lab-chip" data-vcc-preset="12">12 V</button>
-            </div>
-
-            <div class="lab-presets" aria-label="Chọn nhanh màu LED">
-                <span class="lab-presets-label">Màu LED:</span>
-                <button type="button" class="lab-chip" data-vf-preset="2.0">Đỏ (2,0 V)</button>
-                <button type="button" class="lab-chip" data-vf-preset="2.1">Vàng (2,1 V)</button>
-                <button type="button" class="lab-chip" data-vf-preset="2.2">Xanh lá (2,2 V)</button>
-                <button type="button" class="lab-chip" data-vf-preset="3.2">Trắng/Lam (3,2 V)</button>
-                <button type="button" class="lab-chip" data-vf-preset="3.3">Hồng (3,3 V)</button>
             </div>
 
             <div class="lab-stage-grid">
@@ -199,22 +186,41 @@
                 </div>
             </div>
 
-            <div class="lab-form-grid">
-                <div class="lab-field">
-                    <label for="led-vcc">Nguồn điện áp Vcc (V)</label>
-                    <input class="lab-input" type="number" id="led-vcc" min="0.1" step="0.1" value="5" inputmode="decimal">
+            <div class="lab-controls">
+                <div class="lab-presets" aria-label="Chọn nhanh nguồn điện áp">
+                    <span class="lab-presets-label">Nguồn Vcc:</span>
+                    <button type="button" class="lab-chip" data-vcc-preset="3.3">3,3 V</button>
+                    <button type="button" class="lab-chip" data-vcc-preset="5">5 V</button>
+                    <button type="button" class="lab-chip" data-vcc-preset="9">9 V</button>
+                    <button type="button" class="lab-chip" data-vcc-preset="12">12 V</button>
                 </div>
-                <div class="lab-field">
-                    <label for="led-vf">Áp rơi LED Vf (V)</label>
-                    <input class="lab-input" type="number" id="led-vf" min="0.1" step="0.1" value="2" inputmode="decimal">
+
+                <div class="lab-presets" aria-label="Chọn nhanh màu LED">
+                    <span class="lab-presets-label">Màu LED:</span>
+                    <button type="button" class="lab-chip" data-vf-preset="2.0">Đỏ (2,0 V)</button>
+                    <button type="button" class="lab-chip" data-vf-preset="2.1">Vàng (2,1 V)</button>
+                    <button type="button" class="lab-chip" data-vf-preset="2.2">Xanh lá (2,2 V)</button>
+                    <button type="button" class="lab-chip" data-vf-preset="3.2">Trắng/Lam (3,2 V)</button>
+                    <button type="button" class="lab-chip" data-vf-preset="3.3">Hồng (3,3 V)</button>
                 </div>
-                <div class="lab-field">
-                    <label for="led-if">Dòng LED If (mA)</label>
-                    <input class="lab-input" type="number" id="led-if" min="0.5" step="1" value="20" inputmode="decimal">
-                </div>
-                <div class="lab-field">
-                    <label for="led-count">Số LED nối tiếp</label>
-                    <input class="lab-input" type="number" id="led-count" min="1" max="20" step="1" value="1" inputmode="numeric">
+
+                <div class="lab-form-grid">
+                    <div class="lab-field">
+                        <label for="led-vcc">Nguồn điện áp Vcc (V)</label>
+                        <input class="lab-input" type="number" id="led-vcc" min="0.1" step="0.1" value="5" inputmode="decimal">
+                    </div>
+                    <div class="lab-field">
+                        <label for="led-vf">Áp rơi LED Vf (V)</label>
+                        <input class="lab-input" type="number" id="led-vf" min="0.1" step="0.1" value="2" inputmode="decimal">
+                    </div>
+                    <div class="lab-field">
+                        <label for="led-if">Dòng LED If (mA)</label>
+                        <input class="lab-input" type="number" id="led-if" min="0.5" step="1" value="20" inputmode="decimal">
+                    </div>
+                    <div class="lab-field">
+                        <label for="led-count">Số LED nối tiếp</label>
+                        <input class="lab-input" type="number" id="led-count" min="1" max="20" step="1" value="1" inputmode="numeric">
+                    </div>
                 </div>
             </div>
         </section>
@@ -226,13 +232,7 @@
                     <h2 class="panel-title">Tính cầu chia áp</h2>
                     <p class="panel-sub">Công thức không tải: Vout = Vin × R2 / (R1 + R2).</p>
                 </div>
-            </div>
-
-            <div class="lab-presets" aria-label="Cấu hình gợi ý">
-                <span class="lab-presets-label">Gợi ý nhanh:</span>
-                <button type="button" class="lab-chip" data-div-preset="5-3v3">5 V → 3,3 V (ESP32)</button>
-                <button type="button" class="lab-chip" data-div-preset="12-3v3">12 V → 3,3 V (ADC)</button>
-                <button type="button" class="lab-chip" data-div-preset="9-5">9 V → 4,5 V (chia đôi)</button>
+                <button type="button" class="btn secondary small lab-swap-btn" id="div-swap">Đảo R1 ↔ R2</button>
             </div>
 
             <div class="lab-stage-grid">
@@ -277,35 +277,41 @@
                 </div>
             </div>
 
-            <div class="lab-form-grid">
-                <div class="lab-field">
-                    <label for="div-vin">Điện áp vào Vin (V)</label>
-                    <input class="lab-input" type="number" id="div-vin" min="0.1" step="0.1" value="5" inputmode="decimal">
+            <div class="lab-controls">
+                <div class="lab-presets" aria-label="Cấu hình gợi ý">
+                    <span class="lab-presets-label">Gợi ý nhanh:</span>
+                    <button type="button" class="lab-chip" data-div-preset="5-3v3">5 V → 3,3 V (ESP32)</button>
+                    <button type="button" class="lab-chip" data-div-preset="12-3v3">12 V → 3,3 V (ADC)</button>
+                    <button type="button" class="lab-chip" data-div-preset="9-5">9 V → 4,5 V (chia đôi)</button>
                 </div>
-                <div class="lab-field">
-                    <label for="div-r1">Điện trở R1</label>
-                    <div class="lab-input-row">
-                        <input class="lab-input" type="number" id="div-r1" min="0.1" step="0.1" value="1" inputmode="decimal">
-                        <select class="lab-select" id="div-r1-unit" aria-label="Đơn vị R1">
-                            <option value="1">Ω</option>
-                            <option value="1000" selected>kΩ</option>
-                            <option value="1000000">MΩ</option>
-                        </select>
+
+                <div class="lab-form-grid lab-form-3">
+                    <div class="lab-field">
+                        <label for="div-vin">Điện áp vào Vin (V)</label>
+                        <input class="lab-input" type="number" id="div-vin" min="0.1" step="0.1" value="5" inputmode="decimal">
                     </div>
-                </div>
-                <div class="lab-field">
-                    <label for="div-r2">Điện trở R2</label>
-                    <div class="lab-input-row">
-                        <input class="lab-input" type="number" id="div-r2" min="0.1" step="0.1" value="2" inputmode="decimal">
-                        <select class="lab-select" id="div-r2-unit" aria-label="Đơn vị R2">
-                            <option value="1">Ω</option>
-                            <option value="1000" selected>kΩ</option>
-                            <option value="1000000">MΩ</option>
-                        </select>
+                    <div class="lab-field">
+                        <label for="div-r1">Điện trở R1</label>
+                        <div class="lab-input-row">
+                            <input class="lab-input" type="number" id="div-r1" min="0.1" step="0.1" value="1" inputmode="decimal">
+                            <select class="lab-select" id="div-r1-unit" aria-label="Đơn vị R1">
+                                <option value="1">Ω</option>
+                                <option value="1000" selected>kΩ</option>
+                                <option value="1000000">MΩ</option>
+                            </select>
+                        </div>
                     </div>
-                </div>
-                <div class="lab-swap-wrap">
-                    <button type="button" class="btn secondary lab-swap-btn" id="div-swap">Đảo R1 ↔ R2</button>
+                    <div class="lab-field">
+                        <label for="div-r2">Điện trở R2</label>
+                        <div class="lab-input-row">
+                            <input class="lab-input" type="number" id="div-r2" min="0.1" step="0.1" value="2" inputmode="decimal">
+                            <select class="lab-select" id="div-r2-unit" aria-label="Đơn vị R2">
+                                <option value="1">Ω</option>
+                                <option value="1000" selected>kΩ</option>
+                                <option value="1000000">MΩ</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
