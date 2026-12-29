@@ -26,6 +26,7 @@ import {
   today,
   vnd,
 } from './lib/format.js';
+import { burstStars } from './lib/fx.js';
 import { fillSelect, stepMonth, syncMonthPicker } from './lib/month-picker.js';
 import {
   applyWidths,
@@ -249,6 +250,7 @@ el.form.addEventListener('submit', async (e) => {
     say(done);
     resetForm();
     if (isMobile()) entrySheet.close();
+    if (!existed && !wasEditing) burstStars({ count: 20 });
     toast(done, 'ok');
   } catch (err) {
     saveFail(err);

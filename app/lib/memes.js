@@ -1,6 +1,8 @@
 // Bộ sticker meme mèo, thông báo mèo (popover="manual") và các easter eggs dùng chung toàn site.
 // Lưu ý: không truy cập window/document ở top-level để Node test có thể import trực tiếp.
 
+import { burstStars } from './fx.js';
+
 export const MEMES = Object.freeze({
   thumbUp: '/assets/memes/thumb-up.webp',
   slay: '/assets/memes/slay.webp',
@@ -72,13 +74,18 @@ function readFoundEggs() {
 function recordEgg(eggId) {
   if (!eggId) return countCoreEggs(readFoundEggs());
   const found = readFoundEggs();
+  const prevCount = countCoreEggs(found);
   found.add(eggId);
   try {
     window.sessionStorage.setItem(EGG_STORAGE_KEY, JSON.stringify(Array.from(found)));
   } catch {
     /* bỏ qua khi trình duyệt chặn sessionStorage */
   }
-  return countCoreEggs(found);
+  const nextCount = countCoreEggs(found);
+  if (prevCount < TOTAL_EGGS && nextCount === TOTAL_EGGS) {
+    burstStars({ count: 28 });
+  }
+  return nextCount;
 }
 
 /** @param {Set<string>} found */
@@ -372,7 +379,7 @@ function hitDisabledButton(e, container) {
 
 /**
  * Khởi tạo toàn bộ easter eggs meme mèo theo từng trang (idempotent).
- * @param {{ page: 'home' | '404' | 'games' | 'chitieu' | 'taisanvang' }} opts
+ * @param {{ page: 'home' | '404' | 'games' | 'lab' | 'chitieu' | 'taisanvang' }} opts
  */
 export function initMemeEasterEggs({ page }) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;

@@ -169,9 +169,14 @@ export function lineChart(canvas, opt) {
               return opt.tipTitle(items[0].parsed.x);
             },
             label(it) {
+              if (document.body.classList.contains('privacy-on')) {
+                return ` ${it.dataset.label}: •••• đ`;
+              }
               return ` ${it.dataset.label}: ${vnd(it.parsed.y)} đ`;
             },
-            footer: opt.tipFooter ? (items) => opt.tipFooter(items) : undefined,
+            footer: opt.tipFooter
+              ? (items) => (document.body.classList.contains('privacy-on') ? '' : opt.tipFooter(items))
+              : undefined,
           },
         },
       },
@@ -237,6 +242,9 @@ export function barChart(canvas, opt) {
               return opt.tipTitle ? opt.tipTitle(items[0].dataIndex) : items[0].label;
             },
             label(it) {
+              if (document.body.classList.contains('privacy-on')) {
+                return ` ${it.dataset.label}: •••• đ`;
+              }
               return ` ${it.dataset.label}: ${vnd(it.parsed.y)} đ`;
             },
           },

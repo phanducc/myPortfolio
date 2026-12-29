@@ -65,7 +65,14 @@ test('toàn bộ icon của game Lật thẻ (pairs.js) đều được khai bá
   }
 
   // Mọi SVG tham chiếu qua url(...) trong base.css, app/games.css và style.css phải tồn tại
-  for (const cssFile of ['base.css', 'style.css', 'app/app-shell.css', 'app/app.css', 'app/games.css']) {
+  for (const cssFile of [
+    'base.css',
+    'style.css',
+    'app/app-shell.css',
+    'app/app.css',
+    'app/games.css',
+    'app/lab.css',
+  ]) {
     const cssText = fs.readFileSync(path.join(root, cssFile), 'utf8');
     for (const m of cssText.matchAll(/url\(\s*['"]?(\/assets\/icons\/[^)'"\s]+)['"]?\s*\)/g)) {
       const diskPath = path.join(root, m[1].slice(1));
@@ -78,6 +85,7 @@ test('sitemap.xml và PUBLIC trong build.mjs hợp lệ', () => {
   const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   assert.ok(sitemap.includes('https://phanduc.eu.org/</loc>'));
   assert.ok(sitemap.includes('https://phanduc.eu.org/games/</loc>'));
+  assert.ok(sitemap.includes('https://phanduc.eu.org/lab/</loc>'));
 
   const buildSrc = fs.readFileSync(path.join(root, 'scripts/build.mjs'), 'utf8');
   for (const forbidden of [

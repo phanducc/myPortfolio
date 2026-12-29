@@ -110,7 +110,15 @@ export function createOverlayController({
     }
   }
 
+  function setOverlayRecordGlow(on) {
+    const card = overlayEl ? overlayEl.querySelector('.game-overlay-card') : null;
+    if (!card) return;
+    card.classList.toggle('is-record', Boolean(on));
+    card.classList.toggle('glow-border', Boolean(on));
+  }
+
   function showPauseOverlay() {
+    setOverlayRecordGlow(false);
     setOverlayMeme('slay');
     overlayTitleEl.textContent = 'Tạm dừng';
     overlayScoreEl.hidden = true;
@@ -126,6 +134,7 @@ export function createOverlayController({
   function showStageClearOverlay({ stage, nextStage, summary }) {
     const { activeMeta, metricValue } = getContext();
     if (!activeMeta) return;
+    setOverlayRecordGlow(false);
     const fmt = activeMeta.formatMetric;
     setOverlayMeme('thumbUp');
     overlayTitleEl.textContent = `Hoàn thành Màn ${stage}!`;
@@ -150,6 +159,7 @@ export function createOverlayController({
   function showEndOverlay(won) {
     const { activeMeta, metricValue, savedBest, hasNewRecord } = getContext();
     if (!activeMeta) return;
+    setOverlayRecordGlow(hasNewRecord);
     const fmt = activeMeta.formatMetric;
     setOverlayMeme(hasNewRecord ? 'metal' : won ? 'thumbUp' : 'judging');
     overlayTitleEl.textContent = won ? 'Chiến thắng!' : 'Kết thúc';

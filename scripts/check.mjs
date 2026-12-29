@@ -173,7 +173,7 @@ function startDistServer() {
 }
 
 async function checkHttp(baseUrl) {
-  for (const pagePath of ['/', '/games/', '/chitieu/', '/taisanvang/']) {
+  for (const pagePath of ['/', '/games/', '/lab/', '/chitieu/', '/taisanvang/']) {
     const res = await fetch(baseUrl + pagePath);
     assert.equal(res.status, 200, `${pagePath} phải trả về 200`);
     const ct = res.headers.get('content-type') || '';
@@ -1006,7 +1006,7 @@ async function checkBrowser(baseUrl) {
     ]) {
       const page = await axeCtx.newPage();
       await page.setViewportSize(vp);
-      for (const route of ['/', '/games/', '/chitieu/', '/taisanvang/', '/khong-ton-tai-404']) {
+      for (const route of ['/', '/games/', '/lab/', '/chitieu/', '/taisanvang/', '/khong-ton-tai-404']) {
         await page.goto(baseUrl + route, { waitUntil: 'domcontentloaded' });
         await page.waitForTimeout(250);
         await page.addScriptTag({ content: axeSource });
@@ -1021,6 +1021,48 @@ async function checkBrowser(baseUrl) {
           `Vi phạm axe WCAG 2.1 AA tại ${route} (${vp.width}): ` +
             result.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
         );
+
+        if (route === '/' && vp.width === 1280) {
+          await page.click('#cmdk-open');
+          await page.waitForSelector('dialog#pd-cmdk[open]');
+          await page.fill('#pd-cmdk-input', 'điện trở');
+          await page.waitForFunction(() =>
+            (document.getElementById('pd-cmdk-list')?.textContent || '').includes('Góc công cụ Điện tử'),
+          );
+          const cmdkAxe = await page.evaluate(() =>
+            window.axe.run({
+              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+            }),
+          );
+          assert.equal(
+            cmdkAxe.violations.length,
+            0,
+            'Vi phạm axe WCAG 2.1 AA khi mở #pd-cmdk: ' +
+              cmdkAxe.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
+          );
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => !document.getElementById('pd-cmdk')?.hasAttribute('open'));
+        }
+
+        if (route === '/lab/' && vp.width === 1280) {
+          await page.click('#btn-5band');
+          await page.click('[data-res-preset="4k7"]');
+          await page.waitForFunction(() => {
+            const el = document.getElementById('res-value');
+            return (el?.getAttribute('aria-label') || el?.textContent || '').includes('4,7 kΩ');
+          });
+          await page.click('#tab-led');
+          await page.waitForSelector('#panel-led:not([hidden])');
+          const ledText = await page.textContent('#led-r-e12');
+          assert.ok(ledText && ledText.includes('150 Ω'), `LED E12 sai trên /lab/: ${ledText}`);
+          await page.click('#tab-divider');
+          await page.waitForSelector('#panel-divider:not([hidden])');
+          const beforeSwap = await page.textContent('#div-vout');
+          await page.click('#div-swap');
+          await page.waitForTimeout(480);
+          const afterSwap = await page.textContent('#div-vout');
+          assert.notEqual(afterSwap, beforeSwap, 'Đảo R1 ↔ R2 trên /lab/ không đổi Vout');
+        }
 
         if (route === '/games/') {
           await page.click('#card-2048');
@@ -1044,7 +1086,7 @@ async function checkBrowser(baseUrl) {
       await page.close();
     }
 
-    // Kiểm tra WCAG 2.1 AA cho màn hình đã đăng nhập + hộp thoại <dialog class="confirm-dialog"> đang mở
+    // Kiểm tra WCAG 2.1 AA cho màn hình đã đăng nhập + chế độ riêng tư + hộp thoại <dialog class="confirm-dialog">
     const axeDlgPage = await axeCtx.newPage();
     await axeDlgPage.setViewportSize({ width: 1280, height: 800 });
     await axeDlgPage.route('https://lh3.googleusercontent.com/**', (route) => {
@@ -1059,6 +1101,31 @@ async function checkBrowser(baseUrl) {
     });
     await axeDlgPage.goto(baseUrl + '/chitieu/', { waitUntil: 'domcontentloaded' });
     await axeDlgPage.waitForSelector('#content:not([hidden])');
+    await axeDlgPage.click('#privacy-toggle');
+    await axeDlgPage.waitForFunction(
+      () =>
+        document.body.classList.contains('privacy-on') &&
+        document.getElementById('privacy-toggle')?.getAttribute('aria-pressed') === 'true',
+    );
+    await axeDlgPage.reload({ waitUntil: 'domcontentloaded' });
+    await axeDlgPage.waitForSelector('#content:not([hidden])');
+    const keptPrivacy = await axeDlgPage.evaluate(() => document.body.classList.contains('privacy-on'));
+    assert.equal(keptPrivacy, true, 'Chế độ che số riêng tư không được lưu lại sau khi tải lại trang');
+    await axeDlgPage.addScriptTag({ content: axeSource });
+    const privAxeRes = await axeDlgPage.evaluate(() =>
+      window.axe.run({
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      }),
+    );
+    assert.equal(
+      privAxeRes.violations.length,
+      0,
+      'Vi phạm axe WCAG 2.1 AA trên /chitieu/ khi bật che số riêng tư: ' +
+        privAxeRes.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
+    );
+    await axeDlgPage.click('#privacy-toggle');
+    await axeDlgPage.waitForFunction(() => !document.body.classList.contains('privacy-on'));
+
     await axeDlgPage.fill('#f-date', '2026-05-01');
     await axeDlgPage.fill('#f-cash', '500000');
     await axeDlgPage.fill('#f-bank', '1500000');
@@ -1066,7 +1133,6 @@ async function checkBrowser(baseUrl) {
     await axeDlgPage.waitForSelector('#tbody button[data-a="del"][data-d="2026-05-01"]');
     await axeDlgPage.click('#tbody button[data-a="del"][data-d="2026-05-01"]');
     await axeDlgPage.waitForSelector('dialog.confirm-dialog[open]');
-    await axeDlgPage.addScriptTag({ content: axeSource });
     const dlgAxeRes = await axeDlgPage.evaluate(() =>
       window.axe.run({
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
@@ -1083,7 +1149,7 @@ async function checkBrowser(baseUrl) {
     await axeCtx.close();
 
     console.log(
-      '✓ Kiểm tra trình duyệt: 0 lỗi tràn ngang, 0 lỗi CSP/JS, axe WCAG 2.1 AA đạt 100%, CRUD/moveDoc/dialog, 8/8 /games/ mobile 0 cuộn dọc, PWA offline hoạt động',
+      '✓ Kiểm tra trình duyệt: 0 lỗi tràn ngang, 0 lỗi CSP/JS, axe WCAG 2.1 AA đạt 100%, /lab/, #pd-cmdk, che số riêng tư, CRUD/moveDoc/dialog, 8/8 /games/ mobile 0 cuộn dọc, PWA offline hoạt động',
     );
   } finally {
     await browser.close();

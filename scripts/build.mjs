@@ -29,6 +29,7 @@ const PUBLIC = [
   'chitieu',
   'taisanvang',
   'games',
+  'lab',
   'app',
   'assets',
 ];
@@ -37,6 +38,7 @@ const HTML_ROUTES = [
   'index.html',
   '404.html',
   'games/index.html',
+  'lab/index.html',
   'chitieu/index.html',
   'taisanvang/index.html',
 ];
@@ -171,12 +173,19 @@ const CORE_PRECACHE_STATIC = new Set([
   '/style.css',
   '/app/app-shell.css',
   '/app/games.css',
+  '/app/lab.css',
   '/assets/avatar.webp',
   '/assets/logo-80.webp',
   '/assets/logo-176.webp',
   '/app/sw-register.js',
 ]);
-const PUBLIC_CSS_FOR_ICONS = new Set(['base.css', 'style.css', 'app/app-shell.css', 'app/games.css']);
+const PUBLIC_CSS_FOR_ICONS = new Set([
+  'base.css',
+  'style.css',
+  'app/app-shell.css',
+  'app/games.css',
+  'app/lab.css',
+]);
 
 function isCoreStaticAsset(origWebPath) {
   return CORE_PRECACHE_STATIC.has(origWebPath) || origWebPath.startsWith('/assets/fonts/');
@@ -228,6 +237,7 @@ const cssFiles = [
   'app/app-shell.css',
   'app/app.css',
   'app/games.css',
+  'app/lab.css',
 ];
 const publicCssIcons = new Set();
 for (const rel of cssFiles) {
@@ -261,6 +271,7 @@ const bundleEntries = [
   'app/chitieu.js',
   'app/taisanvang.js',
   'app/games/hub.js',
+  'app/lab.js',
 ];
 const rewriteAssetsPlugin = {
   name: 'rewrite-assets',
@@ -304,7 +315,12 @@ for (const [outKey, info] of Object.entries(bundleResult.metafile.outputs)) {
     const entryRel = toPosix(path.relative(root, path.resolve(root, info.entryPoint)));
     const outDistRel = toPosix(path.relative(dist, path.resolve(root, outKey)));
     manifestMap.set('/' + entryRel, '/' + outDistRel);
-    if (entryRel === 'app/home.js' || entryRel === 'app/notfound.js' || entryRel === 'app/games/hub.js') {
+    if (
+      entryRel === 'app/home.js' ||
+      entryRel === 'app/notfound.js' ||
+      entryRel === 'app/games/hub.js' ||
+      entryRel === 'app/lab.js'
+    ) {
       publicBundleSeedKeys.add(toPosix(outKey));
     }
   }
@@ -394,7 +410,14 @@ for (const [outKey, info] of Object.entries(bundleResult.metafile.outputs).sort(
 for (const rel of HTML_ROUTES) versionHasher.update(builtHtmlMap.get(rel));
 const cacheVersion = versionHasher.digest('hex').slice(0, 10);
 
-const corePrecacheSet = new Set(['/', '/games/', '/404.html', '/manifest.webmanifest', '/favicon.ico']);
+const corePrecacheSet = new Set([
+  '/',
+  '/games/',
+  '/lab/',
+  '/404.html',
+  '/manifest.webmanifest',
+  '/favicon.ico',
+]);
 for (const [origPath, hashedPath] of manifestMap.entries()) {
   if (isCoreStaticAsset(origPath)) corePrecacheSet.add(hashedPath);
 }
@@ -403,7 +426,7 @@ for (const webPath of coreJsWebPaths) {
 }
 
 const optionalPrecacheSet = new Set(publicCssIcons);
-for (const htmlRel of ['index.html', '404.html', 'games/index.html']) {
+for (const htmlRel of ['index.html', '404.html', 'games/index.html', 'lab/index.html']) {
   const text = builtHtmlMap.get(htmlRel).toString('utf8');
   const refs = text.match(/\/_a\/assets\/(?:icons|projects|memes)\/[a-zA-Z0-9_.\-/]+/g) || [];
   for (const ref of refs) optionalPrecacheSet.add(ref);
