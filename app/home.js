@@ -4,6 +4,7 @@ import { CASE_STUDIES } from './data/projects.js';
 import { initCommandPalette } from './lib/cmdk.js';
 import { initShootingStars, initSlidingPill } from './lib/fx.js';
 import { initMemeEasterEggs } from './lib/memes.js';
+import { initScrollCat } from './lib/scroll-cat.js';
 
 const reduceMotion = Boolean(
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -299,6 +300,7 @@ initCommandPalette({
   },
 });
 initShootingStars();
+initScrollCat();
 
 const initialProject = new URLSearchParams(window.location.search).get('project');
 if (initialProject && Object.hasOwn(CASE_STUDIES, initialProject)) {

@@ -1023,6 +1023,22 @@ async function checkBrowser(baseUrl) {
         );
 
         if (route === '/' && (vp.width === 1280 || vp.width === 390)) {
+          await page.evaluate(() => window.scrollTo(0, 600));
+          await page.waitForFunction(() => {
+            const cat = document.getElementById('pd-scroll-cat');
+            const d = cat?.querySelector('.scat-string')?.getAttribute('d') || '';
+            return Boolean(cat?.classList.contains('is-visible') && /^M\s.+Q\s.+/.test(d));
+          });
+          const overflowAfterScroll = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth + 1,
+          );
+          assert.equal(
+            overflowAfterScroll,
+            false,
+            `Bị tràn ngang khi hiện #pd-scroll-cat trên / (${vp.width}px)`,
+          );
+          await page.evaluate(() => window.scrollTo(0, 0));
+
           const cmdkVisible = await page.locator('#cmdk-open').isVisible();
           assert.equal(cmdkVisible, true, `Nút #cmdk-open phải hiển thị trên / (${vp.width}px)`);
           await page.click('#cmdk-open');
