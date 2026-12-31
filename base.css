@@ -679,15 +679,15 @@ dialog.cmdk-dialog::backdrop {
     color: var(--ink-3);
 }
 
-/* Mèo sticker buộc sợi dây len kéo từng thẻ banner vào khi cuộn (2D SVG, pointer-events: none) */
+/* Mèo sticker buộc sợi dây len kéo từng slide 16:9 vào trong stage (2D SVG, pointer-events: none) */
 .pd-scroll-cat {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    z-index: 950;
+    z-index: 40;
     pointer-events: none;
     overflow: hidden;
     opacity: 0;
-    transition: opacity 200ms ease;
+    transition: opacity 180ms ease;
 }
 .pd-scroll-cat.is-visible {
     opacity: 1;
@@ -698,14 +698,15 @@ dialog.cmdk-dialog::backdrop {
     width: 100%;
     height: 100%;
     display: block;
+    overflow: visible;
 }
 .scat-string {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 2.8;
+    stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: 0.94;
+    opacity: 0.96;
 }
 .scat-yarn,
 .scat-cat {
@@ -716,15 +717,15 @@ dialog.cmdk-dialog::backdrop {
     will-change: transform;
 }
 .scat-yarn {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     transform-origin: center center;
 }
 .scat-cat {
-    width: 62px;
-    height: 54px;
+    width: 66px;
+    height: 58px;
     transform-origin: center bottom;
-    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.56));
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
 }
 .scat-svg {
     width: 100%;
@@ -747,8 +748,8 @@ dialog.cmdk-dialog::backdrop {
     .cmdk-item { min-height: 48px; }
     .cmdk-foot { display: none; }
     dialog.cmdk-dialog { margin: 16px auto auto; max-height: calc(100dvh - 32px); }
-    .scat-yarn { width: 32px; height: 32px; }
-    .scat-cat { width: 52px; height: 46px; }
+    .scat-yarn { width: 30px; height: 30px; }
+    .scat-cat { width: 54px; height: 46px; }
     .meme-toast {
         inset: auto 12px calc(16px + var(--safe-b)) 12px;
         width: auto;

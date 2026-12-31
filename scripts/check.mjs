@@ -514,33 +514,26 @@ async function checkBrowser(baseUrl) {
             const loaded = /** @type {HTMLImageElement[]} */ (
               Array.from(document.querySelectorAll('.project-thumb img'))
             ).filter((i) => i.naturalWidth > 0).length;
-            const wide = document.querySelector('.project-card.wide').getBoundingClientRect();
-            const med = document.querySelector('.project-card.medium').getBoundingClientRect();
             const skillRects = Array.from(document.querySelectorAll('.skills-list .skill-row')).map((el) =>
               el.getBoundingClientRect(),
             );
-            const horizTransforms = Array.from(document.querySelectorAll('.project-card, .skill-row')).map(
-              (el) => {
-                const tf = getComputedStyle(el).transform;
-                if (!tf || tf === 'none') return 0;
-                const m = new DOMMatrixReadOnly(tf);
-                return Math.abs(m.m41);
-              },
-            );
+            const skillOffsets = Array.from(document.querySelectorAll('.skill-row')).map((el) => {
+              const tf = getComputedStyle(el).transform;
+              if (!tf || tf === 'none') return 0;
+              const m = new DOMMatrixReadOnly(tf);
+              return Math.abs(m.m41);
+            });
+            const tour = document.getElementById('projects');
             return {
               loaded,
-              wideW: wide.width,
-              medW: med.width,
+              isStaged: Boolean(tour && tour.classList.contains('staged')),
               skillTops: skillRects.map((r) => r.top),
               skillWidths: skillRects.map((r) => r.width),
-              maxHorizOffset: Math.max(0, ...horizTransforms),
+              maxSkillOffset: Math.max(0, ...skillOffsets),
             };
           });
           assert.equal(layoutCheck.loaded, 6, 'Cả 6 ảnh dự án phải tải thành công');
-          assert.ok(
-            Math.abs(layoutCheck.wideW - layoutCheck.medW) <= 2,
-            `2 thẻ dự án hàng 2 bị lệch độ rộng: ${layoutCheck.wideW} vs ${layoutCheck.medW}`,
-          );
+          assert.equal(layoutCheck.isStaged, true, 'Sân khấu 16:9 phải bật .staged ở 1280×720');
           assert.ok(
             Math.max(...layoutCheck.skillTops) - Math.min(...layoutCheck.skillTops) <= 2,
             `3 ô kỹ năng không thẳng hàng ngang: ${layoutCheck.skillTops.join(', ')}`,
@@ -550,12 +543,47 @@ async function checkBrowser(baseUrl) {
             `3 ô kỹ năng không đều độ rộng: ${layoutCheck.skillWidths.join(', ')}`,
           );
           assert.ok(
-            layoutCheck.maxHorizOffset <= 1,
-            `Thẻ dự án/kỹ năng bị dịch ngang bất thường: ${layoutCheck.maxHorizOffset}px`,
+            layoutCheck.maxSkillOffset <= 1,
+            `Ô kỹ năng bị dịch ngang bất thường: ${layoutCheck.maxSkillOffset}px`,
           );
-          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
-          await page.click('.btn-detail');
+          // Cuộn tới trạng thái nghỉ của slide 0 (local ≈ 0.56) để kiểm tra tỷ lệ 16:9, bộ lọc và Case Study
+          await page.evaluate(() => {
+            const tour = document.getElementById('projects');
+            const stage = tour?.querySelector('.projects-stage');
+            const count = tour?.querySelectorAll('.project-slide:not([hidden])').length || 6;
+            if (!tour || !stage) return;
+            const docTop = tour.getBoundingClientRect().top + window.scrollY;
+            const stageH = stage.clientHeight || window.innerHeight;
+            const span = Math.max(1, count - 1 + 0.8 - 0.05);
+            const perSlide = Math.max(1, tour.offsetHeight - stageH) / span;
+            window.scrollTo({ top: Math.round(docTop + 0.56 * perSlide), behavior: 'instant' });
+          });
+          await page.waitForFunction(() => {
+            const active = document.querySelector('.project-slide.is-active .slide-visual');
+            if (!active) return false;
+            return Number(getComputedStyle(active).opacity) > 0.9;
+          });
+          const stageCheck = await page.evaluate(() => {
+            const activeVis = document.querySelector('.project-slide.is-active .slide-visual');
+            const r = activeVis ? activeVis.getBoundingClientRect() : { width: 0, height: 0 };
+            return { ratio: r.height > 0 ? r.width / r.height : 0 };
+          });
+          assert.ok(
+            Math.abs(stageCheck.ratio - 16 / 9) < 0.08,
+            `Khung visual slide phải có tỷ lệ gần 16:9 (nhận được ${stageCheck.ratio.toFixed(2)})`,
+          );
+
+          await page.click('.filter-btn[data-filter="hardware"]');
+          await page.waitForFunction(
+            () => (document.getElementById('stage-counter')?.textContent || '').trim() === '01 / 03',
+          );
+          await page.click('.filter-btn[data-filter="all"]');
+          await page.waitForFunction(
+            () => (document.getElementById('stage-counter')?.textContent || '').trim() === '01 / 06',
+          );
+
+          await page.click('.project-slide.is-active .btn-detail');
           await page.waitForSelector('#case-backdrop:not([hidden])');
           await page.waitForFunction(() => {
             const img = /** @type {HTMLImageElement | null} */ (document.getElementById('case-img'));
@@ -579,6 +607,7 @@ async function checkBrowser(baseUrl) {
           );
           await page.keyboard.press('Escape');
           await page.waitForSelector('#case-backdrop', { state: 'hidden' });
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         }
 
         page.off('console', onConsole);
@@ -1022,13 +1051,28 @@ async function checkBrowser(baseUrl) {
             result.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', '),
         );
 
+        if (route === '/' && vp.width === 320) {
+          const isStaged320 = await page.evaluate(() =>
+            Boolean(document.getElementById('projects')?.classList.contains('staged')),
+          );
+          assert.equal(isStaged320, false, 'Màn 320×568 (<580px cao) phải dùng chế độ xếp dọc không .staged');
+        }
+
         if (route === '/' && (vp.width === 1280 || vp.width === 390)) {
+          const isStaged = await page.evaluate(() =>
+            Boolean(document.getElementById('projects')?.classList.contains('staged')),
+          );
+          assert.equal(isStaged, true, `Sân khấu 16:9 phải bật .staged ở ${vp.width}px`);
           await page.evaluate(() => {
-            const card = document.querySelector('#projects-grid .project-card');
-            if (!card) return;
-            const docTop = card.getBoundingClientRect().top + window.scrollY;
-            const targetScroll = Math.max(20, Math.round(docTop - window.innerHeight * 0.72));
-            window.scrollTo(0, targetScroll);
+            const tour = document.getElementById('projects');
+            const stage = tour?.querySelector('.projects-stage');
+            const count = tour?.querySelectorAll('.project-slide:not([hidden])').length || 6;
+            if (!tour || !stage) return;
+            const docTop = tour.getBoundingClientRect().top + window.scrollY;
+            const stageH = stage.clientHeight || window.innerHeight;
+            const span = Math.max(1, count - 1 + 0.8 - 0.05);
+            const perSlide = Math.max(1, tour.offsetHeight - stageH) / span;
+            window.scrollTo({ top: Math.round(docTop + 0.25 * perSlide), behavior: 'instant' });
           });
           await page.waitForFunction(() => {
             const cat = document.getElementById('pd-scroll-cat');
@@ -1043,7 +1087,7 @@ async function checkBrowser(baseUrl) {
             false,
             `Bị tràn ngang khi hiện #pd-scroll-cat trên / (${vp.width}px)`,
           );
-          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
           const cmdkVisible = await page.locator('#cmdk-open').isVisible();
           assert.equal(cmdkVisible, true, `Nút #cmdk-open phải hiển thị trên / (${vp.width}px)`);
