@@ -1,65 +1,86 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeScrollCatMetrics } from '../app/lib/scroll-cat.js';
+import { computeBannerPullMetrics } from '../app/lib/scroll-cat.js';
 
-test('computeScrollCatMetrics kẹp tỷ lệ cuộn 0..1 và giữ vị trí trong biên an toàn', () => {
-  const top = computeScrollCatMetrics({ scrollY: -50, maxScroll: 1000, viewportWidth: 1280 });
-  assert.equal(top.ratio, 0);
-  assert.ok(top.catX > 0 && top.catX < 1280);
-  assert.ok(top.yarnX >= 16 && top.yarnX <= 1264);
+test('computeBannerPullMetrics bám đúng mép thẻ khi kéo từ trái sang phải (side = 1)', () => {
+  const m = computeBannerPullMetrics({
+    cardRect: { left: 40, right: 640, top: 320, bottom: 580 },
+    viewportWidth: 1280,
+    viewportHeight: 800,
+    side: 1,
+    progress: 0.5,
+    velocity: 10,
+    isMobile: false,
+  });
 
-  const bot = computeScrollCatMetrics({ scrollY: 1600, maxScroll: 1000, viewportWidth: 1280 });
-  assert.equal(bot.ratio, 1);
-  assert.ok(bot.catX > top.catX);
-  assert.ok(bot.catX < 1280);
+  assert.equal(m.dir, 1);
+  assert.equal(m.anchorX, 636);
+  assert.ok(m.catX > m.anchorX, 'Mèo phải đứng bên phải thẻ khi kéo sang phải');
+  assert.ok(m.yarnX > m.catX, 'Cuộn len phải nằm phía bên phải tay mèo');
+  assert.ok(m.tiltDeg > 0 && m.tiltDeg <= 10);
+  assert.equal(m.opacity, 1);
+  assert.match(m.pathD, /^M\s.+L\s.+L\s.+Q\s.+/);
+});
 
-  const mob = computeScrollCatMetrics({
-    scrollY: 1000,
-    maxScroll: 1000,
+test('computeBannerPullMetrics bám đúng mép thẻ khi kéo từ phải sang trái (side = -1)', () => {
+  const m = computeBannerPullMetrics({
+    cardRect: { left: 420, right: 1120, top: 300, bottom: 560 },
+    viewportWidth: 1280,
+    viewportHeight: 800,
+    side: -1,
+    progress: 0.5,
+    velocity: -12,
+    isMobile: false,
+  });
+
+  assert.equal(m.dir, -1);
+  assert.equal(m.anchorX, 424);
+  assert.ok(m.catX < m.anchorX, 'Mèo phải đứng bên trái thẻ khi kéo sang trái');
+  assert.ok(m.yarnX < m.catX, 'Cuộn len phải nằm phía bên trái tay mèo');
+  assert.ok(m.tiltDeg < 0 && m.tiltDeg >= -10);
+});
+
+test('dây len Bézier căng hơn khi kéo nhanh và giữ an toàn trong biên 320px', () => {
+  const idle = computeBannerPullMetrics({
+    cardRect: { left: 20, right: 260, top: 300, bottom: 500 },
     viewportWidth: 320,
+    viewportHeight: 568,
+    side: 1,
+    progress: 0.5,
+    velocity: 0,
     isMobile: true,
   });
-  assert.equal(mob.scale, 0.8);
-  assert.ok(mob.catX > 0 && mob.catX < 320);
-  assert.ok(mob.yarnX >= 16 && mob.yarnX <= 304);
-});
-
-test('dây len Bézier căng hơn khi kéo nhanh và chùng xuống khi dừng', () => {
-  const idle = computeScrollCatMetrics({
-    scrollY: 500,
-    maxScroll: 1000,
-    viewportWidth: 1280,
-    velocity: 0,
-  });
-  const fast = computeScrollCatMetrics({
-    scrollY: 500,
-    maxScroll: 1000,
-    viewportWidth: 1280,
-    velocity: 30,
+  const fast = computeBannerPullMetrics({
+    cardRect: { left: 20, right: 260, top: 300, bottom: 500 },
+    viewportWidth: 320,
+    viewportHeight: 568,
+    side: 1,
+    progress: 0.5,
+    velocity: 24,
+    isMobile: true,
   });
 
-  assert.equal(idle.tension, 0);
-  assert.equal(fast.tension, 1);
-  assert.equal(idle.tiltDeg, 0);
-  assert.ok(fast.tiltDeg > 0 && fast.tiltDeg <= 11);
+  assert.ok(idle.catX > 0 && idle.catX < 320);
+  assert.ok(idle.yarnX >= 16 && idle.yarnX <= 304);
+  const qIdle = idle.pathD.match(/Q\s+[\d.-]+\s+([\d.-]+)/);
+  const qFast = fast.pathD.match(/Q\s+[\d.-]+\s+([\d.-]+)/);
+  assert.ok(qIdle && qFast);
+  assert.ok(Number(qIdle[1]) > Number(qFast[1]), 'Khi dừng dây len phải võng thấp hơn khi kéo nhanh');
 
-  const matchIdle = idle.pathD.match(/Q\s+[\d.-]+\s+([\d.-]+)/);
-  const matchFast = fast.pathD.match(/Q\s+[\d.-]+\s+([\d.-]+)/);
-  assert.ok(matchIdle && matchFast, 'pathD phải chứa điểm điều khiển Q hợp lệ');
-  assert.ok(
-    Number(matchIdle[1]) > Number(matchFast[1]),
-    'Điểm điều khiển khi dừng phải võng thấp hơn khi kéo căng',
-  );
-});
-
-test('hướng quay và góc nghiêng đảo dấu khi cuộn ngược lên', () => {
-  const up = computeScrollCatMetrics({
-    scrollY: 400,
-    maxScroll: 1000,
+  const fadeStart = computeBannerPullMetrics({
+    cardRect: { left: 20, right: 300, top: 700, bottom: 900 },
     viewportWidth: 1280,
-    velocity: -18,
+    viewportHeight: 800,
+    side: 1,
+    progress: 0.02,
   });
-  assert.equal(up.dir, -1);
-  assert.ok(up.tiltDeg < 0 && up.tiltDeg >= -11);
-  assert.ok(up.yarnX > up.catX, 'Khi cuộn ngược lên, cuộn len đi phía bên phải con mèo');
+  const fadeEnd = computeBannerPullMetrics({
+    cardRect: { left: 20, right: 300, top: 200, bottom: 400 },
+    viewportWidth: 1280,
+    viewportHeight: 800,
+    side: 1,
+    progress: 0.96,
+  });
+  assert.ok(fadeStart.opacity < 0.5);
+  assert.ok(fadeEnd.opacity < 0.5);
 });

@@ -4,7 +4,7 @@ import { CASE_STUDIES } from './data/projects.js';
 import { initCommandPalette } from './lib/cmdk.js';
 import { initShootingStars, initSlidingPill } from './lib/fx.js';
 import { initMemeEasterEggs } from './lib/memes.js';
-import { initScrollCat } from './lib/scroll-cat.js';
+import { initBannerPullCat } from './lib/scroll-cat.js';
 
 const reduceMotion = Boolean(
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -65,6 +65,8 @@ const projectsGrid = document.getElementById('projects-grid');
 const projectCards = /** @type {NodeListOf<HTMLElement>} */ (
   document.querySelectorAll('#projects-grid .project-card')
 );
+/** @type {{ refresh: () => void }} */
+let bannerCat = { refresh: () => {} };
 for (const btn of filterButtons) {
   btn.addEventListener('click', () => {
     const cat = btn.dataset.filter;
@@ -75,11 +77,13 @@ for (const btn of filterButtons) {
     for (const card of projectCards) {
       const match = cat === 'all' || card.dataset.cat === cat;
       card.hidden = !match;
+      if (!match) card.style.transform = '';
       if (match) {
         card.classList.add('is-revealed');
         visible.push(card);
       }
     }
+    bannerCat.refresh();
     if (!reduceMotion) {
       visible.forEach((card, idx) => {
         if (typeof card.animate === 'function') {
@@ -258,7 +262,7 @@ window.addEventListener('keydown', (e) => {
 if (!reduceMotion && 'IntersectionObserver' in window) {
   const vh = window.innerHeight || 800;
   const revealTargets = Array.from(document.querySelectorAll('.slide-left, .slide-right, .slide-up')).filter(
-    (el) => el.getBoundingClientRect().top > vh,
+    (el) => !el.matches('.project-card, .explore-card') && el.getBoundingClientRect().top > vh,
   );
 
   if (revealTargets.length) {
@@ -292,7 +296,7 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   }
 }
 
-// 6. Kích hoạt easter eggs meme mèo, bảng lệnh nhanh và sao băng 2D
+// 6. Kích hoạt easter eggs meme mèo, bảng lệnh nhanh, sao băng 2D và mèo kéo thẻ banner
 initMemeEasterEggs({ page: 'home' });
 initCommandPalette({
   onOpenProject(projectId) {
@@ -300,7 +304,7 @@ initCommandPalette({
   },
 });
 initShootingStars();
-initScrollCat();
+bannerCat = initBannerPullCat('#projects-grid .project-card, .explore-card');
 
 const initialProject = new URLSearchParams(window.location.search).get('project');
 if (initialProject && Object.hasOwn(CASE_STUDIES, initialProject)) {

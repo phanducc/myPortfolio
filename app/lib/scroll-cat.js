@@ -1,4 +1,4 @@
-// Hiệu ứng thuần 2D nguyên bản: mèo sticker đen kéo cuộn len hồng phấn theo nhịp cuộn trang.
+// Hiệu ứng thuần 2D nguyên bản: mèo sticker đen buộc sợi dây len kéo từng thẻ banner vào khi cuộn.
 // Không truy cập window/document ở top-level để Node test có thể import trực tiếp.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -8,78 +8,98 @@ function clamp(v, min, max) {
 }
 
 /**
- * Tính toán hình học 2D thuần (tỷ lệ cuộn, toạ độ mèo/cuộn len, góc nghiêng và đường cong dây Bézier).
+ * Easing mượt khi kéo thẻ vào vị trí.
+ * @param {number} p
+ */
+function easeOutCubic(p) {
+  const t = clamp(p, 0, 1);
+  return 1 - (1 - t) ** 3;
+}
+
+/**
+ * Tính toán hình học 2D thuần cho mèo kéo mép thẻ banner bằng dây len.
+ * - `side = 1`: thẻ kéo từ trái sang phải (mèo đứng bên phải thẻ, kéo sang phải).
+ * - `side = -1`: thẻ kéo từ phải sang trái (mèo đứng bên trái thẻ, kéo sang trái).
  * @param {{
- *   scrollY: number,
- *   maxScroll: number,
+ *   cardRect: { left: number, right: number, top: number, bottom: number },
  *   viewportWidth: number,
- *   isMobile?: boolean,
- *   curX?: number,
+ *   viewportHeight: number,
+ *   side: 1 | -1,
+ *   progress: number,
  *   velocity?: number,
+ *   isMobile?: boolean,
  * }} input
  */
-export function computeScrollCatMetrics({
-  scrollY,
-  maxScroll,
+export function computeBannerPullMetrics({
+  cardRect,
   viewportWidth,
-  isMobile = false,
-  curX,
+  viewportHeight,
+  side,
+  progress,
   velocity = 0,
+  isMobile = false,
 }) {
   const vw = Math.max(240, Number.isFinite(viewportWidth) ? viewportWidth : 1280);
-  const safeMax = Math.max(0, Number.isFinite(maxScroll) ? maxScroll : 0);
-  const sy = clamp(Number.isFinite(scrollY) ? scrollY : 0, 0, safeMax);
-  const ratio = safeMax > 0 ? clamp(sy / safeMax, 0, 1) : 0;
-
-  const scale = isMobile ? 0.8 : 1;
-  const padLeft = Math.round((isMobile ? 54 : 84) * 1);
-  const padRight = Math.round((isMobile ? 34 : 52) * 1);
-  const minX = Math.min(padLeft, vw * 0.42);
-  const maxX = Math.max(minX, vw - padRight);
-
-  const targetX = minX + (maxX - minX) * ratio;
-  const catX = clamp(Number.isFinite(curX) ? /** @type {number} */ (curX) : targetX, minX, maxX);
+  const vh = Math.max(320, Number.isFinite(viewportHeight) ? viewportHeight : 720);
+  const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+  const dir = side === -1 ? -1 : 1;
 
   const speed = Math.abs(Number.isFinite(velocity) ? velocity : 0);
-  const tension = clamp(speed / 22, 0, 1);
-  const dir = velocity < -0.15 ? -1 : 1;
-  const tiltDeg = Number((clamp(speed * 0.6, 0, 11) * dir).toFixed(2));
+  const tension = clamp(speed / 18, 0, 1);
+  const tiltDeg = Number((clamp(speed * 0.65, 0, 10) * dir).toFixed(2));
 
-  const trailGap = isMobile ? 36 : 46;
-  const yarnX = clamp(catX - dir * trailGap, 16, vw - 16);
+  const pullGap = isMobile ? 48 : 74;
+  const trailGap = isMobile ? 44 : 66;
+  const catHalfW = isMobile ? 26 : 31;
+  const yarnHalf = isMobile ? 16 : 18;
 
-  const h = isMobile ? 50 : 64;
-  const pawY = h - (isMobile ? 16 : 20);
-  const yarnY = h - (isMobile ? 13 : 16);
-  const pawX = catX - dir * (isMobile ? 11 : 14);
+  // Điểm buộc dây ở mép gần hướng kéo, gần góc dưới thẻ
+  const anchorX = clamp(dir === 1 ? cardRect.right - 4 : cardRect.left + 4, 4, vw - 4);
+  const anchorY = clamp(cardRect.bottom - (isMobile ? 28 : 34), 86, vh - 36);
 
-  // Dây từ mép trái (anchor) -> qua cuộn len -> tới tay con mèo
-  const anchorX = 0;
-  const anchorY = yarnY + (isMobile ? 3 : 4);
-  const sagMain = (1 - tension) * (isMobile ? 12 : 16);
-  const sagLink = (1 - tension) * (isMobile ? 9 : 12);
+  const catX = clamp(anchorX + dir * pullGap, catHalfW + 6, vw - catHalfW - 6);
+  const catY = clamp(anchorY + (isMobile ? 2 : 4), 76, vh - 26);
 
-  const c1x = (anchorX + yarnX) * 0.5;
-  const c1y = Math.min(h - 2, (anchorY + yarnY) * 0.5 + sagMain);
+  const pawX = catX + dir * (isMobile ? 10 : 12);
+  const pawY = catY - (isMobile ? 1 : 2);
 
-  const c2x = (yarnX + pawX) * 0.5;
-  const c2y = Math.min(h - 2, (yarnY + pawY) * 0.5 + sagLink);
+  const yarnX = clamp(catX + dir * trailGap, yarnHalf + 4, vw - yarnHalf - 4);
+  const yarnY = clamp(anchorY + (isMobile ? 10 : 14), 80, vh - yarnHalf - 4);
 
-  const pathD = `M ${anchorX.toFixed(1)} ${anchorY.toFixed(1)} Q ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${yarnX.toFixed(1)} ${yarnY.toFixed(1)} Q ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${pawX.toFixed(1)} ${pawY.toFixed(1)}`;
+  // Đoạn 1: mép thẻ -> tay mèo (thẳng căng khi kéo).
+  // Đoạn 2: tay mèo -> cuộn len (võng mềm Bézier Q khi dừng/chậm).
+  const sagCard = (1 - tension) * (isMobile ? 5 : 7);
+  const sagYarn = (1 - tension) * (isMobile ? 16 : 24);
+  const c1x = (anchorX + pawX) * 0.5;
+  const c1y = Math.min(vh - 4, (anchorY + pawY) * 0.5 + sagCard);
+  const c2x = (pawX + yarnX) * 0.5;
+  const c2y = Math.min(vh - 4, (pawY + yarnY) * 0.5 + sagYarn);
+
+  const pathD =
+    `M ${anchorX.toFixed(1)} ${anchorY.toFixed(1)} ` +
+    `L ${c1x.toFixed(1)} ${c1y.toFixed(1)} ` +
+    `L ${pawX.toFixed(1)} ${pawY.toFixed(1)} ` +
+    `Q ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${yarnX.toFixed(1)} ${yarnY.toFixed(1)}`;
+
+  // Mờ êm ở 2 đầu khi thẻ mới chạm đáy hoặc sắp vào hẳn vị trí
+  let opacity = 1;
+  if (p < 0.08) opacity = p / 0.08;
+  else if (p > 0.86) opacity = (1 - p) / 0.14;
+  opacity = clamp(opacity, 0, 1);
 
   return {
-    ratio,
-    targetX,
+    dir,
+    anchorX,
+    anchorY,
     catX,
-    yarnX,
-    yarnY,
+    catY,
     pawX,
     pawY,
-    dir,
+    yarnX,
+    yarnY,
     tiltDeg,
     tension,
-    scale,
-    height: h,
+    opacity,
     pathD,
   };
 }
@@ -96,8 +116,6 @@ function isModalBlocking() {
   if (document.querySelector('dialog[open]')) return true;
   const caseBg = document.getElementById('case-backdrop');
   if (caseBg && !caseBg.hidden) return true;
-  const gameBg = document.getElementById('game-modal-backdrop');
-  if (gameBg && !gameBg.hidden) return true;
   return false;
 }
 
@@ -129,20 +147,20 @@ function buildCatSvg() {
   svg.setAttribute('viewBox', '0 0 64 56');
   svg.setAttribute('class', 'scat-svg');
   svg.innerHTML =
-    '<g class="scat-tail" transform-origin="17 37">' +
+    '<g class="scat-tail">' +
     '<path d="M17 37C7 35 4 24 10 17" fill="none" stroke="#f7f4f9" stroke-width="9" stroke-linecap="round"/>' +
     '<path d="M17 37C7 35 4 24 10 17" fill="none" stroke="#16141f" stroke-width="4.6" stroke-linecap="round"/>' +
     '</g>' +
-    '<g class="scat-leg scat-leg-bl" transform-origin="22 40">' +
+    '<g class="scat-leg scat-leg-bl">' +
     '<rect x="19" y="38" width="7" height="12" rx="3.5" fill="#16141f" stroke="#f7f4f9" stroke-width="2.2"/>' +
     '</g>' +
-    '<g class="scat-leg scat-leg-br" transform-origin="31 40">' +
+    '<g class="scat-leg scat-leg-br">' +
     '<rect x="28" y="38" width="7" height="12" rx="3.5" fill="#16141f" stroke="#f7f4f9" stroke-width="2.2"/>' +
     '</g>' +
-    '<g class="scat-leg scat-leg-fl" transform-origin="39 39">' +
+    '<g class="scat-leg scat-leg-fl">' +
     '<rect x="36" y="37" width="7" height="12" rx="3.5" fill="#16141f" stroke="#f7f4f9" stroke-width="2.2"/>' +
     '</g>' +
-    '<g class="scat-leg scat-leg-fr" transform-origin="46 37">' +
+    '<g class="scat-leg scat-leg-fr">' +
     '<rect x="43" y="35" width="7" height="12" rx="3.5" fill="#16141f" stroke="#f7f4f9" stroke-width="2.2"/>' +
     '</g>' +
     '<path d="M16 33C16 24 27 20 39 21L46 11L50 18L56 10L57 23C59 29 56 38 48 41L24 42C18 42 16 38 16 33Z" fill="#16141f" stroke="#f7f4f9" stroke-width="2.6" stroke-linejoin="round"/>' +
@@ -158,15 +176,22 @@ function buildCatSvg() {
 }
 
 /**
- * Khởi tạo hiệu ứng mèo kéo sợi len theo nhịp cuộn (chỉ chạy on-demand rAF, 0% CPU khi rảnh).
- * Idempotent: an toàn nếu gọi lại nhiều lần.
+ * Khởi tạo hiệu ứng mèo buộc dây len kéo từng thẻ banner vào khi cuộn trang.
+ * @param {string} selector
+ * @returns {{ refresh: () => void }}
  */
-export function initScrollCat() {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (isReducedMotion()) return;
-  if (document.getElementById('pd-scroll-cat')) return;
+export function initBannerPullCat(selector = '#projects-grid .project-card, .explore-card') {
+  const noop = { refresh: () => {} };
+  if (typeof window === 'undefined' || typeof document === 'undefined') return noop;
+  if (isReducedMotion()) return noop;
 
-  const root = document.createElement('div');
+  const cards = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll(selector)));
+  if (!cards.length) return noop;
+
+  let root = document.getElementById('pd-scroll-cat');
+  if (root) root.remove();
+
+  root = document.createElement('div');
   root.id = 'pd-scroll-cat';
   root.className = 'pd-scroll-cat';
   root.setAttribute('aria-hidden', 'true');
@@ -195,22 +220,91 @@ export function initScrollCat() {
   root.append(stringSvg, yarnWrap, catWrap);
   document.body.appendChild(root);
 
-  let curX = 84;
-  let hasInitPos = false;
-  let vel = 0;
-  let dir = 1;
+  /** @type {Array<{ el: HTMLElement, side: 1 | -1, curOffset: number, settled: boolean }>} */
+  const states = cards.map((el, idx) => ({
+    el,
+    side: idx % 2 === 0 ? 1 : -1,
+    curOffset: 0,
+    settled: false,
+  }));
+
+  let lastScrollY = window.scrollY || 0;
+  let smoothVel = 0;
   let yarnAngle = 0;
   let stridePhase = 0;
   let lastTs = 0;
   /** @type {number | null} */
   let rafId = null;
 
-  function syncViewportBox() {
+  /**
+   * @param {boolean} snap
+   */
+  function syncPositions(snap = false) {
     const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
     const isMob = vw <= 720;
-    const h = isMob ? 50 : 64;
-    stringSvg.setAttribute('viewBox', `0 0 ${vw} ${h}`);
-    return { vw, isMob, h };
+    const slideDist = isMob ? Math.min(120, vw * 0.32) : Math.min(240, vw * 0.22);
+    const startY = vh * 0.96;
+    const endY = vh * 0.56;
+
+    stringSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+
+    const visibleStates = states.filter((s) => !s.el.hidden);
+    for (const s of states) {
+      if (s.el.hidden) {
+        s.curOffset = 0;
+        s.el.style.transform = '';
+      }
+    }
+
+    /** @type {{ state: typeof states[0], progress: number, rect: DOMRect, score: number } | null} */
+    let active = null;
+    let anyMoving = false;
+
+    for (let i = 0; i < visibleStates.length; i++) {
+      const s = visibleStates[i];
+      s.side = i % 2 === 0 ? 1 : -1;
+      const rect = s.el.getBoundingClientRect();
+
+      let rawP = (startY - rect.top) / Math.max(1, startY - endY);
+      if ((window.scrollY || 0) < 8 && rect.top < endY) {
+        rawP = 1;
+      }
+      const p = clamp(rawP, 0, 1);
+      const eased = easeOutCubic(p);
+
+      // side = 1: bắt đầu lệch trái (-slideDist) kéo sang phải về 0
+      // side = -1: bắt đầu lệch phải (+slideDist) kéo sang trái về 0
+      const targetOffset = s.side === 1 ? -(1 - eased) * slideDist : (1 - eased) * slideDist;
+
+      if (snap || !s.settled) {
+        s.curOffset = targetOffset;
+        s.settled = true;
+      } else {
+        s.curOffset += (targetOffset - s.curOffset) * 0.26;
+      }
+
+      if (Math.abs(targetOffset - s.curOffset) > 0.35) {
+        anyMoving = true;
+      } else {
+        s.curOffset = targetOffset;
+      }
+
+      if (Math.abs(s.curOffset) > 0.25) {
+        s.el.style.transform = `translate3d(${s.curOffset.toFixed(1)}px, 0, 0)`;
+      } else {
+        s.el.style.transform = '';
+      }
+
+      if (p > 0.03 && p < 0.97) {
+        const distFromMid = Math.abs(p - 0.55);
+        if (!active || distFromMid < active.score) {
+          active = { state: s, progress: p, rect: s.el.getBoundingClientRect(), score: distFromMid };
+        }
+      }
+    }
+
+    return { active, anyMoving, vw, vh, isMob };
   }
 
   /** @param {number} ts */
@@ -224,85 +318,61 @@ export function initScrollCat() {
     const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
     lastTs = ts;
 
-    const { vw, isMob } = syncViewportBox();
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const sy = window.scrollY || 0;
-    const visible = maxScroll > 120 && sy >= 16 && !isModalBlocking();
-    root.classList.toggle('is-visible', visible);
+    const dy = sy - lastScrollY;
+    lastScrollY = sy;
 
-    const baseMetrics = computeScrollCatMetrics({
-      scrollY: sy,
-      maxScroll,
-      viewportWidth: vw,
-      isMobile: isMob,
-    });
+    const instVel = dy / Math.max(dt * 60, 0.35);
+    smoothVel += (instVel - smoothVel) * (1 - Math.exp(-10 * dt));
 
-    if (!hasInitPos) {
-      curX = baseMetrics.targetX;
-      hasInitPos = true;
+    const { active, anyMoving, vw, vh, isMob } = syncPositions(false);
+
+    if (active && !isModalBlocking()) {
+      const m = computeBannerPullMetrics({
+        cardRect: active.rect,
+        viewportWidth: vw,
+        viewportHeight: vh,
+        side: active.state.side,
+        progress: active.progress,
+        velocity: smoothVel * active.state.side,
+        isMobile: isMob,
+      });
+
+      root.classList.toggle('is-visible', m.opacity > 0.02);
+      root.style.opacity = m.opacity.toFixed(3);
+      stringPath.setAttribute('d', m.pathD);
+
+      const moveAmt = Math.abs(dy) * 0.45 + Math.abs(smoothVel) * 0.8;
+      yarnAngle += (moveAmt / (isMob ? 12 : 16)) * (180 / Math.PI) * m.dir;
+      stridePhase += Math.abs(smoothVel) * (isMob ? 0.14 : 0.12);
+
+      const ySize = isMob ? 32 : 36;
+      yarnWrap.style.transform = `translate3d(${(m.yarnX - ySize / 2).toFixed(1)}px, ${(m.yarnY - ySize / 2).toFixed(1)}px, 0) rotate(${yarnAngle.toFixed(1)}deg)`;
+
+      const cW = isMob ? 52 : 62;
+      const cH = isMob ? 46 : 54;
+      const bounce = -Math.abs(Math.sin(stridePhase)) * m.tension * (isMob ? 3.5 : 5);
+      catWrap.style.transform = `translate3d(${(m.catX - cW / 2).toFixed(1)}px, ${(m.catY - cH + bounce).toFixed(1)}px, 0) scaleX(${m.dir}) rotate(${(m.tiltDeg * 0.5).toFixed(1)}deg)`;
+
+      const swing = Math.sin(stridePhase) * m.tension * 24;
+      if (legFL) legFL.setAttribute('transform', `rotate(${swing.toFixed(1)} 39 39)`);
+      if (legBR) legBR.setAttribute('transform', `rotate(${swing.toFixed(1)} 31 40)`);
+      if (legFR) legFR.setAttribute('transform', `rotate(${(-swing).toFixed(1)} 46 37)`);
+      if (legBL) legBL.setAttribute('transform', `rotate(${(-swing).toFixed(1)} 22 40)`);
+      if (tailEl) {
+        const wag = Math.sin(stridePhase * 0.8 + ts * 0.004) * (5 + m.tension * 10);
+        tailEl.setAttribute('transform', `rotate(${wag.toFixed(1)} 17 37)`);
+      }
+    } else {
+      root.classList.remove('is-visible');
+      root.style.opacity = '0';
     }
 
-    const prevX = curX;
-    const lerpFactor = 1 - Math.exp(-10.5 * dt);
-    curX += (baseMetrics.targetX - curX) * lerpFactor;
-    const dx = curX - prevX;
-    const instantVel = dx / Math.max(dt * 60, 0.35);
-    vel += (instantVel - vel) * (1 - Math.exp(-12 * dt));
-
-    if (Math.abs(vel) > 0.25) {
-      dir = vel < 0 ? -1 : 1;
-    }
-
-    yarnAngle += (dx / (isMob ? 12 : 15)) * (180 / Math.PI);
-    stridePhase += Math.abs(dx) * (isMob ? 0.26 : 0.2);
-
-    const drawn = computeScrollCatMetrics({
-      scrollY: sy,
-      maxScroll,
-      viewportWidth: vw,
-      isMobile: isMob,
-      curX,
-      velocity: Math.abs(vel) > 0.25 ? vel : dir * 0.01,
-    });
-    const activeDir = Math.abs(vel) > 0.25 ? drawn.dir : dir;
-
-    stringPath.setAttribute('d', drawn.pathD);
-
-    const ySize = isMob ? 30 : 36;
-    yarnWrap.style.transform = `translate3d(${(drawn.yarnX - ySize / 2).toFixed(1)}px, 0px, 0) rotate(${yarnAngle.toFixed(1)}deg)`;
-
-    const cWidth = isMob ? 50 : 62;
-    const bounce = -Math.abs(Math.sin(stridePhase)) * drawn.tension * (isMob ? 3.5 : 4.5);
-    const tilt = activeDir === -1 ? -Math.abs(drawn.tiltDeg) : Math.abs(drawn.tiltDeg);
-    catWrap.style.transform = `translate3d(${(drawn.catX - cWidth / 2).toFixed(1)}px, ${bounce.toFixed(1)}px, 0) scaleX(${activeDir}) rotate(${(tilt * 0.55).toFixed(1)}deg)`;
-
-    const swing = Math.sin(stridePhase) * drawn.tension * 26;
-    if (legFL) legFL.setAttribute('transform', `rotate(${swing.toFixed(1)} 39 39)`);
-    if (legBR) legBR.setAttribute('transform', `rotate(${swing.toFixed(1)} 31 40)`);
-    if (legFR) legFR.setAttribute('transform', `rotate(${(-swing).toFixed(1)} 46 37)`);
-    if (legBL) legBL.setAttribute('transform', `rotate(${(-swing).toFixed(1)} 22 40)`);
-    if (tailEl) {
-      const wag = Math.sin(stridePhase * 0.8 + ts * 0.005) * (6 + drawn.tension * 10);
-      tailEl.setAttribute('transform', `rotate(${wag.toFixed(1)} 17 37)`);
-    }
-
-    const moving = Math.abs(drawn.targetX - curX) > 0.25 || Math.abs(vel) > 0.08;
-    if (moving) {
+    if (anyMoving || Math.abs(smoothVel) > 0.12) {
       rafId = window.requestAnimationFrame(tick);
     } else {
-      vel = 0;
+      smoothVel = 0;
       lastTs = 0;
-      // Thả chùng dây và đưa chân về tư thế đứng nghỉ trước khi dừng hẳn rAF
-      const restMetrics = computeScrollCatMetrics({
-        scrollY: sy,
-        maxScroll,
-        viewportWidth: vw,
-        isMobile: isMob,
-        curX,
-        velocity: activeDir * 0.01,
-      });
-      stringPath.setAttribute('d', restMetrics.pathD);
-      catWrap.style.transform = `translate3d(${(restMetrics.catX - cWidth / 2).toFixed(1)}px, 0px, 0) scaleX(${activeDir})`;
       if (legFL) legFL.setAttribute('transform', 'rotate(0 39 39)');
       if (legBR) legBR.setAttribute('transform', 'rotate(0 31 40)');
       if (legFR) legFR.setAttribute('transform', 'rotate(0 46 37)');
@@ -316,19 +386,31 @@ export function initScrollCat() {
     rafId = window.requestAnimationFrame(tick);
   }
 
+  function refresh() {
+    for (const s of states) {
+      s.settled = false;
+      if (s.el.hidden) {
+        s.curOffset = 0;
+        s.el.style.transform = '';
+      }
+    }
+    syncPositions(true);
+    schedule();
+  }
+
   window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule, { passive: true });
+  window.addEventListener('resize', refresh, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) schedule();
   });
 
-  // Ẩn ngay khi mở/đóng hộp thoại hoặc modal
   const mo = new MutationObserver(schedule);
-  for (const id of ['case-backdrop', 'game-modal-backdrop']) {
-    const el = document.getElementById(id);
-    if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] });
-  }
+  const caseEl = document.getElementById('case-backdrop');
+  if (caseEl) mo.observe(caseEl, { attributes: true, attributeFilter: ['hidden'] });
   mo.observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true });
 
+  syncPositions(true);
   schedule();
+
+  return { refresh };
 }

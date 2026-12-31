@@ -10,7 +10,6 @@ import {
 } from './lib/electronics.js';
 import { initShootingStars, initSlidingPill, rollNumberText } from './lib/fx.js';
 import { initMemeEasterEggs } from './lib/memes.js';
-import { initScrollCat } from './lib/scroll-cat.js';
 
 const $ = (id) => document.getElementById(id);
 const $in = (id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
@@ -397,4 +396,3 @@ renderDivider();
 initMemeEasterEggs({ page: 'lab' });
 initCommandPalette();
 initShootingStars();
-initScrollCat();

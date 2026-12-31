@@ -3,7 +3,6 @@
 import { initCommandPalette } from '../lib/cmdk.js';
 import { burstStars, initShootingStars, rollNumberText } from '../lib/fx.js';
 import { initMemeEasterEggs } from '../lib/memes.js';
-import { initScrollCat } from '../lib/scroll-cat.js';
 import { CATALOG, findGameByHash, isBetterMetric } from './catalog.js';
 import { prefersReducedMotion } from './kit.js';
 import { createOverlayController } from './overlays.js';
@@ -618,7 +617,6 @@ refreshLauncherRecords(gridEl);
 initMemeEasterEggs({ page: 'games' });
 initCommandPalette();
 initShootingStars();
-initScrollCat();
 
 const initialMeta = findGameByHash(window.location.hash);
 if (initialMeta) {
