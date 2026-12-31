@@ -1023,11 +1023,17 @@ async function checkBrowser(baseUrl) {
         );
 
         if (route === '/' && (vp.width === 1280 || vp.width === 390)) {
-          await page.evaluate(() => window.scrollTo(0, 600));
+          await page.evaluate(() => {
+            const card = document.querySelector('#projects-grid .project-card');
+            if (!card) return;
+            const docTop = card.getBoundingClientRect().top + window.scrollY;
+            const targetScroll = Math.max(20, Math.round(docTop - window.innerHeight * 0.72));
+            window.scrollTo(0, targetScroll);
+          });
           await page.waitForFunction(() => {
             const cat = document.getElementById('pd-scroll-cat');
             const d = cat?.querySelector('.scat-string')?.getAttribute('d') || '';
-            return Boolean(cat?.classList.contains('is-visible') && /^M\s.+Q\s.+/.test(d));
+            return Boolean(cat?.classList.contains('is-visible') && /^M\s.+L\s.+L\s.+Q\s.+/.test(d));
           });
           const overflowAfterScroll = await page.evaluate(
             () => document.documentElement.scrollWidth > window.innerWidth + 1,
