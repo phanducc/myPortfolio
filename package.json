@@ -18,7 +18,7 @@
     "axe-core": "^4.14.1",
     "esbuild": "0.28.2",
     "firebase": "^13.5.1",
-    "html-minifier-terser": "7.2.0",
+    "html-minifier-terser": "8.0.0",
     "playwright-core": "^1.66.0",
     "typescript": "^7.0.2"
   }
