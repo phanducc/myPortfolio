@@ -4,7 +4,7 @@ import { CASE_STUDIES } from './data/projects.js';
 import { initCommandPalette } from './lib/cmdk.js';
 import { initShootingStars, initSlidingPill } from './lib/fx.js';
 import { initMemeEasterEggs } from './lib/memes.js';
-import { initBannerPullCat } from './lib/scroll-cat.js';
+import { initStagePullCat } from './lib/scroll-cat.js';
 
 const reduceMotion = Boolean(
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -48,10 +48,22 @@ window.addEventListener('scroll', updateScrollUI, { passive: true });
 updateScrollUI();
 
 // 2. Cuộn mượt có kiểm tra phần tử đích và tôn trọng "giảm chuyển động"
+/** @type {{ refresh: (opts?: { resetToFirst?: boolean }) => void, scrollToSlide: (index: number) => void, isStaged: () => boolean }} */
+let stageCat = {
+  refresh: () => {},
+  scrollToSlide: () => {},
+  isStaged: () => false,
+};
+
 for (const anchor of document.querySelectorAll('a[href^="#"]')) {
   anchor.addEventListener('click', (e) => {
     const id = anchor.getAttribute('href');
     if (!id || id === '#') return;
+    if (id === '#projects' && stageCat.isStaged()) {
+      e.preventDefault();
+      stageCat.scrollToSlide(0);
+      return;
+    }
     const target = document.querySelector(id);
     if (!target) return;
     e.preventDefault();
@@ -59,14 +71,52 @@ for (const anchor of document.querySelectorAll('a[href^="#"]')) {
   });
 }
 
-// 3. Lọc dự án theo lĩnh vực
+// 3. Lọc dự án theo lĩnh vực + đồng bộ bộ đếm và hàng chấm điều hướng slide
+const stageEl = document.getElementById('projects');
+const stageCounter = document.getElementById('stage-counter');
+const stageDots = document.getElementById('stage-dots');
 const filterButtons = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.filter-btn'));
 const projectsGrid = document.getElementById('projects-grid');
 const projectCards = /** @type {NodeListOf<HTMLElement>} */ (
   document.querySelectorAll('#projects-grid .project-card')
 );
-/** @type {{ refresh: () => void }} */
-let bannerCat = { refresh: () => {} };
+
+/**
+ * @param {number} activeIdx
+ * @param {number} total
+ */
+function syncStageHud(activeIdx, total) {
+  const safeTotal = Math.max(0, total);
+  const safeIdx = safeTotal > 0 ? Math.min(Math.max(activeIdx, 0), safeTotal - 1) : 0;
+  if (stageCounter) {
+    const curStr = String(safeTotal > 0 ? safeIdx + 1 : 0).padStart(2, '0');
+    const totStr = String(safeTotal).padStart(2, '0');
+    stageCounter.textContent = `${curStr} / ${totStr}`;
+  }
+  if (!stageDots) return;
+  const visible = Array.from(projectCards).filter((card) => !card.hidden);
+  if (stageDots.childElementCount !== visible.length) {
+    stageDots.textContent = '';
+    visible.forEach((card, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stage-dot';
+      btn.setAttribute('role', 'tab');
+      const title = card.dataset.slideTitle || `Dự án ${idx + 1}`;
+      btn.setAttribute('aria-label', `Chuyển tới slide ${idx + 1}: ${title}`);
+      btn.setAttribute('aria-selected', String(idx === safeIdx));
+      btn.addEventListener('click', () => {
+        stageCat.scrollToSlide(idx);
+      });
+      stageDots.appendChild(btn);
+    });
+  } else {
+    Array.from(stageDots.children).forEach((btn, idx) => {
+      btn.setAttribute('aria-selected', String(idx === safeIdx));
+    });
+  }
+}
+
 for (const btn of filterButtons) {
   btn.addEventListener('click', () => {
     const cat = btn.dataset.filter;
@@ -77,14 +127,29 @@ for (const btn of filterButtons) {
     for (const card of projectCards) {
       const match = cat === 'all' || card.dataset.cat === cat;
       card.hidden = !match;
-      if (!match) card.style.transform = '';
+      if (!match) {
+        card.classList.remove('is-active');
+        card.inert = false;
+        card.style.transform = '';
+        const visual = /** @type {HTMLElement | null} */ (card.querySelector('.slide-visual'));
+        const copy = /** @type {HTMLElement | null} */ (card.querySelector('.slide-copy'));
+        if (visual) {
+          visual.style.transform = '';
+          visual.style.opacity = '';
+        }
+        if (copy) {
+          copy.style.transform = '';
+          copy.style.opacity = '';
+        }
+      }
       if (match) {
         card.classList.add('is-revealed');
         visible.push(card);
       }
     }
-    bannerCat.refresh();
-    if (!reduceMotion) {
+    syncStageHud(0, visible.length);
+    stageCat.refresh({ resetToFirst: true });
+    if (!reduceMotion && !stageCat.isStaged()) {
       visible.forEach((card, idx) => {
         if (typeof card.animate === 'function') {
           card.animate(
@@ -262,7 +327,7 @@ window.addEventListener('keydown', (e) => {
 if (!reduceMotion && 'IntersectionObserver' in window) {
   const vh = window.innerHeight || 800;
   const revealTargets = Array.from(document.querySelectorAll('.slide-left, .slide-right, .slide-up')).filter(
-    (el) => !el.matches('.project-card, .explore-card') && el.getBoundingClientRect().top > vh,
+    (el) => !el.matches('.project-slide, .project-card') && el.getBoundingClientRect().top > vh,
   );
 
   if (revealTargets.length) {
@@ -296,7 +361,7 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   }
 }
 
-// 6. Kích hoạt easter eggs meme mèo, bảng lệnh nhanh, sao băng 2D và mèo kéo thẻ banner
+// 6. Kích hoạt easter eggs meme mèo, bảng lệnh nhanh, sao băng 2D và sân khấu slide 16:9 mèo kéo dây len
 initMemeEasterEggs({ page: 'home' });
 initCommandPalette({
   onOpenProject(projectId) {
@@ -304,7 +369,12 @@ initCommandPalette({
   },
 });
 initShootingStars();
-bannerCat = initBannerPullCat('#projects-grid .project-card, .explore-card');
+syncStageHud(0, projectCards.length);
+stageCat = initStagePullCat(stageEl, {
+  onActiveChange({ index, total }) {
+    syncStageHud(index, total);
+  },
+});
 
 const initialProject = new URLSearchParams(window.location.search).get('project');
 if (initialProject && Object.hasOwn(CASE_STUDIES, initialProject)) {
